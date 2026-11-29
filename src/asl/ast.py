@@ -1,0 +1,74 @@
+# ==========================================
+# 🌳 抽象構文木（AST）のノード
+# ==========================================
+# Parser が組み立てる木の部品。式（値を生むもの）と文（実行される
+# もの）を dataclass で表す。すべて不変（frozen）で、テストでは
+# 値の等しさで木全体を比較できる。
+# 行番号が要るノードは line を持ち、評価時のエラーに使う。
+
+from dataclasses import dataclass
+
+
+# ---- 式 ----
+@dataclass(frozen=True)
+class StringLiteral:
+    value: str
+
+
+@dataclass(frozen=True)
+class NumberLiteral:
+    value: int | float
+
+
+@dataclass(frozen=True)
+class BoolLiteral:
+    value: bool
+
+
+@dataclass(frozen=True)
+class Identifier:
+    name: str
+    line: int
+
+
+@dataclass(frozen=True)
+class BinaryExpr:
+    left: object
+    operator: str
+    right: object
+    line: int
+
+
+# ---- 文 ----
+@dataclass(frozen=True)
+class SayStatement:
+    expression: object
+
+
+@dataclass(frozen=True)
+class AddStatement:
+    name: str
+    expression: object
+    line: int
+
+
+@dataclass(frozen=True)
+class AssignStatement:
+    name: str
+    expression: object
+    line: int
+
+
+@dataclass(frozen=True)
+class IfStatement:
+    condition: object
+    then_branch: list[object]
+    else_branch: list[object] | None
+    line: int
+
+
+@dataclass(frozen=True)
+class RepeatStatement:
+    count: object
+    body: list[object]
+    line: int
