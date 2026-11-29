@@ -1,0 +1,60 @@
+"""examples/ の全サンプルのゴールデン出力テスト。
+
+各サンプルの標準出力を 1 文字単位で固定し、言語の振る舞いが
+意図せず変わらないことを保証する。期待値は再作成前の実装で
+実際に確認した出力と一致している。
+"""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+EXPECTED = {
+    "hello.asl": "AURORA: Hello, Aurora!\n",
+    "ingredients.asl": (
+        "AURORA: 100\n"
+        "AURORA: 150\n"
+        "AURORA: 350\n"
+        "AURORA: 合計: 350g\n"
+        "AURORA: 2.5\n"
+    ),
+    "tasting.asl": (
+        "AURORA: 甘い！\n" "AURORA: ぴったり\n" "AURORA: true\n" "AURORA: true\n"
+    ),
+    "stirring.asl": (
+        "AURORA: かき混ぜる\n"
+        "AURORA: かき混ぜる\n"
+        "AURORA: かき混ぜる\n"
+        "AURORA: もう一度\n"
+        "AURORA: もう一度\n"
+    ),
+}
+
+
+def test_every_example_has_a_golden_expectation():
+    shipped = sorted(path.name for path in (ROOT / "examples").glob("*.asl"))
+
+    assert shipped == sorted(EXPECTED)
+
+
+@pytest.mark.parametrize("name", sorted(EXPECTED))
+def test_example_output_matches_golden(name: str):
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(ROOT / "src")
+    result = subprocess.run(
+        [sys.executable, "-m", "asl.cli", "run", f"examples/{name}"],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0
+    assert result.stdout == EXPECTED[name]
+    assert result.stderr == ""
