@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.10.0 |
+| バージョン | v1.11.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -102,6 +102,14 @@
   同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/recipe_card.asl` による実行例
   （作業フォルダに `recipe_card.json` を書く）
+- リスト操作の拡充（Phase 14）：`sort(list)` で並び替え（数値だけ・
+  文字列だけ。混ざった型は日本語エラー）、`reverse(list)` で逆順、
+  `index_of(list, 値)` で最初の位置（無ければ `-1`）、
+  `contains(list, 値)` で含むかの確認、`sum(list)` で合計（空は `0`）、
+  `average(list)` で平均（空は日本語エラー）ができる。どれも元の
+  リストは変えず、新しいリストや値を返す。同名のレシピを定義した
+  場合はそちらが優先される
+- `asl run examples/scores.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -127,6 +135,7 @@ asl run examples/sharing.asl
 asl run examples/calendar.asl
 asl run examples/notebook.asl
 asl run examples/recipe_card.asl
+asl run examples/scores.asl
 asl repl
 ```
 
