@@ -1229,3 +1229,28 @@
   行数と列数（行数は見出し行も含める）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔎 Phase 75: 正規表現の拡充 4
+
+- ✅ `pattern_longest_match(文字列, パターン)` /
+  `pattern_shortest_match(文字列, パターン)`：
+  最長・最短の一致（同点は先に現れた一致）。
+  `pattern_unique_matches(文字列, パターン)`：
+  重複を除いた一致
+- ✅ `pattern_match_lengths(文字列, パターン)` /
+  `pattern_total_match_length(文字列, パターン)` /
+  `pattern_match_ratio(文字列, パターン)`：
+  一致ごとの文字数、その合計、文字列に占める割合
+- ✅ `pattern_lines_without_matching(文字列, パターン)`：
+  一致しない行。`pattern_join_matches(文字列, パターン, 区切り)`：
+  一致同士をつないだ文字列
+- ✅ `pattern_remove_nth(文字列, パターン, 何番目か)`：
+  n 番目の一致だけの取り除き
+- ✅ `pattern_find_all_from(文字列, パターン, 開始位置)` /
+  `pattern_count_from(文字列, パターン, 開始位置)`：
+  位置から探した一致の全件と件数
+- ✅ `pattern_group_span(文字列, パターン, グループ)`：
+  グループの開始・終了位置。
+  `pattern_has_group(パターン, グループ)`：グループの有無
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
