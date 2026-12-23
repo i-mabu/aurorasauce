@@ -1208,3 +1208,24 @@
   （同点は名前の小さい方、無ければ `None`）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧾 Phase 74: データ形式の拡充 4
+
+- ✅ `parse_toml(文字列)` / `to_toml(dict)`：
+  TOML の読み書き（日付・時刻は ISO 形式の文字列。
+  辞書は `[表]`、辞書のリストは `[[表]]`）。
+  `is_valid_toml(文字列)`：TOML の検証
+- ✅ `ini_to_json(文字列[, 幅])` / `json_to_ini(文字列)`：
+  INI と JSON の変換。`key_values_to_json(文字列[, 幅])` /
+  `json_to_key_values(文字列)`：キーと値の行と JSON の変換
+  （JSON 側は辞書だけ）
+- ✅ `format_ini(文字列)`：INI の整形。
+  `sort_ini(文字列)`：セクションとキーの並び替え。
+  `sort_key_values(文字列)`：キー順の並び替え。
+  `format_query_string(文字列)`：キー順への整形
+- ✅ `csv_column(文字列, 列[, 区切り])`：CSV の列の
+  取り出し（名前か 0 始まりの位置）。
+  `markdown_table_shape(文字列)`：Markdown 表の
+  行数と列数（行数は見出し行も含める）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
