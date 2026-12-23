@@ -214,6 +214,14 @@ EXPECTED = {
         "AURORA: 番号は0007です\n"
         "AURORA: 波括弧は{}と書きます\n"
     ),
+    "ranking.asl": (
+        "AURORA: [95, 80, 70]\n"
+        "AURORA: [80, 95, 70]\n"
+        "AURORA: 卵\n"
+        "AURORA: 牛乳\n"
+        "AURORA: 小麦粉\n"
+        "AURORA: 牛乳\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

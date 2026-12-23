@@ -153,7 +153,7 @@ def test_sum_and_average(capsys):
         ),
         ("say average([]);", "空のリストの平均は求められません"),
         ("say sum(1);", "sum に渡せるのはリストだけです"),
-        ("say sort([1], [2]);", "sort の引数は 1 個ですが"),
+        ("say sort([1], [2]);", 'sort の向きは "asc" か "desc"'),
         ("say index_of([1]);", "index_of の引数は 2 個ですが"),
     ],
 )

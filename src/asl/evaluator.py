@@ -256,7 +256,8 @@ _BUILTIN_ARITY = {
     "file_exists": 1,
     "parse_json": 1,
     "to_json": 1,
-    "sort": 1,
+    "sort": (1, 2),
+    "sort_by": (2, 3),
     "reverse": 1,
     "index_of": 2,
     "sum": 1,
@@ -282,7 +283,7 @@ _BUILTIN_ARITY = {
 # 振り分ける。contains は文字列とリストの両方で使えるため、
 # 文字列側の処理の中で振り分ける。
 _LIST_BUILTINS = frozenset(
-    {"sort", "reverse", "index_of", "sum", "average"}
+    {"sort", "sort_by", "reverse", "index_of", "sum", "average"}
 )
 
 # 📁 ファイル読み書きの組み込み名。_builtin からまとめて振り分ける。
@@ -1217,6 +1218,66 @@ class Evaluator:
             default = self._require_string(values[1], line, name)
         return source.get(var_name, default)
 
+    # 📌 並び替えの指定（Phase 20）
+    def _sort_builtin(
+        self,
+        name: str,
+        target: list[object],
+        values: list[object],
+        line: int,
+    ) -> list[object]:
+        # 🧺 sort は要素そのもの、sort_by は辞書のキーの値を
+        # 比べて並び替える。向きは省略・"asc" で小さい順、
+        # "desc" で大きい順。元のリストは変えず、同じ値の
+        # 並びは元の順のまま（降順でも安定した並び替え）。
+        if name == "sort":
+            direction = values[1] if len(values) == 2 else "asc"
+            keys = list(target)
+            subject = "sort できるのは数値だけか文字列だけのリストです"
+        else:
+            key = values[1]
+            if not isinstance(key, str):
+                raise AslRuntimeError(
+                    f"line {line}: sort_by のキーは文字列で"
+                    "書いてください"
+                )
+            direction = values[2] if len(values) == 3 else "asc"
+            keys = []
+            for item in target:
+                if not isinstance(item, dict):
+                    raise AslRuntimeError(
+                        f"line {line}: sort_by できるのは"
+                        "辞書だけのリストです"
+                    )
+                if key not in item:
+                    raise AslRuntimeError(
+                        f"line {line}: キー '{key}' は辞書にありません"
+                    )
+                keys.append(item[key])
+            subject = (
+                "sort_by できるのは、キーの値が数値だけか"
+                "文字列だけの辞書のリストです"
+            )
+        if direction not in ("asc", "desc"):
+            raise AslRuntimeError(
+                f'line {line}: {name} の向きは "asc" か "desc" で'
+                "書いてください"
+            )
+        if not (
+            all(_is_number(item) for item in keys)
+            or all(isinstance(item, str) for item in keys)
+        ):
+            raise AslRuntimeError(f"line {line}: {subject}")
+        # 🧺 文字列は文字コード順（辞書式）。降順は reverse で
+        # 並び替えるため、同じ値同士は元の順のまま残る
+        # （reverse(list) でひっくり返すのとは違う）。
+        order = sorted(
+            range(len(target)),
+            key=lambda index: keys[index],
+            reverse=direction == "desc",
+        )
+        return [target[index] for index in order]
+
     # 📌 リスト操作の拡充（Phase 14）
     def _list_builtin(
         self, name: str, values: list[object], line: int
@@ -1229,17 +1290,8 @@ class Evaluator:
         target = self._require_list(values[0], line, name)
         if name == "reverse":
             return list(reversed(target))
-        if name == "sort":
-            if all(_is_number(item) for item in target) or all(
-                isinstance(item, str) for item in target
-            ):
-                # 🧺 文字列は文字コード順（辞書式）。同じ値の
-                # 並びは元の順のまま（安定した並び替え）。
-                return sorted(target)
-            raise AslRuntimeError(
-                f"line {line}: sort できるのは数値だけか"
-                "文字列だけのリストです"
-            )
+        if name in ("sort", "sort_by"):
+            return self._sort_builtin(name, target, values, line)
         if name == "index_of":
             # 🧺 最初に見つかった位置（0 始まり）。無ければ -1。
             # 比べ方は == と同じ（中身の比較、1 と true は別）。
