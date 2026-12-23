@@ -558,4 +558,25 @@
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
 
+## 🔎 Phase 42: 正規表現の拡充
+
+- ✅ `pattern_count(文字列, パターン)`：一致の数。
+  `pattern_find_last`：最後の一致（無ければ空の文字列）。
+  `pattern_position` / `pattern_last_position`：最初・最後の
+  一致の位置（0 始まり、無ければ -1）
+- ✅ `pattern_groups_all`：すべての一致をグループのリストの
+  リストで返す。`pattern_named_groups`：最初の一致の
+  名前付きグループを辞書で返す（一致しなければ空の辞書）
+- ✅ `pattern_replace_first`：最初の 1 件だけ置換。
+  `pattern_replace_times(文字列, パターン, 置き換える文字列,
+  回数)`：左から指定の回数まで（0 はそのまま）。
+  `pattern_remove`：一致をすべて取り除く
+- ✅ `pattern_split_limit(文字列, パターン, 件数)`：件数の
+  上限までで分け、残りは最後の要素に残す
+- ✅ `pattern_escape(文字列)`：記号を文字そのものとして
+  探せる形へ変換。`is_valid_pattern(パターン)`：使える
+  パターンかの検証（重すぎる形も `false`）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
+
 大きな変更は ADR とテストを先に作成します。

@@ -1634,6 +1634,45 @@ say parse_csv_records(table, ";");
   レシピを定義した場合はそちらが優先され、予約語ではない
 - サンプルは `examples/ledger.asl`
 
+## 🔎 Phase 42：正規表現の拡充（実装済み、#42）
+
+```asl
+say pattern_count(label, "卵");
+say pattern_named_groups(day, "(?P<year>[0-9]+)-(?P<month>[0-9]+)");
+say pattern_replace_times(label, "[0-9]+", "○", 2);
+say is_valid_pattern("(a+)+");
+```
+
+- 検索は `pattern_count(文字列, パターン)` /
+  `pattern_find_last` / `pattern_position` /
+  `pattern_last_position`。位置は 0 始まりで無ければ -1
+  （`index_of` と同じ流儀）、最後の一致は無ければ空の
+  文字列（`pattern_find` と同じ流儀）
+- グループは `pattern_groups_all`（すべての一致を
+  `pattern_groups` と同じ形のリストのリストで）と
+  `pattern_named_groups`（最初の一致の名前付きグループを
+  辞書で。一致しなければ空の辞書、一致しなかった
+  グループは空の文字列）
+- 置換は `pattern_replace_first`（最初の 1 件）/
+  `pattern_replace_times(文字列, パターン, 置き換える文字列,
+  回数)`（左から指定の回数まで、0 はそのまま）/
+  `pattern_remove`（一致をすべて取り除く）。`$` の決まりは
+  `pattern_replace` と同じ
+- 分割は `pattern_split_limit(文字列, パターン, 件数)`
+  （件数の上限までで分け、残りは最後の要素にそのまま残す。
+  1 はそのまま）
+- `pattern_escape(文字列)` は記号を文字そのものとして
+  探せる形に変える。`is_valid_pattern(パターン)` は
+  使えるパターンかを返し、空・形の誤り・重すぎる形・
+  知らない指定は `false`（文字列でない引数だけエラー）
+- 指定（`"i"` / `"m"` / `"s"`）、上限、重いパターンの
+  拒否は Phase 27 と同じ。形の違う入力や引数の個数違いは、
+  行番号付きの日本語実行エラーで `try` / `rescue` で
+  受け止められる
+- 対話モードでも同じで、`:help` にも説明を出す。同名の
+  レシピを定義した場合はそちらが優先され、予約語ではない
+- サンプルは `examples/searching.asl`
+
 ## 🧱 実装方針
 
 - AST にノードを追加する

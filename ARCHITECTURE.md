@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -727,6 +727,25 @@
   （省略時はカンマ。1 文字かタブ区切りの `"tab"`。
   引用符・改行などは使えない）。形の違う入力や引数の
   個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも
+  同じ。同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
+- 組み込みレシピ `pattern_count(文字列, パターン)` /
+  `pattern_find_last` / `pattern_position` /
+  `pattern_last_position` / `pattern_groups_all` /
+  `pattern_named_groups` / `pattern_replace_first` /
+  `pattern_replace_times` / `pattern_remove` /
+  `pattern_split_limit` / `pattern_escape(文字列)` /
+  `is_valid_pattern(パターン)`：正規表現の拡充。位置は
+  0 始まりで無ければ -1、最後の一致は無ければ空の文字列。
+  グループの全件はリストのリスト、名前付きは辞書
+  （一致しなければ空の辞書、一致しなかったグループは
+  空の文字列）。置換の回数は 0 以上の整数（0 はそのまま）、
+  分割の件数は 1 以上の整数で残りは最後の要素に残す。
+  検証は空・形の誤り・重すぎる形・知らない指定を `false`
+  にし、文字列でない引数だけエラーにする。指定や上限・
+  重いパターンの拒否は Phase 27 と同じ。形の違う入力や
+  引数の個数違いは行番号付きの日本語実行エラー
   （`try` / `rescue` で受け止められる）。対話モードでも
   同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
