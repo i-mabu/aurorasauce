@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -596,6 +596,30 @@
   実行エラー（`try` / `rescue` で受け止められる）。
   対話モードでも同じ。同名のレシピを定義した場合は
   そちらが優先される。予約語ではない
+- 組み込みレシピ `take_while_value(list, 値)` /
+  `drop_while_value(list, 値)` /
+  `every_nth(list, 間隔[, 開始位置])` /
+  `pad_start_list(list, 長さ, 値)` /
+  `pad_end_list(list, 長さ, 値)` /
+  `remove_range(list, 開始位置, 終了位置)` /
+  `insert_list_at(list, 位置, list)` / `arg_min(list)` /
+  `arg_max(list)` / `longest_run(list)` /
+  `all_equal(list)` / `prefixes(list)` /
+  `flatten_deep(list)`：リストの拡充 5。
+  先頭から同じ値が続く分の取り出しと落とし、
+  間隔を空けた抽出（開始位置は省略時 0）、
+  指定の長さまでの前後への埋め（切り詰めない）、
+  範囲の削除（終了位置の要素は残る）と位置への
+  リストの挿入、最小・最大の位置（同点は最初）と
+  最長の連続・全部同じかの判定、先頭からの
+  部分リスト（空から全体まで）と深い平ら化
+  （辞書は残し、自分自身を含むリストはエラー）。
+  結果の上限は 1000000 個。値の比べ方は `==` と
+  同じで、元のリストは変えない。形の違う入力や
+  引数の個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モード
+  でも同じ。同名のレシピを定義した場合はそちらが
+  優先される。予約語ではない
 - 組み込みレシピ `is_triangular_number(整数)` /
   `triangular_number(整数)` /
   `combinations(全体, 選ぶ個数)` /

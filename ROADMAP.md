@@ -1098,3 +1098,26 @@
   （絶対値の平均で割る。どちらも 0 なら 0）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧺 Phase 69: リストの拡充 5
+
+- ✅ `take_while_value(list, 値)` /
+  `drop_while_value(list, 値)`：先頭から同じ値が
+  続く分の取り出しと落とし
+- ✅ `every_nth(list, 間隔[, 開始位置])`：間隔を
+  空けた抽出（間隔は 1 以上、開始位置は省略時 0）
+- ✅ `pad_start_list(list, 長さ, 値)` /
+  `pad_end_list(list, 長さ, 値)`：指定の長さまで
+  前後を埋める（切り詰めない）
+- ✅ `remove_range(list, 開始位置, 終了位置)`：
+  範囲の削除（終了位置の要素は残る）。
+  `insert_list_at(list, 位置, list)`：位置への
+  リストの挿入（末尾も可）
+- ✅ `arg_min(list)` / `arg_max(list)`：最小・最大の
+  位置（同点は最初）。`longest_run(list)`：最長の
+  連続。`all_equal(list)`：全部同じかの判定
+- ✅ `prefixes(list)`：先頭からの部分リスト
+  （空から全体まで）。`flatten_deep(list)`：深い
+  平ら化（自分自身を含むリストはエラー）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
