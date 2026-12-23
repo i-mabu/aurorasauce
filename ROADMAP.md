@@ -897,3 +897,25 @@
 - ✅ 元の辞書は変えない。値の比べ方は `==` と同じ。
   形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔤 Phase 60: 文字列の拡充 5
+
+- ✅ `snake_case(文字列)` / `camel_case(文字列)` /
+  `kebab_case(文字列)`：識別子の形式への変換
+  （区切りと大文字の境目で単語を分ける）
+- ✅ `normalize_text(文字列[, 形式])`：Unicode 正規化
+  （省略時は `"NFC"`）。`strip_accents(文字列)`：
+  アクセント・濁点の除去
+- ✅ `squeeze_chars(文字列[, 対象文字])`：同じ文字の
+  連続の圧縮。`rotate_text(文字列, 文字数)`：回転
+  （負の数は逆向き）
+- ✅ `split_chunks(文字列, 文字数)`：塊への分割。
+  `split_sentences(文字列)`：文への分割
+  （小数点は区切りにしない）
+- ✅ `partition_text(文字列, 区切り)` /
+  `rpartition_text(文字列, 区切り)`：区切りでの
+  3 分割
+- ✅ `is_ascii(文字列)` / `is_alphanumeric(文字列)`：
+  ASCII・英数字だけかの判定
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
