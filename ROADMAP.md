@@ -982,3 +982,29 @@
   （数値・文字列・真偽値は 0、空のリスト・辞書は 1）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔎 Phase 64: 正規表現の拡充 3
+
+- ✅ `pattern_matches_at(文字列, パターン, 位置)`：
+  指定した位置から始まる一致の判定
+- ✅ `pattern_any_line_matches(文字列, パターン)` /
+  `pattern_all_lines_match(文字列, パターン)`：
+  行ごとの判定（行が無ければどちらも `false`）
+- ✅ `pattern_group_count(パターン)` /
+  `pattern_group_names(パターン)`：
+  グループの個数と名前（番号の順）
+- ✅ `pattern_before(文字列, パターン)` /
+  `pattern_after(文字列, パターン)`：最初の一致の前後
+  （一致が無ければ前は全体、後ろは空の文字列）
+- ✅ `pattern_group_all(文字列, パターン, グループ)`：
+  全一致の指定グループ。`pattern_find_nth(文字列,
+  パターン, 何番目か)`：n 番目の一致
+- ✅ `pattern_replace_nth(文字列, パターン,
+  置き換える文字列, 何番目か)`：n 番目の置換。
+  `pattern_remove_first` / `pattern_remove_last`：
+  最初・最後の一致の取り除き
+- ✅ `pattern_wrap_matches(文字列, パターン,
+  前に付ける文字列, 後ろに付ける文字列)`：
+  一致を囲む置換（空の一致も囲む）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
