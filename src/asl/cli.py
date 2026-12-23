@@ -447,6 +447,19 @@ def run_repl(
                     "(値, 割合) で割合だけ増減ができます。"
                 )
                 print(
+                    "is_perfect_square / is_perfect_cube(整数) で"
+                    "平方数・立方数の判定、integer_sqrt(整数) で"
+                    "平方根の切り捨て、next_prime / prev_prime(整数) で"
+                    "次・前の素数、prime_count(整数) で素数の個数、"
+                    "to_base(整数, 進数) / from_base(文字列, 進数) で"
+                    "進数の変換、digits_of(整数[, 進数]) / "
+                    "from_digits(list[, 進数]) で桁のリストとの往復、"
+                    "simplify_fraction(分子, 分母) で分数の約分、"
+                    "percent_to_fraction(割合) で割合から分数への変換、"
+                    "compound_percent(値, 割合, 回数) で割合の増減を"
+                    "繰り返した値が求められます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "

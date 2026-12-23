@@ -455,6 +455,20 @@ _BUILTIN_ARITY = {
     "percent_change": 2,
     "increase_by_percent": 2,
     "decrease_by_percent": 2,
+    # 🔢 整数と割合の拡充 2（Phase 57）。整数の性質、進数、割合。
+    "is_perfect_square": 1,
+    "is_perfect_cube": 1,
+    "integer_sqrt": 1,
+    "next_prime": 1,
+    "prev_prime": 1,
+    "prime_count": 1,
+    "to_base": 2,
+    "from_base": 2,
+    "digits_of": (1, 2),
+    "from_digits": (1, 2),
+    "simplify_fraction": 2,
+    "percent_to_fraction": 1,
+    "compound_percent": 3,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -1815,6 +1829,19 @@ class Evaluator:
             "percent_change",
             "increase_by_percent",
             "decrease_by_percent",
+            "is_perfect_square",
+            "is_perfect_cube",
+            "integer_sqrt",
+            "next_prime",
+            "prev_prime",
+            "prime_count",
+            "to_base",
+            "from_base",
+            "digits_of",
+            "from_digits",
+            "simplify_fraction",
+            "percent_to_fraction",
+            "compound_percent",
             "pi",
             "e",
             "tau",
@@ -8867,6 +8894,22 @@ class Evaluator:
         ):
             return self._number_expansion_builtin(name, values, line)
         if name in (
+            "is_perfect_square",
+            "is_perfect_cube",
+            "integer_sqrt",
+            "next_prime",
+            "prev_prime",
+            "prime_count",
+            "to_base",
+            "from_base",
+            "digits_of",
+            "from_digits",
+            "simplify_fraction",
+            "percent_to_fraction",
+            "compound_percent",
+        ):
+            return self._integer_percent_builtin(name, values, line)
+        if name in (
             "factorial",
             "is_prime",
             "divisors",
@@ -8879,6 +8922,19 @@ class Evaluator:
             "percent_change",
             "increase_by_percent",
             "decrease_by_percent",
+            "is_perfect_square",
+            "is_perfect_cube",
+            "integer_sqrt",
+            "next_prime",
+            "prev_prime",
+            "prime_count",
+            "to_base",
+            "from_base",
+            "digits_of",
+            "from_digits",
+            "simplify_fraction",
+            "percent_to_fraction",
+            "compound_percent",
         ):
             return self._number_expansion3_builtin(name, values, line)
         if name in ("min", "max"):
@@ -9178,6 +9234,215 @@ class Evaluator:
         if rest > 1:
             factors.append(rest)
         return factors
+
+    def _integer_percent_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 整数と割合の拡充 2（Phase 57）。整数まわりは整数値の
+        # 小数も受け付け、割合まわりは有限の数値だけを扱う。
+        if name == "compound_percent":
+            value = self._finite_number(values[0], line, name)
+            percent = self._finite_number(values[1], line, name)
+            times = self._require_integer(values[2], line, name, "回数")
+            if not 0 <= times <= 100000:
+                raise AslRuntimeError(
+                    f"line {line}: compound_percent の回数は 0 から "
+                    "100000 までで書いてください"
+                )
+            try:
+                result = value * (1 + percent / 100) ** times
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name == "percent_to_fraction":
+            percent = self._finite_number(values[0], line, name)
+            # 🔢 表示と同じ十進の形から分数に直す（12.5% は 1/8）。
+            decimal_value = Decimal(str(percent)) / 100
+            numerator, denominator = decimal_value.as_integer_ratio()
+            divisor = math.gcd(numerator, denominator)
+            return [numerator // divisor, denominator // divisor]
+        if name == "from_base":
+            text = self._require_string(values[0], line, name)
+            base = self._require_base(values[1], line, name)
+            return self._from_base_text(text, base, line)
+        if name == "from_digits":
+            digits = self._require_list(values[0], line, name)
+            base = (
+                self._require_base(values[1], line, name)
+                if len(values) > 1
+                else 10
+            )
+            if not digits:
+                raise AslRuntimeError(
+                    f"line {line}: from_digits のリストは空に"
+                    "できません"
+                )
+            if len(digits) > 10000:
+                raise AslRuntimeError(
+                    f"line {line}: from_digits の桁は 10000 個までで"
+                    "書いてください"
+                )
+            result = 0
+            for digit in digits:
+                value = self._require_integer(digit, line, name, "桁")
+                if not 0 <= value < base:
+                    raise AslRuntimeError(
+                        f"line {line}: from_digits の桁は 0 から "
+                        f"{base - 1} までで書いてください"
+                    )
+                result = result * base + value
+            return result
+        if name in ("to_base", "digits_of", "simplify_fraction"):
+            left = self._require_integer(values[0], line, name, "1 つ目")
+            if name == "simplify_fraction":
+                right = self._require_integer(
+                    values[1], line, name, "2 つ目"
+                )
+                if right == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: simplify_fraction の分母に 0 は"
+                        "渡せません"
+                    )
+                divisor = math.gcd(left, right)
+                numerator = left // divisor
+                denominator = right // divisor
+                if denominator < 0:
+                    numerator = -numerator
+                    denominator = -denominator
+                return [numerator, denominator]
+            base = (
+                self._require_base(values[1], line, name)
+                if len(values) > 1
+                else 10
+            )
+            digits = self._digits_in_base(abs(left), base)
+            if name == "digits_of":
+                return digits
+            symbols = "0123456789abcdefghijklmnopqrstuvwxyz"
+            text = "".join(symbols[digit] for digit in digits)
+            return f"-{text}" if left < 0 else text
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "is_perfect_square":
+            if value < 0:
+                return False
+            root = math.isqrt(value)
+            return root * root == value
+        if name == "is_perfect_cube":
+            root = self._integer_cbrt(abs(value))
+            return root**3 == abs(value)
+        if name == "integer_sqrt":
+            if value < 0:
+                raise AslRuntimeError(
+                    f"line {line}: integer_sqrt の値は 0 以上で"
+                    "書いてください"
+                )
+            return math.isqrt(value)
+        if name == "prime_count":
+            if not 0 <= value <= 10000000:
+                raise AslRuntimeError(
+                    f"line {line}: prime_count の値は 0 から "
+                    "10000000 までで書いてください"
+                )
+            return self._prime_count(value)
+        # 🔢 次・前の素数は、試し割りが終わる範囲に限る。
+        if value > 10**12:
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は 1000000000000 以下で"
+                "書いてください"
+            )
+        if name == "next_prime":
+            candidate = max(value + 1, 2)
+            while not self._is_prime(candidate):
+                candidate += 1
+            return candidate
+        candidate = value - 1
+        while candidate >= 2 and not self._is_prime(candidate):
+            candidate -= 1
+        return candidate if candidate >= 2 else None
+
+    def _require_base(self, value: object, line: int, name: str) -> int:
+        # 🔢 進数は 2 から 36 まで（数字と英小文字で書ける範囲）。
+        base = self._require_integer(value, line, name, "進数")
+        if not 2 <= base <= 36:
+            raise AslRuntimeError(
+                f"line {line}: {name} の進数は 2 から 36 までで"
+                "書いてください"
+            )
+        return base
+
+    @staticmethod
+    def _digits_in_base(value: int, base: int) -> list[int]:
+        # 🔢 0 以上の整数を、大きい桁から並べたリストにする。
+        if value == 0:
+            return [0]
+        digits: list[int] = []
+        while value > 0:
+            digits.append(value % base)
+            value //= base
+        return digits[::-1]
+
+    @staticmethod
+    def _from_base_text(text: str, base: int, line: int) -> int:
+        # 🔢 符号（任意）＋数字・英字だけを受け付け、接頭辞や
+        # 空白、下線入りは受け付けない。英字は大文字も可。
+        body = text[1:] if text[:1] in ("+", "-") else text
+        if not body or len(body) > 10000:
+            raise AslRuntimeError(
+                f"line {line}: from_base の文字列は 1 文字から "
+                "10000 文字までの数字・英字で書いてください"
+            )
+        result = 0
+        for character in body:
+            if "0" <= character <= "9":
+                digit = ord(character) - ord("0")
+            elif "a" <= character <= "z":
+                digit = ord(character) - ord("a") + 10
+            elif "A" <= character <= "Z":
+                digit = ord(character) - ord("A") + 10
+            else:
+                digit = base
+            if digit >= base:
+                raise AslRuntimeError(
+                    f"line {line}: from_base の文字列に {base} 進数で"
+                    "使えない文字があります"
+                )
+            result = result * base + digit
+        return -result if text[:1] == "-" else result
+
+    @staticmethod
+    def _prime_count(limit: int) -> int:
+        # 🔢 エラトステネスのふるいで limit 以下の素数を数える。
+        if limit < 2:
+            return 0
+        sieve = bytearray(b"\x01") * (limit + 1)
+        sieve[0:2] = b"\x00\x00"
+        for candidate in range(2, math.isqrt(limit) + 1):
+            if sieve[candidate]:
+                step = candidate
+                start = candidate * candidate
+                sieve[start : limit + 1 : step] = b"\x00" * (
+                    (limit - start) // step + 1
+                )
+        return sum(sieve)
+
+    @staticmethod
+    def _integer_cbrt(value: int) -> int:
+        # 🔢 0 以上の整数の三乗根の切り捨て。大きな整数でも
+        # 溢れないよう、整数のままニュートン法で求める。
+        if value == 0:
+            return 0
+        root = 1 << ((value.bit_length() + 2) // 3)
+        while True:
+            next_root = (2 * root + value // (root * root)) // 3
+            if next_root >= root:
+                return root
+            root = next_root
 
     @staticmethod
     def _is_prime(value: int) -> bool:

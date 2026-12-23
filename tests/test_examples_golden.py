@@ -596,6 +596,22 @@ EXPECTED = {
         'AURORA: ["あお", "そら", "うみ", "かぜ", "ほし"]\n'
         "AURORA: 重みのある候補が足りません\n"
     ),
+    "reckoning.asl": (
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 12\n"
+        "AURORA: 101\n"
+        "AURORA: 97\n"
+        "AURORA: 25\n"
+        "AURORA: ff\n"
+        "AURORA: 255\n"
+        "AURORA: [2, 0, 2, 6]\n"
+        "AURORA: 2026\n"
+        "AURORA: [3, 4]\n"
+        "AURORA: [1, 8]\n"
+        "AURORA: 11025.0\n"
+        "AURORA: 2 進数では使えない文字です\n"
+    ),
     "raffle.asl": (
         "AURORA: 参加賞\n"
         'AURORA: ["銀賞", "金賞", "金賞", "銀賞", "金賞"]\n'
