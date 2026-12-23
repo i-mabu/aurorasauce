@@ -1604,6 +1604,36 @@ say replace_extension("storage/beans.txt", "md");
   レシピを定義した場合はそちらが優先され、予約語ではない
 - サンプルは `examples/storage.asl`
 
+## 🧾 Phase 41：データ形式の拡充（実装済み、#41）
+
+```asl
+say is_valid_json(to_json(dish));
+say to_json_pretty(dish);
+say csv_header(table, ";");
+say parse_csv_records(table, ";");
+```
+
+- JSON の検証・整形・圧縮は `is_valid_json(文字列)` /
+  `format_json(文字列)` / `minify_json(文字列)` /
+  `to_json_pretty(値)`。読みの決まりは `parse_json` と
+  そろえ、`null` を含む形は検証で `false`、整形・圧縮では
+  エラーにする。字下げの幅は 0 から 8 で省略時 2
+- JSON Lines は `parse_json_lines(文字列)` /
+  `to_json_lines(リスト)`。1 行 1 件で空行を読み飛ばし、
+  読めない行は JSON Lines の中の行番号付きで知らせる
+- CSV の検証・見出しは `is_valid_csv(文字列)` /
+  `csv_header(文字列)`。検証は列数のそろい方を見て、
+  見出しは最初の行（空の CSV は空のリスト）
+- CSV の読み書き 4 件に区切り文字の引数を足した
+  （省略時はカンマ。1 文字か、文字列リテラルに書きにくい
+  タブの `"tab"`。引用符・改行・BOM は使えない）。
+  既存の呼び出しはそのまま使える
+- 形の違う入力や引数の個数違いは、行番号付きの
+  日本語実行エラーで `try` / `rescue` で受け止められる
+- 対話モードでも同じで、`:help` にも説明を出す。同名の
+  レシピを定義した場合はそちらが優先され、予約語ではない
+- サンプルは `examples/ledger.asl`
+
 ## 🧱 実装方針
 
 - AST にノードを追加する
