@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.14.0 |
+| バージョン | v1.15.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -139,6 +139,16 @@
   進む。対話モードでも同じで、`:help` に使い方を表示する。
   同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/resting.asl` による実行例
+- 型の確認（Phase 18）：組み込みレシピ `type_of(値)` で型名を
+  日本語の文字列（数値・文字列・真偽値・リスト・辞書）で
+  受け取れる。`is_number(値)` / `is_text(値)` / `is_boolean(値)` /
+  `is_list(値)` / `is_dict(値)` で型ごとの判定もできる。数値は
+  整数と小数を区別しない型のまま、`is_integer(値)` /
+  `is_decimal(値)` で値の形だけを確かめられる（`2.0` は整数、
+  `2.5` は小数。真偽値は数値ではない）。対話モードでも同じで、
+  `:help` に使い方を表示する。同名のレシピを定義した場合は
+  そちらが優先される
+- `asl run examples/tasting_types.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -168,6 +178,7 @@ asl run examples/scores.asl
 asl run examples/shopping.asl 卵 牛乳
 ASL_CHEF=オーロラ asl run examples/kitchen.asl
 asl run examples/resting.asl
+asl run examples/tasting_types.asl
 asl repl
 ```
 
