@@ -136,6 +136,15 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: そのメモはまだありません\n"
     ),
+    # 🧾 作業フォルダ（一時フォルダ）に JSON を書いて読み戻す。
+    "recipe_card.asl": (
+        'AURORA: {"名前": "オーロラソース", "卵": 2, '
+        '"材料": ["牛乳", "小麦粉"]}\n'
+        "AURORA: オーロラソース\n"
+        "AURORA: 牛乳\n"
+        "AURORA: true\n"
+        "AURORA: その JSON は読めません\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

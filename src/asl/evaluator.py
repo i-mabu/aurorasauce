@@ -32,8 +32,12 @@
 # 相対パスは作業フォルダを基準にし（コードの取り込みである
 # import とは基準が違う）、内容は UTF-8 の文字列として扱う。
 # 改行の変換はせず、書いた内容をそのまま読み戻せる。
+# JSON の読み書き（Phase 13）も組み込みレシピとして呼ぶ。
+# 辞書・リスト・文字列・数値・真偽値はそのまま行き来でき、
+# 言語に無い null は日本語エラーにする（黙って別の値にしない）。
 
 import datetime
+import json
 import math
 import re
 import secrets
@@ -220,6 +224,8 @@ _BUILTIN_ARITY = {
     "write_file": 2,
     "append_file": 2,
     "file_exists": 1,
+    "parse_json": 1,
+    "to_json": 1,
 }
 
 # 📁 ファイル読み書きの組み込み名。_builtin からまとめて振り分ける。
@@ -673,6 +679,8 @@ class Evaluator:
             return target.pop()
         if name in _FILE_BUILTINS:
             return self._file_builtin(name, values, line)
+        if name in ("parse_json", "to_json"):
+            return self._json_builtin(name, values, line)
         if name in _DATE_BUILTINS:
             return self._date_builtin(name, values, line)
         if name in (
@@ -741,6 +749,110 @@ class Evaluator:
                 f"line {line}: split の区切りは空にできません"
             )
         return text.split(separator)
+
+    # 📌 JSON の読み書き（Phase 13）
+    def _json_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🧾 parse_json は JSON 文字列を値にし、to_json は値を
+        # JSON 文字列にする。辞書・リスト・文字列・数値・真偽値は
+        # そのまま行き来できる。言語に無い null（入れ子の中も）は
+        # 黙って別の値にせず日本語エラーにする。NaN / Infinity の
+        # ような JSON の形でない定数や、大きすぎる数値も同じ。
+        if name == "parse_json":
+            text = values[0]
+            if not isinstance(text, str):
+                raise AslRuntimeError(
+                    f"line {line}: parse_json に渡せるのは"
+                    "文字列だけです"
+                )
+            try:
+                value = json.loads(text)
+            except json.JSONDecodeError as error:
+                raise AslRuntimeError(
+                    f"line {line}: JSON として読めません"
+                    f"（JSON の {error.lineno} 行目 "
+                    f"{error.colno} 列目付近）"
+                ) from None
+            except ValueError:
+                # 🧾 桁数の上限を超える整数など。
+                raise AslRuntimeError(
+                    f"line {line}: JSON の数値が大きすぎます"
+                ) from None
+            except RecursionError:
+                raise AslRuntimeError(
+                    f"line {line}: JSON の入れ子が深すぎます"
+                ) from None
+            self._check_json_value(value, line)
+            return value
+        # 🧾 to_json は表示形式に近い形（キーは入れた順、日本語は
+        # そのまま）で書く。文字列の中の引用符・改行などは JSON の
+        # 決まりで逃がすので、parse_json でそのまま読み戻せる。
+        self._check_json_value(values[0], line, for_write=True)
+        try:
+            return json.dumps(values[0], ensure_ascii=False)
+        except ValueError:
+            # 🧾 桁数の上限を超える整数など。
+            raise AslRuntimeError(
+                f"line {line}: 数値が大きすぎて JSON にできません"
+            ) from None
+        except RecursionError:
+            raise AslRuntimeError(
+                f"line {line}: 入れ子が深すぎて JSON にできません"
+            ) from None
+
+    @classmethod
+    def _check_json_value(
+        cls, value: object, line: int, *, for_write: bool = False
+    ) -> None:
+        # 🧾 JSON と行き来できる値か確かめる。読む側では null と
+        # 有限でない数値を弾き、書く側では自分自身を含む
+        # リスト・辞書と有限でない数値を弾く（表示の [...] の
+        # ような省略は、読み戻せなくなるのでしない）。
+        cls._check_json_inner(value, line, for_write, set())
+
+    @classmethod
+    def _check_json_inner(
+        cls,
+        value: object,
+        line: int,
+        for_write: bool,
+        seen: set[int],
+    ) -> None:
+        if value is None:
+            raise AslRuntimeError(
+                f"line {line}: JSON の null はこの言語の値に"
+                "できません"
+            )
+        if isinstance(value, float) and not math.isfinite(value):
+            if for_write:
+                raise AslRuntimeError(
+                    f"line {line}: 大きすぎる数値は JSON に"
+                    "できません"
+                )
+            raise AslRuntimeError(
+                f"line {line}: JSON として読めません"
+                "（数値が大きすぎます）"
+            )
+        if isinstance(value, (list, dict)):
+            if id(value) in seen:
+                raise AslRuntimeError(
+                    f"line {line}: 自分自身を含む値は JSON に"
+                    "できません"
+                )
+            seen.add(id(value))
+            try:
+                items = (
+                    value.values() if isinstance(value, dict) else value
+                )
+                for item in items:
+                    cls._check_json_inner(item, line, for_write, seen)
+            except RecursionError:
+                raise AslRuntimeError(
+                    f"line {line}: 入れ子が深すぎます"
+                ) from None
+            finally:
+                seen.discard(id(value))
 
     # 📌 ファイルの読み書き（Phase 12）
     def _file_builtin(
