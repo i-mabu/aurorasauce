@@ -222,6 +222,14 @@ EXPECTED = {
         "AURORA: 小麦粉\n"
         "AURORA: 牛乳\n"
     ),
+    "gathering.asl": (
+        'AURORA: ["卵", "牛乳", "小麦粉"]\n'
+        'AURORA: ["卵", "牛乳", "小麦粉", "砂糖"]\n'
+        'AURORA: ["卵", "牛乳"]\n'
+        'AURORA: ["小麦粉"]\n'
+        'AURORA: ["小麦粉", "砂糖"]\n'
+        'AURORA: ["卵", "牛乳", "卵", "小麦粉"]\n'
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

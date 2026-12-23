@@ -171,6 +171,11 @@ def run_repl(
                     'sort(list, "desc") で降順、'
                     'sort_by(list, "キー") で辞書をキー順に並び替えられます。'
                 )
+                print(
+                    "unique(list) で重複を取り除き、"
+                    "union / intersection / difference で"
+                    "リスト同士を比べられます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

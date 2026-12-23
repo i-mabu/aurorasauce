@@ -258,6 +258,11 @@ _BUILTIN_ARITY = {
     "to_json": 1,
     "sort": (1, 2),
     "sort_by": (2, 3),
+    "unique": 1,
+    "union": 2,
+    "intersection": 2,
+    "difference": 2,
+    "symmetric_difference": 2,
     "reverse": 1,
     "index_of": 2,
     "sum": 1,
@@ -283,7 +288,19 @@ _BUILTIN_ARITY = {
 # 振り分ける。contains は文字列とリストの両方で使えるため、
 # 文字列側の処理の中で振り分ける。
 _LIST_BUILTINS = frozenset(
-    {"sort", "sort_by", "reverse", "index_of", "sum", "average"}
+    {
+        "sort",
+        "sort_by",
+        "unique",
+        "union",
+        "intersection",
+        "difference",
+        "symmetric_difference",
+        "reverse",
+        "index_of",
+        "sum",
+        "average",
+    }
 )
 
 # 📁 ファイル読み書きの組み込み名。_builtin からまとめて振り分ける。
@@ -1278,6 +1295,76 @@ class Evaluator:
         )
         return [target[index] for index in order]
 
+    # 📌 重複除去と集合演算（Phase 21）
+    def _set_builtin(
+        self,
+        name: str,
+        target: list[object],
+        values: list[object],
+        line: int,
+    ) -> list[object]:
+        # 🧺 比べ方は == と同じ（入れ子は中身で比べ、1 と 1.0 は
+        # 同じ、1 と true は別）。並びは最初に現れた順を保ち、
+        # 元のリストは変えず新しいリストを返す。中身は元の
+        # 要素そのもの（参照で受け渡す既存の流儀）。
+        if name == "unique":
+            return self._unique_items(target)
+        other = self._require_list(values[1], line, name)
+        if name == "union":
+            # 🧺 左の要素を先に、右にだけある要素を後ろに並べる。
+            return self._unique_items([*target, *other])
+        if name == "intersection":
+            return self._unique_items(
+                [
+                    item
+                    for item in target
+                    if self._contains_equal(other, item)
+                ]
+            )
+        if name == "difference":
+            return self._unique_items(
+                [
+                    item
+                    for item in target
+                    if not self._contains_equal(other, item)
+                ]
+            )
+        # 🧺 symmetric_difference は、どちらか一方にだけある
+        # 要素を、左だけのものから右だけのものの順に並べる。
+        return [
+            *self._unique_items(
+                [
+                    item
+                    for item in target
+                    if not self._contains_equal(other, item)
+                ]
+            ),
+            *self._unique_items(
+                [
+                    item
+                    for item in other
+                    if not self._contains_equal(target, item)
+                ]
+            ),
+        ]
+
+    def _unique_items(self, items: list[object]) -> list[object]:
+        # 🧺 最初に現れた要素だけを、現れた順のまま残す。
+        result: list[object] = []
+        for item in items:
+            if not self._contains_equal(result, item):
+                result.append(item)
+        return result
+
+    def _contains_equal(
+        self, items: list[object], wanted: object
+    ) -> bool:
+        # 🧺 == と同じ比べ方で含むか確かめる。自分自身を含む
+        # リスト・辞書でも止まるよう、比べるたびに組を数え直す。
+        return any(
+            self._equal(item, wanted, set()) for item in items
+        )
+
     # 📌 リスト操作の拡充（Phase 14）
     def _list_builtin(
         self, name: str, values: list[object], line: int
@@ -1292,6 +1379,14 @@ class Evaluator:
             return list(reversed(target))
         if name in ("sort", "sort_by"):
             return self._sort_builtin(name, target, values, line)
+        if name in (
+            "unique",
+            "union",
+            "intersection",
+            "difference",
+            "symmetric_difference",
+        ):
+            return self._set_builtin(name, target, values, line)
         if name == "index_of":
             # 🧺 最初に見つかった位置（0 始まり）。無ければ -1。
             # 比べ方は == と同じ（中身の比較、1 と true は別）。
