@@ -27,6 +27,8 @@
 - `asl run examples/tasting.asl` による実行例
 - 繰り返し（Phase 2c）：`repeat N { ... }`（回数は数値リテラル・変数・式、0 なら 0 回、負数・小数・文字列はエラー）
 - `asl run examples/stirring.asl` による実行例
+- レシピ（Phase 2d）：`recipe 名前(引数) { ... }` による関数定義、`名前(値)` による呼び出し（式・文のどちらでも可）、`serve 値;` による戻り値。引数とレシピ内で `add` した変数はローカルで、外の変数は読めるが書き換えられない。再帰も可能
+- `asl run examples/pancake.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -40,6 +42,7 @@ asl run examples/hello.asl
 asl run examples/ingredients.asl
 asl run examples/tasting.asl
 asl run examples/stirring.asl
+asl run examples/pancake.asl
 ```
 
 ## 🚀 セットアップ
