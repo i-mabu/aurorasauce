@@ -151,6 +151,26 @@ class ServeStatement:
 # 🛟 エラー処理。try の中で実行エラーが起きたら rescue へ進む。
 # error_name を書いた場合は、行番号付きのエラーメッセージを
 # 文字列としてその名前で受け取れる（rescue の中だけ）。
+# 🔁 条件が成り立つ間繰り返す文。条件は毎回評価し、真偽値必須。
+@dataclass(frozen=True)
+class WhileStatement:
+    condition: object
+    body: list[object]
+    line: int
+
+
+# 🔁 繰り返しの中断と継続。どちらも一番内側の繰り返し
+# （repeat / while）だけに効く。繰り返しの外では構文エラー。
+@dataclass(frozen=True)
+class BreakStatement:
+    line: int
+
+
+@dataclass(frozen=True)
+class ContinueStatement:
+    line: int
+
+
 @dataclass(frozen=True)
 class TryStatement:
     body: list[object]

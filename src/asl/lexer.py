@@ -51,6 +51,9 @@ _KEYWORDS = {
     "ask": TokenType.ASK,
     "try": TokenType.TRY,
     "rescue": TokenType.RESCUE,
+    "while": TokenType.WHILE,
+    "break": TokenType.BREAK,
+    "continue": TokenType.CONTINUE,
     "true": TokenType.TRUE,
     "false": TokenType.FALSE,
 }

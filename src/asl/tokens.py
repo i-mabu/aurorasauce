@@ -19,6 +19,9 @@ class TokenType(Enum):
     ASK = auto()
     TRY = auto()
     RESCUE = auto()
+    WHILE = auto()
+    BREAK = auto()
+    CONTINUE = auto()
     TRUE = auto()
     FALSE = auto()
     # 💡 リテラルと名前

@@ -13,8 +13,10 @@ from .ast import (
     AssignStatement,
     BinaryExpr,
     BoolLiteral,
+    BreakStatement,
     CallExpr,
     CallStatement,
+    ContinueStatement,
     DictLiteral,
     ExprStatement,
     Identifier,
@@ -29,6 +31,7 @@ from .ast import (
     ServeStatement,
     StringLiteral,
     TryStatement,
+    WhileStatement,
 )
 from .tokens import Token, TokenType
 
@@ -57,6 +60,9 @@ class Parser:
         # その判定のため、ブロックの深さとレシピ内かどうかを持つ。
         self.block_depth = 0
         self.in_recipe = False
+        # 🔁 break / continue は繰り返しの中だけで使える。
+        # その判定のため、繰り返しの深さを持つ。
+        self.loop_depth = 0
 
     def parse(self) -> list[object]:
         program: list[object] = []
@@ -101,6 +107,12 @@ class Parser:
             return self._serve()
         if self._at(TokenType.TRY):
             return self._try()
+        if self._at(TokenType.WHILE):
+            return self._while()
+        if self._at(TokenType.BREAK):
+            return self._break()
+        if self._at(TokenType.CONTINUE):
+            return self._continue()
         if self.expression_statements:
             value = self._expression()
             self._semicolon()
@@ -109,7 +121,8 @@ class Parser:
         token = self.tokens[self.index]
         raise SyntaxError(
             f"line {token.line}: 文は say / add / 代入 / 呼び出し / if / "
-            "repeat / recipe / serve / try から始めてください"
+            "repeat / recipe / serve / try / while / break / continue "
+            "から始めてください"
         )
 
     def _say(self) -> SayStatement:
@@ -195,8 +208,46 @@ class Parser:
         keyword = self._expect(TokenType.REPEAT, "repeat の後に回数が必要です")
         count = self._expression()
         self._expect(TokenType.LBRACE, "回数の後に '{' が必要です")
-        body = self._block()
+        body = self._loop_block()
         return RepeatStatement(count, body, keyword.line)
+
+    def _while(self) -> WhileStatement:
+        keyword = self._expect(TokenType.WHILE, "while の後に条件が必要です")
+        condition = self._expression()
+        self._expect(TokenType.LBRACE, "条件の後に '{' が必要です")
+        body = self._loop_block()
+        return WhileStatement(condition, body, keyword.line)
+
+    def _loop_block(self) -> list[object]:
+        # 🔁 繰り返しの本体では break / continue を認める。
+        self.loop_depth += 1
+        try:
+            return self._block()
+        finally:
+            self.loop_depth -= 1
+
+    def _break(self) -> BreakStatement:
+        keyword = self._expect(TokenType.BREAK, "break の後に ';' が必要です")
+        if self.loop_depth == 0:
+            raise SyntaxError(
+                f"line {keyword.line}: "
+                "break は繰り返し（repeat / while）の中で使ってください"
+            )
+        self._semicolon()
+        return BreakStatement(keyword.line)
+
+    def _continue(self) -> ContinueStatement:
+        keyword = self._expect(
+            TokenType.CONTINUE, "continue の後に ';' が必要です"
+        )
+        if self.loop_depth == 0:
+            raise SyntaxError(
+                f"line {keyword.line}: "
+                "continue は繰り返し（repeat / while）の中で"
+                "使ってください"
+            )
+        self._semicolon()
+        return ContinueStatement(keyword.line)
 
     def _recipe(self) -> RecipeDef:
         keyword = self._expect(TokenType.RECIPE, "recipe の後に名前が必要です")
@@ -212,10 +263,13 @@ class Parser:
         self._expect(TokenType.RPAREN, "')' が必要です")
         self._expect(TokenType.LBRACE, "引数の後に '{' が必要です")
         self.in_recipe = True
+        outer_loop_depth = self.loop_depth
+        self.loop_depth = 0
         try:
             body = self._block()
         finally:
             self.in_recipe = False
+            self.loop_depth = outer_loop_depth
         return RecipeDef(name.lexeme, parameters, body, keyword.line)
 
     def _parameters(self) -> list[str]:

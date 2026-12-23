@@ -15,6 +15,9 @@
 # エラー処理（Phase 7）の try / rescue が受け止めるのは、言語の
 # 実行エラー（AslRuntimeError）だけ。構文エラー・Ctrl-C・深すぎる
 # 再帰・内部の不具合は受け止めず、そのまま外へ出す。
+# 条件繰り返し（Phase 8）の while は条件が成り立つ間繰り返し、
+# break / continue は一番内側の繰り返しだけに効く。無限ループへの
+# 備えとして、while 1 回の実行は上限回数で日本語エラーにする。
 
 import math
 import re
@@ -26,8 +29,10 @@ from .ast import (
     AssignStatement,
     BinaryExpr,
     BoolLiteral,
+    BreakStatement,
     CallExpr,
     CallStatement,
+    ContinueStatement,
     DictLiteral,
     ExprStatement,
     Identifier,
@@ -42,6 +47,7 @@ from .ast import (
     ServeStatement,
     StringLiteral,
     TryStatement,
+    WhileStatement,
 )
 
 
@@ -106,6 +112,22 @@ class Environment:
         )
 
 
+class _BreakSignal(Exception):
+    """break で一番内側の繰り返しを抜ける合図。"""
+
+    def __init__(self, line: int) -> None:
+        super().__init__()
+        self.line = line
+
+
+class _ContinueSignal(Exception):
+    """continue で一番内側の繰り返しの次の回へ進む合図。"""
+
+    def __init__(self, line: int) -> None:
+        super().__init__()
+        self.line = line
+
+
 class _ServeSignal(Exception):
     """serve でレシピの実行を終え、値を呼び出し元へ運ぶ合図。"""
 
@@ -117,6 +139,12 @@ class _ServeSignal(Exception):
 
 # 🍳 serve のないレシピが「値を返さなかった」ことを表す目印。
 _NO_VALUE = object()
+
+# 🔁 while の無限ループへの備え。1 回の while 実行でこの回数を
+# 超えたら、条件が変わっていない可能性を知らせる日本語エラーにする
+# （try / rescue で受け止められる）。repeat は回数が決まっている
+# ため上限は付けない。入れ子の while では内側ごとに数え直す。
+_WHILE_LIMIT = 1_000_000
 
 # 🧺 リストと文字列の基本操作・変換は組み込みレシピとして呼ぶ。
 # 同名のレシピを自分で定義した場合はそちらが優先される
@@ -167,6 +195,13 @@ class Evaluator:
     def evaluate(self, statements: list[object]) -> None:
         try:
             self._execute_all(statements, self.env)
+        except (_BreakSignal, _ContinueSignal) as signal:
+            # 🔁 Parser が弾く形だが、AST を直接渡された場合も
+            # 日本語の実行エラーにする。
+            raise AslRuntimeError(
+                f"line {signal.line}: break / continue は繰り返し"
+                "（repeat / while）の中で使ってください"
+            ) from None
         except _ServeSignal as signal:
             # 🍳 Parser が弾く形だが、AST を直接渡された場合も
             # 日本語の実行エラーにする。
@@ -249,6 +284,13 @@ class Evaluator:
         if isinstance(statement, TryStatement):
             self._execute_try(statement, env)
             return
+        if isinstance(statement, WhileStatement):
+            self._execute_while(statement, env)
+            return
+        if isinstance(statement, BreakStatement):
+            raise _BreakSignal(statement.line)
+        if isinstance(statement, ContinueStatement):
+            raise _ContinueSignal(statement.line)
         if isinstance(statement, ServeStatement):
             raise _ServeSignal(
                 self._value(statement.expression, env), statement.line
@@ -262,8 +304,8 @@ class Evaluator:
         try:
             self._execute_all(statement.body, env)
         except AslRuntimeError as error:
-            # 🛟 受け止めるのは言語の実行エラーだけ。serve の合図
-            # （_ServeSignal）・構文エラー・Ctrl-C・深すぎる再帰は
+            # 🛟 受け止めるのは言語の実行エラーだけ。serve / break /
+            # continue の合図・構文エラー・Ctrl-C・深すぎる再帰は
             # ここを通らず、そのまま外へ進む。エラーまでに実行された
             # 文の効果は残り、rescue の後は次の文へ進む。
             self._execute_rescue(statement, env, error)
@@ -322,6 +364,13 @@ class Evaluator:
             local.bindings[parameter] = value
         try:
             self._execute_all(recipe.body, local)
+        except (_BreakSignal, _ContinueSignal) as signal:
+            # 🔁 レシピの中の break / continue は、呼び出し元の
+            # 繰り返しには効かない（Parser が弾く形の保険）。
+            raise AslRuntimeError(
+                f"line {signal.line}: break / continue は繰り返し"
+                "（repeat / while）の中で使ってください"
+            ) from None
         except _ServeSignal as signal:
             return signal.value
         return _NO_VALUE
@@ -585,7 +634,41 @@ class Evaluator:
                 f"line {line}: repeat の回数は 0 以上で書いてください"
             )
         for _ in range(int(count)):
-            self._execute_all(statement.body, env)
+            try:
+                self._execute_all(statement.body, env)
+            except _ContinueSignal:
+                continue
+            except _BreakSignal:
+                break
+
+    def _execute_while(
+        self, statement: WhileStatement, env: Environment
+    ) -> None:
+        line = statement.line
+        iterations = 0
+        while True:
+            condition = self._value(statement.condition, env)
+            if not isinstance(condition, bool):
+                raise AslRuntimeError(
+                    f"line {line}: "
+                    "while の条件は true か false で書いてください"
+                )
+            if not condition:
+                return
+            iterations += 1
+            if iterations > _WHILE_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: while の繰り返しが "
+                    f"{_WHILE_LIMIT} 回を超えました"
+                    "（条件が変わらず、終わらなくなっていないか"
+                    "確かめてください）"
+                )
+            try:
+                self._execute_all(statement.body, env)
+            except _ContinueSignal:
+                continue
+            except _BreakSignal:
+                return
 
     def _value(self, expression: object, env: Environment) -> object:
         if isinstance(expression, StringLiteral):

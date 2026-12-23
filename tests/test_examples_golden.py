@@ -90,6 +90,17 @@ EXPECTED = {
         "AURORA: 0人では分けられません\n"
         "AURORA: 最後まで作れました\n"
     ),
+    "simmering.asl": (
+        "AURORA: 塩をひとつまみ（1回目）\n"
+        "AURORA: 塩をひとつまみ（2回目）\n"
+        "AURORA: 塩をひとつまみ（3回目）\n"
+        "AURORA: 味が整いました\n"
+        "AURORA: 味見 1 回目\n"
+        "AURORA: 味見 3 回目\n"
+        "AURORA: あと2分煮込む\n"
+        "AURORA: あと1分煮込む\n"
+        "AURORA: 完成です\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

@@ -58,6 +58,7 @@ _CONTINUATION_TAILS = frozenset(
         TokenType.ASK,
         TokenType.TRY,
         TokenType.RESCUE,
+        TokenType.WHILE,
     }
 )
 
@@ -104,7 +105,7 @@ def run_repl(input_fn: Callable[[str], str] | None = None) -> int:
 
     :quit と入力の終わり（EOF）で終了し、終了コードは 0。
     構文・実行エラーは表示して次の入力を受け付ける。複数行の
-    ブロック（if / repeat / recipe / try）は閉じ括弧が揃うまで読み続ける。
+    ブロック（if / repeat / recipe / try / while）は閉じ括弧が揃うまで読み続ける。
     """
     read_line = input if input_fn is None else input_fn
     evaluator = Evaluator(input_fn=read_line)
@@ -135,7 +136,7 @@ def run_repl(input_fn: Callable[[str], str] | None = None) -> int:
             if command == ":help":
                 print("say \"こんにちは\"; のように文を入力すると実行されます。")
                 print("式だけ（例: 1 + 2）でも値を表示します。';' は省略できます。")
-                print("if / repeat / recipe / try は複数行で入力できます。")
+                print("if / repeat / recipe / try / while は複数行で入力できます。")
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
