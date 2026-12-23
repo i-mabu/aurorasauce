@@ -266,6 +266,23 @@ EXPECTED = {
         "AURORA: 3\n"
         "AURORA: 卵と牛乳と小麦粉\n"
     ),
+    "lining.asl": (
+        'AURORA: ["りんご", "みかん", "りんご"]\n'
+        'AURORA: [["りんご", 2], ["みかん", 1], ["りんご", 1]]\n'
+        'AURORA: [["a"], ["b"], ["c"]]\n'
+        "AURORA: [0, 1, 3]\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: [1, 2]\n"
+        "AURORA: [2, 3]\n"
+        'AURORA: ["みかん", "りんご", "りんご", "りんご"]\n'
+        'AURORA: ["りんご", "みかん", "りんご", "りんご"]\n'
+        "AURORA: [1, 3, 4, 5]\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        'AURORA: [["a", "b"], ["c", "d"], ["e"]]\n'
+        "AURORA: 並んでいないリストには挿入できません\n"
+    ),
     "lineup.asl": (
         "AURORA: [1, 2, 3, 4, 5]\n"
         "AURORA: [10, 7, 4, 1]\n"

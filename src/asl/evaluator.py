@@ -418,6 +418,24 @@ _BUILTIN_ARITY = {
     "enumerate_list": 1,
     "cumulative_sum": 1,
     "differences": 1,
+    # 🧺 リストの拡充 4（Phase 58）。隣り合う重複の圧縮と
+    # 連続の数え上げ、値での分割、位置の検索、先頭・末尾の
+    # 一致と共通部分、位置の要素の移動、並んだリストへの
+    # 挿入と並びの確認、2 個ずつの組分け。
+    # is_sorted_list の向きは省略できる。
+    "dedupe_adjacent": 1,
+    "runs_of": 1,
+    "split_by_value": 2,
+    "indices_of": 2,
+    "starts_with_list": 2,
+    "ends_with_list": 2,
+    "common_prefix": 1,
+    "common_suffix": 1,
+    "move_to_front": 2,
+    "move_to_back": 2,
+    "insert_sorted": 2,
+    "is_sorted_list": (1, 2),
+    "pair_up": 1,
     "floor": 1,
     "ceil": 1,
     "trunc": 1,
@@ -1228,6 +1246,19 @@ _COLLECTION_BUILTINS = frozenset(
         "enumerate_list",
         "cumulative_sum",
         "differences",
+        "dedupe_adjacent",
+        "runs_of",
+        "split_by_value",
+        "indices_of",
+        "starts_with_list",
+        "ends_with_list",
+        "common_prefix",
+        "common_suffix",
+        "move_to_front",
+        "move_to_back",
+        "insert_sorted",
+        "is_sorted_list",
+        "pair_up",
     }
 )
 
@@ -3369,6 +3400,22 @@ class Evaluator:
             "differences",
         ):
             return self._list_expansion3_builtin(name, values, line)
+        if name in (
+            "dedupe_adjacent",
+            "runs_of",
+            "split_by_value",
+            "indices_of",
+            "starts_with_list",
+            "ends_with_list",
+            "common_prefix",
+            "common_suffix",
+            "move_to_front",
+            "move_to_back",
+            "insert_sorted",
+            "is_sorted_list",
+            "pair_up",
+        ):
+            return self._list_expansion4_builtin(name, values, line)
         if name == "range_list":
             return self._range_list_builtin(values, line)
         if name == "repeat_value":
@@ -3840,6 +3887,174 @@ class Evaluator:
                     )
                 result.append(abs(item) if operation == "abs" else -item)
         return result
+
+    # 📌 リストの拡充 4（Phase 58）
+    def _list_expansion4_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🧺 変換・分割・検索まわり。元のリストは変えず、新しい
+        # リストや値を返す。値の比べ方は == と同じ（入れ子は
+        # 中身で比べ、1 と 1.0 は同じ、1 と true は別）。
+        target = self._require_list(values[0], line, name)
+        if name == "dedupe_adjacent":
+            # 🧺 隣り合って同じ値が続く分だけを 1 個に圧縮する。
+            # 離れた場所の同じ値は残る（unique との違い）。
+            result: list[object] = []
+            for item in target:
+                if not result or not self._equal(
+                    result[-1], item, set()
+                ):
+                    result.append(item)
+            return result
+        if name == "runs_of":
+            # 🧺 同じ値の連続を [値, 個数] の組のリストにする。
+            runs: list[object] = []
+            for item in target:
+                if runs and self._equal(runs[-1][0], item, set()):
+                    runs[-1][1] += 1
+                else:
+                    runs.append([item, 1])
+            return runs
+        if name == "split_by_value":
+            # 🧺 区切りの値の場所で分け、区切り自体は除く。
+            # 先頭・末尾・連続した区切りの前後には空のリストが
+            # 残る（文字列の分割と同じ流儀）。空のリストは
+            # 空のリスト 1 個のリストになる。
+            groups: list[object] = [[]]
+            for item in target:
+                if self._equal(item, values[1], set()):
+                    groups.append([])
+                else:
+                    groups[-1].append(item)
+            return groups
+        if name == "indices_of":
+            # 🧺 値が現れる位置（0 始まり）をすべて返す。
+            # 無ければ空のリスト（index_of の -1 とは違う）。
+            return [
+                position
+                for position, item in enumerate(target)
+                if self._equal(item, values[1], set())
+            ]
+        if name in ("starts_with_list", "ends_with_list"):
+            other = self._require_list(values[1], line, name)
+            if len(other) > len(target):
+                return False
+            # 🧺 空のリストは先頭・末尾のどちらにも一致する。
+            part = (
+                target[: len(other)]
+                if name == "starts_with_list"
+                else target[len(target) - len(other) :]
+            )
+            return all(
+                self._equal(left, right, set())
+                for left, right in zip(part, other, strict=True)
+            )
+        if name in ("common_prefix", "common_suffix"):
+            # 🧺 リストのリストに共通する先頭・末尾の部分を
+            # 返す。要素は最初のリストのものをそのまま返す。
+            # 空のリストを渡したら空のリスト。
+            lists: list[list[object]] = []
+            for index, item in enumerate(target, start=1):
+                if not isinstance(item, list):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の {index} 番目は"
+                        "リストで書いてください"
+                    )
+                lists.append(item)
+            if not lists:
+                return []
+            shortest = min(len(item) for item in lists)
+            count = 0
+            while count < shortest:
+                if name == "common_prefix":
+                    heads = [item[count] for item in lists]
+                else:
+                    heads = [item[-1 - count] for item in lists]
+                if not all(
+                    self._equal(heads[0], head, set())
+                    for head in heads[1:]
+                ):
+                    break
+                count += 1
+            if name == "common_prefix":
+                return list(lists[0][:count])
+            if count == 0:
+                return []
+            return list(lists[0][len(lists[0]) - count :])
+        if name in ("move_to_front", "move_to_back"):
+            position = self._list_position(
+                values[1], len(target), line, name
+            )
+            result = list(target)
+            item = result.pop(position)
+            if name == "move_to_front":
+                result.insert(0, item)
+            else:
+                result.append(item)
+            return result
+        if name == "pair_up":
+            # 🧺 先頭から 2 個ずつの組に分ける。奇数個なら
+            # 最後の組は 1 個だけになる（黙って捨てない）。
+            return [
+                list(target[start : start + 2])
+                for start in range(0, len(target), 2)
+            ]
+        # 🧺 ここから先は並びの確認と、並んだリストへの挿入。
+        # 対象は数値だけか文字列だけのリストで、sort と同じ
+        # 流儀。向きは省略・"asc" で小さい順、"desc" で
+        # 大きい順。同じ値が並んでいても並んでいるとみなす。
+        if name == "is_sorted_list":
+            direction = values[1] if len(values) == 2 else "asc"
+            if direction not in ("asc", "desc"):
+                raise AslRuntimeError(
+                    f'line {line}: {name} の向きは "asc" か '
+                    '"desc" で書いてください'
+                )
+            self._require_orderable(target, line, name)
+            pairs = zip(target, target[1:], strict=False)
+            if direction == "asc":
+                return all(left <= right for left, right in pairs)
+            return all(left >= right for left, right in pairs)
+        # 🧺 insert_sorted は小さい順に並んだリストへ、並びを
+        # 保つ位置へ値を入れる。同じ値がある場合はその後ろへ
+        # 入る。並んでいないリストは、黙って変な位置へ入れず
+        # 知らせる。
+        value = values[1]
+        if not (_is_number(value) or isinstance(value, str)):
+            raise AslRuntimeError(
+                f"line {line}: insert_sorted の値は数値か"
+                "文字列で書いてください"
+            )
+        self._require_orderable([*target, value], line, name)
+        if any(
+            left > right
+            for left, right in zip(target, target[1:], strict=False)
+        ):
+            raise AslRuntimeError(
+                f"line {line}: insert_sorted できるのは"
+                "小さい順に並んだリストだけです"
+            )
+        result = list(target)
+        position = 0
+        while position < len(result) and result[position] <= value:
+            position += 1
+        result.insert(position, value)
+        return result
+
+    @staticmethod
+    def _require_orderable(
+        items: list[object], line: int, name: str
+    ) -> None:
+        # 🧺 順番を決められるのは数値だけか文字列だけの並び
+        # （sort と同じ）。真偽値や混ざった型は知らせる。
+        if not (
+            all(_is_number(item) for item in items)
+            or all(isinstance(item, str) for item in items)
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} できるのは数値だけか"
+                "文字列だけのリストです"
+            )
 
     def _range_list_builtin(
         self, values: list[object], line: int

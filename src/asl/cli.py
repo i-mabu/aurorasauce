@@ -482,6 +482,20 @@ def run_repl(
                     "元のリストは変わりません。"
                 )
                 print(
+                    "dedupe_adjacent(list) で隣り合う重複の圧縮、"
+                    "runs_of(list) で同じ値の連続の数え上げ、"
+                    "split_by_value(list, 値) で値での分割、"
+                    "indices_of(list, 値) で位置の検索、"
+                    "starts_with_list / ends_with_list(list, list) で"
+                    "先頭・末尾の一致、common_prefix / "
+                    "common_suffix(list) で共通部分、move_to_front / "
+                    "move_to_back(list, 位置) で要素の移動、"
+                    "insert_sorted(list, 値) で並んだリストへの挿入、"
+                    "is_sorted_list(list) で並びの確認、pair_up(list) "
+                    "で 2 個ずつの組分けができます。"
+                    "元のリストは変わりません。"
+                )
+                print(
                     "map_values(dict, \"text\") で値の変換、"
                     "filter_type / keep_value / drop_value で"
                     "絞り込み、invert_dict(dict) でキーと値の"
