@@ -1254,3 +1254,22 @@
   `pattern_has_group(パターン, グループ)`：グループの有無
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔐 Phase 76: 符号化とハッシュの拡充 4
+
+- ✅ `hash_sha512_224(文字列)` / `hash_sha512_256(文字列)`：
+  SHA-512 を切り詰めた方式のハッシュ（56 / 64 桁。
+  `hash_matches` / `is_valid_hash` の方式にも追加）
+- ✅ `encode_ascii85(文字列)` / `decode_ascii85(文字列)` /
+  `is_valid_ascii85(文字列)`：Ascii85 との往復と形の検証
+  （z の略記など複数の書き方がある形は受け付けない）
+- ✅ `base32_hex_to_hex(文字列)` / `hex_to_base32_hex(文字列)` /
+  `base85_to_hex(文字列)` / `hex_to_base85(文字列)`：
+  文字列に戻さない形同士の変換
+- ✅ `encode_quoted_printable(文字列)` /
+  `decode_quoted_printable(文字列)`：メール向けの符号化との往復
+  （行の折り返しは入れない）
+- ✅ `hmac_sha256(文字列, 鍵)` / `hmac_sha512(文字列, 鍵)`：
+  鍵付きハッシュ（空の鍵はエラー）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
