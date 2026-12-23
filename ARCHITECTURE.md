@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -362,6 +362,28 @@
   実行エラー（`try` / `rescue` で受け止められる）。相対パスは
   作業フォルダ基準で、対話モードでも同じ。同名のレシピを
   定義した場合はそちらが優先される。予約語ではない
+- 組み込みレシピ `read_lines(パス)` /
+  `write_lines(パス, 行のリスト)` / `append_line(パス, 行)` /
+  `append_lines(パス, 行のリスト)` / `join_path(フォルダ, 名前, ...)` /
+  `path_name(パス)` / `path_folder(パス)` /
+  `path_extension(パス)` / `path_stem(パス)` /
+  `is_absolute_path(パス)`：ファイル操作の拡充 2。
+  `read_lines` は `split_lines` と同じ分け方で行のリストを
+  返し、`write_lines` は各行の後ろに LF を付けて上書き、
+  `append_line` / `append_lines` は行を追記する（既存の
+  末尾に改行が無ければ区切りの LF を先に足す）。1 行は
+  改行を含まない文字列で、内容を確かめてから開くため形の
+  誤りで既存の内容を消したり足したりしない。戻り値は
+  書いた値（行のリストは写し）。パス操作は文字列だけを
+  扱い実在は確かめず、`join_path` は 2 個以上の部分を
+  つなぐ（2 つ目以降の絶対パスはエラー）、拡張子は点なしで
+  返し、隠しファイルの先頭の点や末尾の点は拡張子にしない。
+  見つからないファイル・ディレクトリ・UTF-8 でない内容・
+  改行を含む行・空や文字列でないパスや引数の個数違いは
+  行番号付きの日本語実行エラー（`try` / `rescue` で
+  受け止められる）。相対パスは作業フォルダ基準で、対話
+  モードでも同じ。同名のレシピを定義した場合はそちらが
+  優先される。予約語ではない
 - 組み込みレシピ `parse_csv(文字列)` / `to_csv(行のリスト)` /
   `parse_csv_records(文字列)` /
   `to_csv_records(辞書のリスト)`：CSV の読み書き。区切りは
