@@ -16,6 +16,7 @@ class TokenType(Enum):
     REPEAT = auto()
     RECIPE = auto()
     SERVE = auto()
+    ASK = auto()
     TRUE = auto()
     FALSE = auto()
     # 💡 リテラルと名前

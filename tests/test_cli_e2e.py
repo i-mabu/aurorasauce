@@ -12,13 +12,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
+def run_cli(
+    *args: str, stdin: str = ""
+) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src")
     return subprocess.run(
         [sys.executable, "-m", "asl.cli", *args],
         cwd=ROOT,
         env=env,
+        input=stdin,
         capture_output=True,
         text=True,
         check=False,
@@ -172,3 +175,49 @@ def test_e2e_undefined_recipe_has_no_traceback(tmp_path):
     assert "実行エラー" in result.stderr
     assert "レシピ 'missing' は定義されていません" in result.stderr
     assert "Traceback" not in result.stderr
+
+
+def test_e2e_ask_reads_from_stdin():
+    result = run_cli("run", "examples/chat.asl", stdin="まぶ\nオーロラ\n")
+
+    assert result.returncode == 0
+    assert result.stdout == (
+        "名前を教えてください: AURORA: こんにちは、まぶ！\n"
+        "好きなソースは？ AURORA: 同じですね！\n"
+    )
+    assert result.stderr == ""
+
+
+def test_e2e_ask_eof_has_no_traceback():
+    result = run_cli("run", "examples/chat.asl", stdin="")
+
+    assert result.returncode == 1
+    assert "入力が終わりました" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+def test_e2e_repl_session():
+    result = run_cli(
+        "repl",
+        stdin=(
+            "add x = 40\n"
+            "x + 2\n"
+            "recipe double(n) {\n"
+            "  serve n * 2;\n"
+            "}\n"
+            "double(x)\n"
+            ":quit\n"
+        ),
+    )
+
+    assert result.returncode == 0
+    assert "42\n" in result.stdout
+    assert "80\n" in result.stdout
+    assert result.stderr == ""
+
+
+def test_e2e_repl_eof_ends_cleanly():
+    result = run_cli("repl", stdin='say "こんにちは";\n')
+
+    assert result.returncode == 0
+    assert "AURORA: こんにちは" in result.stdout

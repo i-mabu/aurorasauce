@@ -45,6 +45,7 @@ _KEYWORDS = {
     "repeat": TokenType.REPEAT,
     "recipe": TokenType.RECIPE,
     "serve": TokenType.SERVE,
+    "ask": TokenType.ASK,
     "true": TokenType.TRUE,
     "false": TokenType.FALSE,
 }

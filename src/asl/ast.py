@@ -94,6 +94,21 @@ class RecipeDef:
     line: int
 
 
+# 💬 ask は質問を表示して入力を文字列で返す式。質問は因子
+# （文字列・変数・括弧など）で書くので、ask "名前は？" + name の
+# ように後ろの演算と混ざらない。
+@dataclass(frozen=True)
+class AskExpr:
+    prompt: object
+    line: int
+
+
+# 💬 対話モード（asl repl）だけの文。式の値をそのまま表示する。
+@dataclass(frozen=True)
+class ExprStatement:
+    expression: object
+
+
 @dataclass(frozen=True)
 class ServeStatement:
     expression: object

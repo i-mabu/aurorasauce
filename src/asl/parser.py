@@ -9,11 +9,13 @@ import math
 
 from .ast import (
     AddStatement,
+    AskExpr,
     AssignStatement,
     BinaryExpr,
     BoolLiteral,
     CallExpr,
     CallStatement,
+    ExprStatement,
     Identifier,
     IfStatement,
     NumberLiteral,
@@ -38,9 +40,14 @@ _COMPARISON_TYPES = frozenset(
 
 
 class Parser:
-    def __init__(self, tokens: list[Token]):
+    def __init__(
+        self, tokens: list[Token], *, expression_statements: bool = False
+    ):
         self.tokens = tokens
         self.index = 0
+        # 💬 対話モードでは式だけの文（値の表示）と、入力の末尾での
+        # ';' の省略を認める。ファイル実行では従来どおり厳しくする。
+        self.expression_statements = expression_statements
         # 🍳 recipe は一番外側だけ、serve はレシピの中だけで使える。
         # その判定のため、ブロックの深さとレシピ内かどうかを持つ。
         self.block_depth = 0
@@ -59,6 +66,15 @@ class Parser:
         if self._at(TokenType.ADD):
             return self._add()
         if self._at(TokenType.IDENT):
+            if (
+                self.expression_statements
+                and self._peek_type() is not TokenType.ASSIGN
+            ):
+                # 💬 対話モードでは変数・計算・呼び出しだけの入力も
+                # 式文にする（double(x) + 2 のような続きも書ける）。
+                value = self._expression()
+                self._semicolon()
+                return ExprStatement(value)
             # 🍳 名前の直後が '(' なら呼び出し文、そうでなければ代入。
             if self._peek_type() is TokenType.LPAREN:
                 return self._call_statement()
@@ -71,6 +87,10 @@ class Parser:
             return self._recipe()
         if self._at(TokenType.SERVE):
             return self._serve()
+        if self.expression_statements:
+            value = self._expression()
+            self._semicolon()
+            return ExprStatement(value)
 
         token = self.tokens[self.index]
         raise SyntaxError(
@@ -81,7 +101,7 @@ class Parser:
     def _say(self) -> SayStatement:
         self._expect(TokenType.SAY, "say の後に式が必要です")
         value = self._expression()
-        self._expect(TokenType.SEMICOLON, "';' が必要です")
+        self._semicolon()
         return SayStatement(value)
 
     def _add(self) -> AddStatement:
@@ -89,14 +109,14 @@ class Parser:
         name = self._expect(TokenType.IDENT, "add の後に変数名が必要です")
         self._expect(TokenType.ASSIGN, "変数名の後に '=' が必要です")
         value = self._expression()
-        self._expect(TokenType.SEMICOLON, "';' が必要です")
+        self._semicolon()
         return AddStatement(name.lexeme, value, keyword.line)
 
     def _assign(self) -> AssignStatement:
         name = self._expect(TokenType.IDENT, "代入には変数名が必要です")
         self._expect(TokenType.ASSIGN, "変数名の後に '=' が必要です")
         value = self._expression()
-        self._expect(TokenType.SEMICOLON, "';' が必要です")
+        self._semicolon()
         return AssignStatement(name.lexeme, value, name.line)
 
     def _if(self) -> IfStatement:
@@ -163,13 +183,13 @@ class Parser:
                 f"line {keyword.line}: serve はレシピの中で使ってください"
             )
         value = self._expression()
-        self._expect(TokenType.SEMICOLON, "';' が必要です")
+        self._semicolon()
         return ServeStatement(value, keyword.line)
 
     def _call_statement(self) -> CallStatement:
         # 🍳 戻り値を使わない呼び出しも文として書ける。
         call = self._call()
-        self._expect(TokenType.SEMICOLON, "';' が必要です")
+        self._semicolon()
         return CallStatement(call)
 
     def _call(self) -> CallExpr:
@@ -228,6 +248,20 @@ class Parser:
         return node
 
     def _factor(self) -> object:
+        if self._at(TokenType.ASK):
+            keyword = self._take()
+            if self.tokens[self.index].type in (
+                TokenType.SEMICOLON,
+                TokenType.RPAREN,
+                TokenType.RBRACE,
+                TokenType.COMMA,
+                TokenType.EOF,
+            ):
+                raise SyntaxError(
+                    f"line {keyword.line}: ask の後に質問が必要です"
+                )
+            return AskExpr(self._factor(), keyword.line)
+
         if self._at(TokenType.MINUS):
             operator = self._take()
             # 📌 単項マイナスは専用ノードを作らず「0 - 式」に展開する。
@@ -279,6 +313,15 @@ class Parser:
             # 🔢 巨大な小数リテラルが無言で inf にならないように。
             raise SyntaxError(f"line {token.line}: 数値が大きすぎます")
         return value
+
+    def _semicolon(self) -> None:
+        if self._at(TokenType.SEMICOLON):
+            self._take()
+            return
+        if self.expression_statements and self._at(TokenType.EOF):
+            return
+        token = self.tokens[self.index]
+        raise SyntaxError(f"line {token.line}: ';' が必要です")
 
     # 🔐 トークン操作
     def _expect(self, token_type: TokenType, message: str) -> Token:

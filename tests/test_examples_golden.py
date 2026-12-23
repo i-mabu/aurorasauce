@@ -14,6 +14,11 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# 💬 ask を使うサンプルは入力を固定して実行する。
+STDIN = {
+    "chat.asl": "オーロラ\nオーロラ\n",
+}
+
 EXPECTED = {
     "hello.asl": "AURORA: Hello, Aurora!\n",
     "ingredients.asl": (
@@ -33,6 +38,11 @@ EXPECTED = {
         "AURORA: かき混ぜる\n"
         "AURORA: 300\n"
         "AURORA: こんにちは、オーロラ\n"
+    ),
+    # 💬 ask の質問は改行なしで表示されるため、出力にもそのまま続く。
+    "chat.asl": (
+        "名前を教えてください: AURORA: こんにちは、オーロラ！"
+        "\n好きなソースは？ AURORA: 同じですね！\n"
     ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
@@ -58,6 +68,7 @@ def test_example_output_matches_golden(name: str):
         [sys.executable, "-m", "asl.cli", "run", f"examples/{name}"],
         cwd=ROOT,
         env=env,
+        input=STDIN.get(name, ""),
         capture_output=True,
         text=True,
         check=False,

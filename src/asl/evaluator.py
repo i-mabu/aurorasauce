@@ -8,13 +8,17 @@
 # Python の bool は int のサブクラスなので、数値として扱う箇所では
 # 必ず先に bool を弾く。誤りは行番号付きの日本語 RuntimeError。
 
+from collections.abc import Callable
+
 from .ast import (
     AddStatement,
+    AskExpr,
     AssignStatement,
     BinaryExpr,
     BoolLiteral,
     CallExpr,
     CallStatement,
+    ExprStatement,
     Identifier,
     IfStatement,
     NumberLiteral,
@@ -79,6 +83,14 @@ class _ServeSignal(Exception):
         self.line = line
 
 
+class InputEndedError(RuntimeError):
+    """ask の入力が終わっていた（EOF）ことを表す実行エラー。
+
+    ファイル実行では通常の実行エラーとして終了コード 1 になり、
+    対話モードではセッションの終了として扱えるよう型を分ける。
+    """
+
+
 # 🍳 serve のないレシピが「値を返さなかった」ことを表す目印。
 _NO_VALUE = object()
 
@@ -89,7 +101,12 @@ def _is_number(value: object) -> bool:
 
 
 class Evaluator:
-    def __init__(self) -> None:
+    def __init__(
+        self, input_fn: Callable[[str], str] | None = None
+    ) -> None:
+        # 💬 ask の入力先。既定は組み込み input で、テストでは
+        # 固定の入力を返す関数を差し込める。
+        self._input = input if input_fn is None else input_fn
         self.env = Environment()
         # 🍳 レシピは変数とは別の名前空間に置く。同名の変数と
         # レシピがあっても、名前だけなら変数、() 付きならレシピ。
@@ -142,6 +159,17 @@ class Evaluator:
         if isinstance(statement, CallStatement):
             # 🍳 呼び出し文では戻り値を使わない（serve が無くてもよい）。
             self._call(statement.call, env)
+            return
+        if isinstance(statement, ExprStatement):
+            # 💬 対話モードの式文は値をそのまま表示する。呼び出し
+            # だけの場合は serve が無ければ何も表示しない。
+            if isinstance(statement.expression, CallExpr):
+                value = self._call(statement.expression, env)
+                if value is not _NO_VALUE:
+                    print(self._display(value))
+                return
+            value = self._value(statement.expression, env)
+            print(self._display(value))
             return
         if isinstance(statement, ServeStatement):
             raise _ServeSignal(
@@ -226,6 +254,8 @@ class Evaluator:
             return expression.value
         if isinstance(expression, Identifier):
             return env.lookup(expression.name, expression.line)
+        if isinstance(expression, AskExpr):
+            return self._ask(expression, env)
         if isinstance(expression, CallExpr):
             value = self._call(expression, env)
             if value is _NO_VALUE:
@@ -239,6 +269,19 @@ class Evaluator:
             return self._binary(expression, env)
 
         raise RuntimeError("unknown AST node")
+
+    def _ask(self, expression: AskExpr, env: Environment) -> str:
+        prompt = self._display(self._value(expression.prompt, env))
+        try:
+            answer = self._input(prompt)
+        except EOFError:
+            raise InputEndedError(
+                f"line {expression.line}: 入力が終わりました"
+                "（ask に答える入力がありません）"
+            ) from None
+        # 💬 入力は文字列のまま返す。数値として使いたい場合は
+        # 受け取る側で比べる・表示する形にする（変換はしない）。
+        return answer if isinstance(answer, str) else str(answer)
 
     def _binary(
         self, expression: BinaryExpr, env: Environment

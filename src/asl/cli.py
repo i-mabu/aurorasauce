@@ -2,15 +2,19 @@
 
 学習用言語のエラーはトレースバックではなく日本語の短い
 メッセージで伝え、終了コード 1 で終わるのがこの層の役目。
+対話モード（asl repl）ではエラーで終わらず、表示して次の
+入力を受け付ける。
 """
 
 import argparse
 import sys
+from collections.abc import Callable
 
 from . import __version__
-from .evaluator import Evaluator
+from .evaluator import Evaluator, InputEndedError
 from .lexer import Lexer
 from .parser import Parser
+from .tokens import TokenType
 
 
 def run_source_file(path: str) -> None:
@@ -27,6 +31,130 @@ def _fail(message: str) -> int:
     return 1
 
 
+# 💬 入力がまだ続く形。括弧が閉じていない、else や演算子で
+# 終わっている、といった場合は次の行も読み足す。
+_CONTINUATION_TAILS = frozenset(
+    {
+        TokenType.ELSE,
+        TokenType.PLUS,
+        TokenType.MINUS,
+        TokenType.STAR,
+        TokenType.SLASH,
+        TokenType.ASSIGN,
+        TokenType.EQ,
+        TokenType.NEQ,
+        TokenType.LT,
+        TokenType.LTE,
+        TokenType.GT,
+        TokenType.GTE,
+        TokenType.COMMA,
+        TokenType.SAY,
+        TokenType.ADD,
+        TokenType.IF,
+        TokenType.REPEAT,
+        TokenType.RECIPE,
+        TokenType.SERVE,
+        TokenType.ASK,
+    }
+)
+
+
+def _is_incomplete(source: str) -> bool:
+    """対話モードで入力の続きを読むべき形かどうかを判定する。"""
+    try:
+        tokens = Lexer(source).tokenize()
+    except SyntaxError as error:
+        # 💬 閉じていない文字列は次の行で閉じられる。
+        return str(error).endswith("unterminated string")
+
+    depth = 0
+    for token in tokens:
+        if token.type in (TokenType.LBRACE, TokenType.LPAREN):
+            depth += 1
+        elif token.type in (TokenType.RBRACE, TokenType.RPAREN):
+            depth -= 1
+    if depth > 0:
+        return True
+
+    # 💡 末尾の EOF を除いた最後のトークンで判定する。
+    meaningful = [token for token in tokens if token.type is not TokenType.EOF]
+    return bool(meaningful) and meaningful[-1].type in _CONTINUATION_TAILS
+
+
+def run_repl(input_fn: Callable[[str], str] | None = None) -> int:
+    """対話モード。変数とレシピはセッション内で保持される。
+
+    :quit と入力の終わり（EOF）で終了し、終了コードは 0。
+    構文・実行エラーは表示して次の入力を受け付ける。複数行の
+    ブロック（if / repeat / recipe）は閉じ括弧が揃うまで読み続ける。
+    """
+    read_line = input if input_fn is None else input_fn
+    evaluator = Evaluator(input_fn=read_line)
+    print(f"🍅 Aurora Sauce Language {__version__} 対話モード")
+    print("文を入力してください。:quit で終了、:help で使い方を表示します。")
+
+    buffer: list[str] = []
+    while True:
+        prompt = "...> " if buffer else "asl> "
+        try:
+            line = read_line(prompt)
+        except EOFError:
+            print()
+            return 0
+        except KeyboardInterrupt:
+            # 💬 入力途中の Ctrl-C はその入力を捨て、空の状態での
+            # Ctrl-C は終了として扱う。
+            print()
+            if buffer:
+                buffer = []
+                continue
+            return 0
+
+        if not buffer:
+            command = line.strip()
+            if command == ":quit":
+                return 0
+            if command == ":help":
+                print("say \"こんにちは\"; のように文を入力すると実行されます。")
+                print("式だけ（例: 1 + 2）でも値を表示します。';' は省略できます。")
+                print("if / repeat / recipe は複数行で入力できます。")
+                print(":quit で終了します。")
+                continue
+            if command.startswith(":"):
+                print(
+                    f"❌ 知らないコマンドです: {command}"
+                    "（:quit / :help が使えます）",
+                    file=sys.stderr,
+                )
+                continue
+            if not command:
+                continue
+
+        buffer.append(line)
+        source = "\n".join(buffer)
+        if _is_incomplete(source):
+            continue
+        buffer = []
+
+        try:
+            program = Parser(
+                Lexer(source).tokenize(), expression_statements=True
+            ).parse()
+            evaluator.evaluate(program)
+        except InputEndedError as error:
+            # 💬 ask の入力が尽きたらセッションも終わらせる。
+            print(f"❌ 実行エラー: {error}", file=sys.stderr)
+            return 0
+        except SyntaxError as error:
+            print(f"❌ 構文エラー: {error}", file=sys.stderr)
+        except RecursionError:
+            print("❌ 入れ子が深すぎます", file=sys.stderr)
+        except KeyboardInterrupt:
+            print("\n❌ 中断しました", file=sys.stderr)
+        except RuntimeError as error:
+            print(f"❌ 実行エラー: {error}", file=sys.stderr)
+
+
 def main(argv: list[str] | None = None) -> int:
     argument_parser = argparse.ArgumentParser(prog="asl")
     argument_parser.add_argument(
@@ -38,10 +166,13 @@ def main(argv: list[str] | None = None) -> int:
 
     run_command = subcommands.add_parser("run", help="ASL ファイルを実行する")
     run_command.add_argument("file")
+    subcommands.add_parser("repl", help="対話モードで 1 行ずつ実行する")
 
     args = argument_parser.parse_args(argv)
 
-    # 🤖 ⌨️ サブコマンドは run のみ。ここに来た時点で実行が確定している。
+    if args.command == "repl":
+        return run_repl()
+
     try:
         run_source_file(args.file)
     except FileNotFoundError:
@@ -58,6 +189,8 @@ def main(argv: list[str] | None = None) -> int:
         # 🔁 RuntimeError のサブクラスだが、そのまま出すと英語の
         # "maximum recursion depth exceeded" になってしまう。
         return _fail("入れ子が深すぎます")
+    except KeyboardInterrupt:
+        return _fail("中断しました")
     except RuntimeError as error:
         return _fail(f"実行エラー: {error}")
 
