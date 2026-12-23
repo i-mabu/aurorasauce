@@ -403,6 +403,16 @@ def run_repl(
                     "並び替えができます。元の辞書は変わりません。"
                 )
                 print(
+                    "sum_values / average_values(dict) で値の集計、"
+                    "min_entry / max_entry で最小・最大の組、"
+                    "type_counts で型別の件数、common_keys / "
+                    "diff_keys / changed_keys で辞書の比較、"
+                    "deep_merge で深い結合、flatten_dict で"
+                    "平ら化、prefix_keys / scale_values で"
+                    "接頭辞付けと倍率変換ができます。"
+                    "元の辞書は変わりません。"
+                )
+                print(
                     "count_lines / count_words(文字列) で行数・"
                     "単語数、find_last_text(文字列, 部分) で最後の"
                     "出現位置、replace_times(文字列, 探す, 置き換え, "

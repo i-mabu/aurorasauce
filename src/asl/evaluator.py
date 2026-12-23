@@ -331,6 +331,21 @@ _BUILTIN_ARITY = {
     "zip_dict": 2,
     "sort_dict_by_key": (1, 2),
     "sort_dict_by_value": (1, 2),
+    # 📖 辞書の拡充 3（Phase 48）。値の集計、キーと値の比較、
+    # 深い結合・平ら化・接頭辞付け・倍率変換。平ら化の
+    # 区切りは省略できる。
+    "sum_values": 1,
+    "average_values": 1,
+    "min_entry": 1,
+    "max_entry": 1,
+    "type_counts": 1,
+    "common_keys": 2,
+    "diff_keys": 2,
+    "changed_keys": 2,
+    "deep_merge": 2,
+    "flatten_dict": (1, 2),
+    "prefix_keys": 2,
+    "scale_values": 2,
     "first": 1,
     "last": 1,
     "take": 2,
@@ -936,6 +951,18 @@ _COLLECTION_BUILTINS = frozenset(
         "zip_dict",
         "sort_dict_by_key",
         "sort_dict_by_value",
+        "sum_values",
+        "average_values",
+        "min_entry",
+        "max_entry",
+        "type_counts",
+        "common_keys",
+        "diff_keys",
+        "changed_keys",
+        "deep_merge",
+        "flatten_dict",
+        "prefix_keys",
+        "scale_values",
         "first",
         "last",
         "take",
@@ -2834,6 +2861,21 @@ class Evaluator:
             "sort_dict_by_value",
         ):
             return self._dict_expansion2_builtin(name, values, line)
+        if name in (
+            "sum_values",
+            "average_values",
+            "min_entry",
+            "max_entry",
+            "type_counts",
+            "common_keys",
+            "diff_keys",
+            "changed_keys",
+            "deep_merge",
+            "flatten_dict",
+            "prefix_keys",
+            "scale_values",
+        ):
+            return self._dict_expansion3_builtin(name, values, line)
         target = self._require_list(values[0], line, name)
         if name in ("first", "last"):
             if not target:
@@ -3684,6 +3726,185 @@ class Evaluator:
                 )
             result[key] = value
         return result
+
+    def _dict_expansion3_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 辞書の拡充 3（Phase 48）。集計・比較・変換のどれも
+        # 元の辞書は変えず、新しい辞書・リストや値を返す。
+        # 中身の値は参照で受け渡し、形の違う入力は行番号付き
+        # 日本語エラーにする。
+        target = self._require_dict(values[0], line, name)
+        if name in ("sum_values", "average_values", "scale_values"):
+            numbers = self._numeric_dict_values(target, line, name)
+            if name == "sum_values":
+                return sum(numbers.values())
+            if name == "average_values":
+                if not numbers:
+                    raise AslRuntimeError(
+                        f"line {line}: 空の辞書の平均は"
+                        "求められません"
+                    )
+                return sum(numbers.values()) / len(numbers)
+            factor = values[1]
+            if not _is_number(factor) or not math.isfinite(factor):
+                raise AslRuntimeError(
+                    f"line {line}: scale_values の倍率は"
+                    "有限の数値で書いてください"
+                )
+            return {
+                key: value * factor
+                for key, value in numbers.items()
+            }
+        if name in ("min_entry", "max_entry"):
+            return self._extreme_entry_builtin(name, target, line)
+        if name == "type_counts":
+            counts: dict[str, int] = {}
+            for value in target.values():
+                type_name = self._type_builtin("type_of", value)
+                counts[type_name] = counts.get(type_name, 0) + 1
+            return counts
+        if name in ("common_keys", "diff_keys", "changed_keys",
+                    "deep_merge"):
+            other = self._require_dict(values[1], line, name)
+            if name == "common_keys":
+                return [key for key in target if key in other]
+            if name == "diff_keys":
+                return [key for key in target if key not in other]
+            if name == "changed_keys":
+                return [
+                    key
+                    for key, value in target.items()
+                    if key in other
+                    and not self._equal(value, other[key], set())
+                ]
+            return self._deep_merge_dicts(target, other)
+        if name == "flatten_dict":
+            separator = values[1] if len(values) == 2 else "."
+            if not isinstance(separator, str) or not separator:
+                raise AslRuntimeError(
+                    f"line {line}: flatten_dict の区切りは"
+                    "空でない文字列で書いてください"
+                )
+            result: dict[str, object] = {}
+            self._flatten_dict_into(
+                target, "", separator, result, line
+            )
+            return result
+        prefix = values[1]
+        if not isinstance(prefix, str):
+            raise AslRuntimeError(
+                f"line {line}: prefix_keys の接頭辞は"
+                "文字列で書いてください"
+            )
+        return {
+            prefix + key: value for key, value in target.items()
+        }
+
+    @staticmethod
+    def _numeric_dict_values(
+        target: dict, line: int, name: str
+    ) -> dict[str, int | float]:
+        # 📖 集計と倍率変換は有限の数値だけが対象。真偽値は
+        # 数値として扱わず、どのキーか分かる形で知らせる。
+        numbers: dict[str, int | float] = {}
+        for key, value in target.items():
+            if not _is_number(value) or not math.isfinite(value):
+                raise AslRuntimeError(
+                    f"line {line}: {name} のキー '{key}' の値は"
+                    "有限の数値で書いてください"
+                )
+            numbers[key] = value
+        return numbers
+
+    def _extreme_entry_builtin(
+        self, name: str, target: dict, line: int
+    ) -> dict[str, object]:
+        # 📖 最小・最大の組は sort_dict_by_value と同じく、
+        # 数値だけ・文字列だけの辞書が対象。同点は先に
+        # 現れたキーを返し、空の辞書は知らせる。
+        if not target:
+            raise AslRuntimeError(
+                f"line {line}: 空の辞書の{name}は"
+                "取り出せません"
+            )
+        kinds = {
+            "数値" if _is_number(value) else "文字列"
+            for value in target.values()
+            if _is_number(value) or isinstance(value, str)
+        }
+        if len(kinds) != 1 or any(
+            not (_is_number(value) or isinstance(value, str))
+            for value in target.values()
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} できるのは"
+                "値が数値だけ・文字列だけの辞書です"
+            )
+        if kinds == {"数値"} and any(
+            not math.isfinite(value)
+            for value in target.values()
+            if _is_number(value)
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は"
+                "有限の数値で書いてください"
+            )
+        pick = min if name == "min_entry" else max
+        key, value = pick(
+            target.items(), key=lambda item: item[1]
+        )
+        return {"key": key, "value": value}
+
+    def _deep_merge_dicts(
+        self, target: dict, other: dict
+    ) -> dict[str, object]:
+        # 📖 両方とも辞書のキーは中まで結合し、それ以外は
+        # 右側の値にする。並びは merge_dicts と同じく左の
+        # 順のまま、新しいキーが後ろに付く。
+        result: dict[str, object] = {}
+        for key, value in target.items():
+            if key not in other:
+                result[key] = value
+            elif isinstance(value, dict) and isinstance(
+                other[key], dict
+            ):
+                result[key] = self._deep_merge_dicts(
+                    value, other[key]
+                )
+            else:
+                result[key] = other[key]
+        for key, value in other.items():
+            if key not in target:
+                result[key] = value
+        return result
+
+    def _flatten_dict_into(
+        self,
+        target: dict,
+        prefix: str,
+        separator: str,
+        result: dict[str, object],
+        line: int,
+    ) -> None:
+        # 📖 入れ子の辞書を区切りでつないだキーに平ら化する。
+        # 空の辞書とリストは値のまま残し、平ら化したキーが
+        # 重なったら黙って上書きせず知らせる。
+        for key, value in target.items():
+            flat_key = prefix + key if not prefix else (
+                prefix + separator + key
+            )
+            if isinstance(value, dict) and value:
+                self._flatten_dict_into(
+                    value, flat_key, separator, result, line
+                )
+            elif flat_key in result:
+                raise AslRuntimeError(
+                    f"line {line}: flatten_dict のキー "
+                    f"'{flat_key}' が重なっています"
+                )
+            else:
+                result[flat_key] = value
 
     # 📌 JSON の読み書き（Phase 13）とデータ形式の拡充（Phase 41）
     def _json_builtin(
