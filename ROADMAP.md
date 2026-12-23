@@ -1185,3 +1185,26 @@
   `iso_week_text(日付)`：ISO 週表記
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📁 Phase 73: ファイルとパスの拡充 5
+
+- ✅ `is_valid_file_name(名前)`：1 つの名前として
+  使えるかの判定（使えない文字・末尾の点や空白・
+  予約名は `false`）。`is_readable_path(パス)` /
+  `is_writable_path(パス)`：読み書き可否の判定
+  （無いものは `false`）
+- ✅ `ensure_extension(パス, 拡張子)`：拡張子の保証。
+  `remove_extension(パス)`：最後の拡張子の取り除き。
+  `with_path_stem(パス, 名前)`：拡張子を保つ付け替え
+- ✅ `expand_home_path(パス)`：先頭の `~` の展開
+  （`~名前` の形はエラー）。`current_folder()` /
+  `home_folder()`：作業・ホームフォルダの取得
+- ✅ `list_files_with_extension(フォルダ, 拡張子)`：
+  拡張子別の一覧（リンクは入れない）。
+  `count_entries([フォルダ])`：直下の件数
+  （リンクや隠しものも含める）
+- ✅ `oldest_file(フォルダ)` / `smallest_file(フォルダ)`：
+  直下の通常ファイルから古い・小さいものを選択
+  （同点は名前の小さい方、無ければ `None`）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

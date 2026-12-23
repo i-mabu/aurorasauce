@@ -2805,3 +2805,37 @@ say iso_week_text("2027-01-01");
   同名のレシピを定義した場合はそちらが優先され、
   予約語ではない
 - サンプルは `examples/scheduling.asl`
+
+## 📁 Phase 73：ファイルとパスの拡充 5（実装済み、#73）
+
+```asl
+say is_valid_file_name("memo.txt");
+say ensure_extension("journal/memo", "txt");
+say remove_extension("archive.tar.gz");
+say with_path_stem("journal/memo.txt", "note");
+say is_absolute_path(expand_home_path("~/memo.txt"));
+say is_readable_path("journal/no_such_memo.txt");
+```
+
+- 判定・変換・一覧まわりの 13 件。名前の検証は
+  区切りを含まない 1 つの名前として使えるかとし、
+  使えない文字・末尾の点や空白・予約名は `false`、
+  文字列でない引数はエラーにする。読み書き可否は
+  無いものを `false` とする
+- 拡張子の保証はその拡張子で終わっていなければ
+  付け、別の拡張子が付いていればその後ろへ付ける。
+  取り除きは最後の拡張子だけとし、隠しファイルの
+  先頭の点は名前の一部として残す。名前の付け替えは
+  拡張子を保つ
+- ホームの展開は先頭の `~` だけとし、`~名前` の形は
+  エラーにする。拡張子別の一覧は直下の通常ファイル
+  だけを文字コード順に返し、リンクは入れず、
+  大文字・小文字は区別する。直下の件数はリンクや
+  隠しものも含める。古い・小さいファイルの選択は
+  同点で名前の小さい方、無ければ `None` とする
+- 形の違う入力や引数の個数違いは行番号付きの日本語
+  実行エラーで、`try` / `rescue` で受け止められる。
+  対話モードでも同じで、`:help` にも説明を出す。
+  同名のレシピを定義した場合はそちらが優先され、
+  予約語ではない
+- サンプルは `examples/filing.asl`
