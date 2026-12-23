@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -589,6 +589,29 @@
   補間の開始と終了が同じ、変換前の下限と上限が同じ、
   整数でない値、桁数が -100 から 100 の範囲外、
   大きすぎる計算結果、数値でない引数や引数の個数違いは
+  行番号付きの日本語実行エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じ。同名のレシピを
+  定義した場合はそちらが優先される。予約語ではない
+- 組み込みレシピ `range_list(開始, 終了)` /
+  `range_list(開始, 終了, 刻み)` / `rotate(list, 個数)` /
+  `insert_at(list, 位置, 値)` / `remove_at(list, 位置)` /
+  `replace_at(list, 位置, 値)` /
+  `swap_at(list, 位置, 位置)` / `remove_value(list, 値)` /
+  `replace_value(list, 古い値, 新しい値)` /
+  `count_value(list, 値)` / `last_index_of(list, 値)` /
+  `slice_list(list, 開始位置, 終了位置)` /
+  `repeat_value(値, 個数)`：リストの拡充 2。範囲生成は
+  両端を含み、刻みを省略したら開始と終了の向きに合わせて
+  1 ずつ進む。回転は正の数で末尾の要素を先頭へ回し、
+  負の数はその逆。位置は添字と同じ 0 始まりで、挿入
+  だけは要素数と同じ位置で末尾へ足せる。値による削除は
+  最初に見つかった 1 個、置換は見つかった全部が対象で、
+  値の比べ方は `==` と同じ。最後の位置は無ければ `-1`。
+  部分リストは終了位置の要素を含めない。どれも元の
+  リストは変えず、中身の値は参照で受け渡す。刻みが 0・
+  向きが合わない、位置が範囲外、無い値の削除・置換、
+  部分リストの範囲の誤り、結果が 1000000 個を超える、
+  整数でない値、リスト・数値でない引数や引数の個数違いは
   行番号付きの日本語実行エラー（`try` / `rescue` で
   受け止められる）。対話モードでも同じ。同名のレシピを
   定義した場合はそちらが優先される。予約語ではない
