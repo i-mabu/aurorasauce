@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -419,6 +419,26 @@
   （`try` / `rescue` で受け止められる）。対話モードでも同じ。
   同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
+- 組み込みレシピ `hash_sha256(文字列)` /
+  `hash_sha512(文字列)` / `encode_base64(文字列)` /
+  `decode_base64(文字列)` / `encode_hex(文字列)` /
+  `decode_hex(文字列)` / `encode_url(文字列)` /
+  `decode_url(文字列)`：ハッシュと符号化。文字列を UTF-8 の
+  バイト列として扱う。ハッシュは小文字の 16 進数で返し、
+  同じ文字列からは常に同じ値になる（元には戻せず、暗号化では
+  ない。パスワードの保存には使わない）。Base64 は標準の文字と
+  `=` の埋めで書き改行は入れない。16 進数はバイトごとに 2 桁の
+  小文字で書き、復号では大文字も受け付ける。URL は予約されて
+  いない文字（`A-Z a-z 0-9 - _ . ~`）以外をバイトごとに `%XX`
+  にし、空白は `%20`、復号では `+` を `+` そのものとして読む。
+  空の文字列は空の文字列と往復できる。復号では前後の空白だけ
+  取り除き（URL はそのまま読む）、途中の空白・足りない `=` の
+  埋め・奇数桁の 16 進数・`%` の後ろが 16 進数 2 桁でない形・
+  UTF-8 として読めない中身は行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。入力と符号化の結果は
+  1000000 文字まで。文字列でない引数や引数の個数違いも同じく
+  日本語エラー。対話モードでも同じ。同名のレシピを定義した
+  場合はそちらが優先される。予約語ではない
 - `ask 質問`：質問を表示して 1 行の入力を文字列で返す式。質問は因子
   （文字列・変数・括弧など）で書き、表示形式で出す。入力は変換しない。
   `ask` は予約語。入力先は評価器へ差し込める（既定は標準入力）

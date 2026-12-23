@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.24.0 |
+| バージョン | v1.25.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -288,6 +288,19 @@
   同じで、`:help` に使い方を表示する。同名のレシピを定義した
   場合はそちらが優先される
 - `asl run examples/pattern.asl` による実行例
+- ハッシュと符号化（Phase 28）：`hash_sha256(文字列)` /
+  `hash_sha512(文字列)` で、文字列（UTF-8）のハッシュを小文字の
+  16 進数で得られる（同じ文字列からは常に同じ値。元には戻せず、
+  暗号化ではない）。符号化は `encode_base64` / `decode_base64`、
+  `encode_hex` / `decode_hex`（UTF-8 のバイトごとの 16 進数）、
+  `encode_url` / `decode_url`（予約されていない文字以外を
+  `%XX` にする。空白は `%20` で、`+` は `+` そのものとして読む）。
+  復号では前後の空白だけ取り除き（URL はそのまま読む）、形の違う
+  文字列や UTF-8 として読めない中身は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）。入力と符号化の結果は
+  1000000 文字まで。対話モードでも同じで、`:help` に使い方を
+  表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/fingerprint.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -326,6 +339,7 @@ asl run examples/geometry.asl
 asl run examples/labels.asl
 asl run examples/stock_table.asl
 asl run examples/pattern.asl
+asl run examples/fingerprint.asl
 asl repl
 ```
 
