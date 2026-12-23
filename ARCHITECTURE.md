@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -570,6 +570,27 @@
   大きく、超幾何の引く個数は 1000000 まで。どれも
   既存の乱数と同じ生成器の並びを使い、`seed` で種を
   固定すれば再現できる。元のリストは変えない。
+  形の違う入力や引数の個数違いは行番号付きの日本語
+  実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合は
+  そちらが優先される。予約語ではない
+- 組み込みレシピ `is_perfect_square(整数)` /
+  `is_perfect_cube(整数)` / `integer_sqrt(整数)` /
+  `next_prime(整数)` / `prev_prime(整数)` /
+  `prime_count(整数)` / `to_base(整数, 進数)` /
+  `from_base(文字列, 進数)` / `digits_of(整数[, 進数])` /
+  `from_digits(list[, 進数])` /
+  `simplify_fraction(分子, 分母)` /
+  `percent_to_fraction(割合)` /
+  `compound_percent(値, 割合, 回数)`：
+  整数と割合の拡充 2。平方数・立方数の判定と
+  平方根の切り捨て、次・前の素数（1000000000000 以下、
+  前の素数が無ければ `None`）と素数の個数
+  （10000000 まで）、2 から 36 進数との変換と
+  桁のリストとの往復、分数の約分（分母は正）、
+  割合から分数への変換、割合の増減の繰り返し
+  （回数は 100000 まで）。整数まわりは整数値の
+  小数も受け付け、割合まわりは有限の数値だけを扱う。
   形の違う入力や引数の個数違いは行番号付きの日本語
   実行エラー（`try` / `rescue` で受け止められる）。
   対話モードでも同じ。同名のレシピを定義した場合は

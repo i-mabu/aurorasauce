@@ -832,4 +832,23 @@
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
 
+## 🔢 Phase 57: 整数と割合の拡充 2
+
+- ✅ `is_perfect_square(整数)` / `is_perfect_cube(整数)`：
+  平方数・立方数の判定。`integer_sqrt(整数)`：
+  平方根の切り捨て（0 以上）
+- ✅ `next_prime(整数)` / `prev_prime(整数)`：
+  次・前の素数（1000000000000 以下、前の素数が
+  無ければ `None`）。`prime_count(整数)`：
+  その数以下の素数の個数（10000000 まで）
+- ✅ `to_base(整数, 進数)` / `from_base(文字列, 進数)`：
+  2 から 36 進数との変換。`digits_of(整数[, 進数])` /
+  `from_digits(list[, 進数])`：桁のリストとの往復
+- ✅ `simplify_fraction(分子, 分母)`：分数の約分。
+  `percent_to_fraction(割合)`：割合から分数への変換。
+  `compound_percent(値, 割合, 回数)`：
+  割合の増減を繰り返したあとの値
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
+
 大きな変更は ADR とテストを先に作成します。
