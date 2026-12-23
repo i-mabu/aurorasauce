@@ -44,6 +44,7 @@ class TokenType(Enum):
     LBRACKET = auto()
     RBRACKET = auto()
     COMMA = auto()
+    COLON = auto()
     SEMICOLON = auto()
     # 💡 入力の終わり
     EOF = auto()

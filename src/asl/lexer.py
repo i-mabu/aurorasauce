@@ -28,6 +28,7 @@ _SINGLE = {
     "[": TokenType.LBRACKET,
     "]": TokenType.RBRACKET,
     ",": TokenType.COMMA,
+    ":": TokenType.COLON,
 }
 
 # 🔐 2 文字で 1 トークンになる比較演算子。

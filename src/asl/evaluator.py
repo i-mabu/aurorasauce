@@ -4,13 +4,14 @@
 # レシピ（関数）は名前→定義の辞書に保持し、呼び出しのたびに
 # ローカルの Environment を作る。ローカルからグローバルは読めるが、
 # レシピ内の add / 代入はローカルに閉じる（外は書き換えない）。
-# 値の型は数値（int / float を区別しない）・文字列・真偽値・リストの
-# 4 種。リストは参照で受け渡し、代入・引数・戻り値で写しは作らない
-# （要素の書き換えや push / pop は同じリストを見る全員に届く）。
+# 値の型は数値（int / float を区別しない）・文字列・真偽値・リスト・
+# 辞書の 5 種。リストと辞書は参照で受け渡し、代入・引数・戻り値で
+# 写しは作らない（書き換えは同じ値を見る全員に届く）。
 # Python の bool は int のサブクラスなので、数値として扱う箇所では
 # 必ず先に bool を弾く。誤りは行番号付きの日本語 RuntimeError。
 # 文字列操作と変換も組み込みレシピとして呼ぶ（Phase 5）。文字列は
 # 書き換えられない値で、添字では 1 文字を取り出すだけにする。
+# 辞書（Phase 6）のキーは文字列だけで、基本操作も組み込みレシピ。
 
 import math
 import re
@@ -24,6 +25,7 @@ from .ast import (
     BoolLiteral,
     CallExpr,
     CallStatement,
+    DictLiteral,
     ExprStatement,
     Identifier,
     IfStatement,
@@ -120,6 +122,10 @@ _BUILTIN_ARITY = {
     "lower": 1,
     "split": 2,
     "join": 2,
+    "keys": 1,
+    "values": 1,
+    "has": 2,
+    "remove": 2,
 }
 
 # 🔢 number が受け付ける形：符号（任意）＋数字＋小数部（任意）。
@@ -183,7 +189,11 @@ class Evaluator:
         if isinstance(statement, IndexAssignStatement):
             target = self._value(statement.target, env)
             index = self._checked_index(
-                target, statement.index, env, statement.line
+                target,
+                statement.index,
+                env,
+                statement.line,
+                for_assign=True,
             )
             if isinstance(target, str):
                 # 🔤 文字列は書き換えられない。位置の確認の後・右辺の
@@ -194,8 +204,9 @@ class Evaluator:
                     "（replace で新しい文字列を作ってください）"
                 )
             # 🧺 位置が正しいと分かってから値を評価する
-            # （ask の入力を無駄に消費しないため）。
-            assert isinstance(target, list)
+            # （ask の入力を無駄に消費しないため）。辞書は無いキーへの
+            # 代入で新しい組が増え、あるキーでは値だけが変わる。
+            assert isinstance(target, (list, dict))
             target[index] = self._value(statement.expression, env)
             return
         if isinstance(statement, IfStatement):
@@ -275,12 +286,30 @@ class Evaluator:
         name = call.name
 
         if name == "count":
-            # 🔤 要素数と文字数は同じ count で数える。
-            if isinstance(values[0], (list, str)):
+            # 🔤 要素数・文字数・組の数は同じ count で数える。
+            if isinstance(values[0], (list, str, dict)):
                 return len(values[0])
             raise RuntimeError(
-                f"line {line}: count に渡せるのはリストか文字列だけです"
+                f"line {line}: count に渡せるのは"
+                "リストか文字列か辞書だけです"
             )
+        if name in ("keys", "values", "has", "remove"):
+            # 📖 キーは入れた順に並ぶ。keys / values は新しいリストで
+            # 返す（元の辞書を変えても、返したリストは変わらない）。
+            target = self._require_dict(values[0], line, name)
+            if name == "keys":
+                return list(target.keys())
+            if name == "values":
+                return list(target.values())
+            key = self._require_key(values[1], line, name)
+            if name == "has":
+                return key in target
+            # 📖 remove は取り除いた値を返す（pop と同じ流儀）。
+            if key not in target:
+                raise RuntimeError(
+                    f"line {line}: キー '{key}' は辞書にありません"
+                )
+            return target.pop(key)
         if name in ("push", "pop"):
             target = self._require_list(values[0], line, name)
             if name == "push":
@@ -401,6 +430,22 @@ class Evaluator:
         return value
 
     @staticmethod
+    def _require_dict(value: object, line: int, name: str) -> dict:
+        if not isinstance(value, dict):
+            raise RuntimeError(
+                f"line {line}: {name} に渡せるのは辞書だけです"
+            )
+        return value
+
+    @staticmethod
+    def _require_key(value: object, line: int, name: str) -> str:
+        if not isinstance(value, str):
+            raise RuntimeError(
+                f"line {line}: {name} のキーは文字列で書いてください"
+            )
+        return value
+
+    @staticmethod
     def _require_string(value: object, line: int, name: str) -> str:
         if not isinstance(value, str):
             raise RuntimeError(
@@ -409,15 +454,34 @@ class Evaluator:
         return value
 
     def _checked_index(
-        self, target: object, index_expr: object, env: Environment, line: int
-    ) -> int:
-        # 🧺 添字は 0 始まり。対象がリストでも文字列でもない・添字が
-        # 数値でない・整数でない・範囲外は、すべて日本語エラーにする。
-        if not isinstance(target, (list, str)):
+        self,
+        target: object,
+        index_expr: object,
+        env: Environment,
+        line: int,
+        *,
+        for_assign: bool = False,
+    ) -> int | str:
+        # 🧺 リストと文字列の添字は 0 始まりの整数、辞書の添字は
+        # 文字列のキー。対象や添字の型が合わない・範囲外・無いキーは、
+        # すべて日本語エラーにする。辞書への代入だけは、無いキーでも
+        # 新しい組を作れるのでエラーにしない。
+        if not isinstance(target, (list, str, dict)):
             raise RuntimeError(
-                f"line {line}: 添字で取り出せるのはリストか文字列だけです"
+                f"line {line}: 添字で取り出せるのは"
+                "リストか文字列か辞書だけです"
             )
         index = self._value(index_expr, env)
+        if isinstance(target, dict):
+            if not isinstance(index, str):
+                raise RuntimeError(
+                    f"line {line}: 辞書のキーは文字列で書いてください"
+                )
+            if not for_assign and index not in target:
+                raise RuntimeError(
+                    f"line {line}: キー '{index}' は辞書にありません"
+                )
+            return index
         if not _is_number(index):
             raise RuntimeError(
                 f"line {line}: 添字は数値で書いてください"
@@ -486,12 +550,26 @@ class Evaluator:
             return [
                 self._value(element, env) for element in expression.elements
             ]
+        if isinstance(expression, DictLiteral):
+            # 📖 リテラルは評価のたびに新しい辞書を作る。キーは
+            # 文字列だけを受け付け、同じキーが重なったら後の値で
+            # 上書きする（代入と同じ流儀。並び順は最初の位置のまま）。
+            result: dict[str, object] = {}
+            for key_expr, value_expr in expression.entries:
+                key = self._value(key_expr, env)
+                if not isinstance(key, str):
+                    raise RuntimeError(
+                        f"line {expression.line}: "
+                        "辞書のキーは文字列で書いてください"
+                    )
+                result[key] = self._value(value_expr, env)
+            return result
         if isinstance(expression, IndexExpr):
             target = self._value(expression.target, env)
             index = self._checked_index(
                 target, expression.index, env, expression.line
             )
-            assert isinstance(target, (list, str))
+            assert isinstance(target, (list, str, dict))
             return target[index]
         if isinstance(expression, AskExpr):
             return self._ask(expression, env)
@@ -538,9 +616,21 @@ class Evaluator:
                 # 🧺 リスト同士の + は新しいリストを作る（元の 2 つは
                 # 変わらない。中の要素は参照のまま共有する）。
                 return [*left, *right]
+            if isinstance(left, dict) and isinstance(right, dict):
+                # 📖 辞書同士の + は新しい辞書を作る。同じキーは
+                # 右側の値で上書きし、元の 2 つは変わらない。
+                return {**left, **right}
+            if isinstance(left, dict):
+                raise RuntimeError(
+                    f"line {line}: 辞書に足せるのは辞書か文字列だけです"
+                )
             if isinstance(left, list) or isinstance(right, list):
                 raise RuntimeError(
                     f"line {line}: リストに足せるのはリストか文字列だけです"
+                )
+            if isinstance(right, dict):
+                raise RuntimeError(
+                    f"line {line}: 辞書に足せるのは辞書か文字列だけです"
                 )
             return self._arithmetic(left, right, operator, line)
 
@@ -595,6 +685,18 @@ class Evaluator:
         # Python の素の == では 1 == true が真になってしまうため。
         if isinstance(left, bool) != isinstance(right, bool):
             return False
+        if isinstance(left, dict) or isinstance(right, dict):
+            # 📖 辞書はキーと値を比べる（並び順は関係ない。入れ子も
+            # たどり、自分自身を含む辞書でも止まるよう組を覚える）。
+            if not isinstance(left, dict) or not isinstance(right, dict):
+                return False
+            pair = (id(left), id(right))
+            if pair in seen:
+                return True
+            seen.add(pair)
+            return left.keys() == right.keys() and all(
+                cls._equal(left[key], right[key], seen) for key in left
+            )
         if isinstance(left, list) or isinstance(right, list):
             # 🧺 リストは中身を要素ごとに比べる（入れ子もたどる）。
             # 自分自身を含むリストでも止まるよう、比べた組を覚える。
@@ -619,6 +721,20 @@ class Evaluator:
         # 💡 真偽値は Python の True / False ではなく言語の綴りで出す。
         if isinstance(value, bool):
             return "true" if value else "false"
+        if isinstance(value, dict):
+            # 📖 {"卵": 2, "牛乳": 1} の形。キーは引用符付きで出し、
+            # 自分自身を含む辞書は {...} と省略して止める。
+            if id(value) in seen:
+                return "{...}"
+            seen.add(id(value))
+            try:
+                items = ", ".join(
+                    f'"{key}": {cls._display_element(item, seen)}'
+                    for key, item in value.items()
+                )
+            finally:
+                seen.discard(id(value))
+            return f"{{{items}}}"
         if isinstance(value, list):
             # 🧺 [1, "卵", true] の形。文字列要素は引用符付きで出し、
             # 自分自身を含むリストは [...] と省略して止める。

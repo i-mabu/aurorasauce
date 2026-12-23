@@ -200,7 +200,7 @@ def test_string_index_assign_is_rejected_before_asking():
         ("say join([1], 2);", "join に渡せるのは文字列だけです"),
         ('add s = "abc"; say s[3];', "添字 3 は範囲外です（文字は 3 文字です）"),
         ('add s = "abc"; s[0] = "x";', "文字列の文字は書き換えられません"),
-        ("say count(true);", "count に渡せるのはリストか文字列だけです"),
+        ("say count(true);", "count に渡せるのはリストか文字列か辞書だけです"),
     ],
 )
 def test_string_errors_are_japanese_with_line(source, message):

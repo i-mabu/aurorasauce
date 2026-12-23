@@ -48,6 +48,7 @@ _CONTINUATION_TAILS = frozenset(
         TokenType.GT,
         TokenType.GTE,
         TokenType.COMMA,
+        TokenType.COLON,
         TokenType.SAY,
         TokenType.ADD,
         TokenType.IF,

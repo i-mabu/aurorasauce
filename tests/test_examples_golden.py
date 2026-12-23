@@ -67,6 +67,20 @@ EXPECTED = {
         'AURORA: ["卵", "牛乳", "小麦粉"]\n'
         "AURORA: 卵と牛乳と小麦粉\n"
     ),
+    "pantry.asl": (
+        'AURORA: {"卵": 2, "牛乳": 1}\n'
+        "AURORA: 2\n"
+        'AURORA: ["卵", "牛乳", "小麦粉"]\n'
+        "AURORA: [5, 1, 3]\n"
+        "AURORA: false\n"
+        "AURORA: 3\n"
+        "AURORA: 卵は5個\n"
+        "AURORA: 牛乳は1個\n"
+        "AURORA: 小麦粉は3個\n"
+        "AURORA: 1\n"
+        'AURORA: {"卵": 5, "小麦粉": 3, "砂糖": 1}\n'
+        'AURORA: {"卵": 5, "小麦粉": 3}\n'
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

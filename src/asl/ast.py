@@ -37,6 +37,14 @@ class ListLiteral:
 
 
 # 🧺 添字で要素を取り出す式。対象は変数・リスト・呼び出し結果など。
+# 📖 辞書（名前と値の組の集まり）。キーは式で書き、評価時に
+# 文字列かどうかを確認する。空の辞書 {} も書ける。
+@dataclass(frozen=True)
+class DictLiteral:
+    entries: list[tuple[object, object]]
+    line: int
+
+
 @dataclass(frozen=True)
 class IndexExpr:
     target: object

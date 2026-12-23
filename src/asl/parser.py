@@ -15,6 +15,7 @@ from .ast import (
     BoolLiteral,
     CallExpr,
     CallStatement,
+    DictLiteral,
     ExprStatement,
     Identifier,
     IfStatement,
@@ -356,6 +357,27 @@ class Parser:
                 return self._call()
             token = self._take()
             return Identifier(token.lexeme, token.line)
+
+        if self._at(TokenType.LBRACE):
+            # 📖 式の位置の { } は辞書リテラル。文のブロックは
+            # if / repeat / recipe の後でだけ読むので衝突しない。
+            brace = self._take()
+            entries: list[tuple[object, object]] = []
+            if not self._at(TokenType.RBRACE):
+                while True:
+                    key = self._expression()
+                    self._expect(
+                        TokenType.COLON, "キーの後に ':' が必要です"
+                    )
+                    entries.append((key, self._expression()))
+                    if not self._at(TokenType.COMMA):
+                        break
+                    self._take()
+                    # 📖 末尾のカンマ（{"卵": 2,}）も認める。
+                    if self._at(TokenType.RBRACE):
+                        break
+            self._expect(TokenType.RBRACE, "'}' が必要です")
+            return DictLiteral(entries, brace.line)
 
         if self._at(TokenType.LBRACKET):
             bracket = self._take()
