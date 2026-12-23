@@ -716,4 +716,21 @@
   `start_of_quarter(日付)` / `end_of_quarter(日付)`：四半期の初めと終わり。`age_on(誕生日, 対象日)`：満年齢
 - ✅ 形の違う入力は行番号付きの日本語エラー（`try` / `rescue` で受け止められる）
 
+## 📁 Phase 51: ファイルとパスの拡充 3
+
+- ✅ `path_ancestors(パス)`：近い順の親フォルダ。
+  `path_depth(パス)`：ルートを除く部分の数
+- ✅ `path_extensions(パス)`：点なしの拡張子のリスト。
+  `strip_extensions(パス)`：拡張子をすべて取り除く
+- ✅ `is_relative_path(パス)` / `is_hidden_path(パス)` /
+  `has_extension(パス[, 拡張子])`：相対・隠し・拡張子の判定
+- ✅ `is_same_path(a, b)`：整理後に同じ場所か。
+  `is_path_inside(パス, フォルダ)`：フォルダの中か（自身は含まない）。
+  `common_path(a, b)`：共通の置き場所
+- ✅ `with_path_name(パス, 名前)`：最後の名前の付け替え。
+  `add_path_suffix(パス, 部分)`：最後の拡張子の前への付け足し
+- ✅ 実在は確かめず、リンク先や大文字・小文字の同一視はしない。
+  形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
+
 大きな変更は ADR とテストを先に作成します。

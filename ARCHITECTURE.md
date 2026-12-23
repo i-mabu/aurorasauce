@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -882,6 +882,27 @@
   （`try` / `rescue` で受け止められる）。相対パスは
   作業フォルダ基準で、対話モードでも同じ。同名のレシピを
   定義した場合はそちらが優先される。予約語ではない
+- 組み込みレシピ `path_ancestors(パス)` / `path_depth(パス)` /
+  `path_extensions(パス)` / `strip_extensions(パス)` /
+  `is_relative_path(パス)` / `is_hidden_path(パス)` /
+  `has_extension(パス[, 拡張子])` / `is_same_path(a, b)` /
+  `is_path_inside(パス, フォルダ)` / `common_path(a, b)` /
+  `with_path_name(パス, 名前)` /
+  `add_path_suffix(パス, 部分)`：ファイルとパスの拡充 3。
+  親フォルダと深さは `.` や `..` を字面のまま整理してから求め、
+  `.` 自身の親は空のリスト、深さは 0。拡張子は点なしのリストで
+  返し、隠しファイルの先頭の点は名前の一部として残す。
+  隠し判定は `.` や `..` 以外で点から始まる部分の有無、
+  拡張子の指定は点付きでもよく大文字・小文字は区別する。
+  比較は整理後の字面で行い、同じ場所の判定では絶対パスと
+  相対パスは false、内包判定はフォルダ自身を含まず、
+  共通の置き場所は絶対パス同士・相対パス同士だけを比べる。
+  名前の付け替えと付け足しでは区切りを含む名前・部分を受け付けない。
+  どれも実在は確かめず、リンク先や大文字・小文字の同一視は
+  しない。形の違う入力や引数の個数違いは行番号付きの日本語
+  実行エラー（`try` / `rescue` で受け止められる）。対話モードでも
+  同じ。同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
 - 組み込みレシピ `is_valid_json(文字列)` /
   `format_json(文字列)` / `minify_json(文字列)` /
   `to_json_pretty(値)` / `parse_json_lines(文字列)` /
