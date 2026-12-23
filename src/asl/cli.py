@@ -214,6 +214,15 @@ def run_repl(
                     "付け替えと整えができます。"
                 )
                 print(
+                    "path_ancestors / path_depth で親フォルダと"
+                    "深さ、path_extensions / strip_extensions で"
+                    "拡張子の分解と取り除き、is_relative_path / "
+                    "is_hidden_path / has_extension で判定、"
+                    "is_same_path / is_path_inside / common_path で"
+                    "比較、with_path_name / add_path_suffix で"
+                    "名前の整理ができます。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"

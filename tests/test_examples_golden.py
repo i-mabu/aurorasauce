@@ -703,6 +703,26 @@ EXPECTED = {
         "AURORA: 25\n"
         "AURORA: その曜日はありません\n"
     ),
+    "shelving.asl": (
+        'AURORA: ["journal/2026", "journal", "."]\n'
+        "AURORA: 3\n"
+        'AURORA: ["tar", "gz"]\n'
+        "AURORA: journal/archive\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: journal\n"
+        "AURORA: .\n"
+        "AURORA: journal/2026/note.md\n"
+        "AURORA: journal/2026/memo_old.txt\n"
+        "AURORA: journal/archive.tar_old.gz\n"
+        "AURORA: 名前だけを書いてください\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

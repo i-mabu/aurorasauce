@@ -589,6 +589,21 @@ _BUILTIN_ARITY = {
     "path_parts": 1,
     "normalize_path": 1,
     "relative_path": 2,
+    # 📁 ファイルとパスの拡充 3（Phase 51）。実在を確かめない
+    # パス文字列の分解・比較・整理。has_extension は拡張子を
+    # 省略すると拡張子の有無を返す。
+    "path_ancestors": 1,
+    "path_depth": 1,
+    "path_extensions": 1,
+    "strip_extensions": 1,
+    "is_relative_path": 1,
+    "is_hidden_path": 1,
+    "has_extension": (1, 2),
+    "is_same_path": 2,
+    "is_path_inside": 2,
+    "common_path": 2,
+    "with_path_name": 2,
+    "add_path_suffix": 2,
     "parse_json": 1,
     "to_json": 1,
     # 🧾 データ形式の拡充（Phase 41）。JSON の検証・整形・
@@ -809,6 +824,18 @@ _FILE_BUILTINS = frozenset(
         "path_parts",
         "normalize_path",
         "relative_path",
+        "path_ancestors",
+        "path_depth",
+        "path_extensions",
+        "strip_extensions",
+        "is_relative_path",
+        "is_hidden_path",
+        "has_extension",
+        "is_same_path",
+        "is_path_inside",
+        "common_path",
+        "with_path_name",
+        "add_path_suffix",
     }
 )
 
@@ -5377,6 +5404,21 @@ class Evaluator:
             return self._replace_extension(values, line)
         if name == "relative_path":
             return self._relative_path(values, line)
+        if name in (
+            "path_ancestors",
+            "path_depth",
+            "path_extensions",
+            "strip_extensions",
+            "is_relative_path",
+            "is_hidden_path",
+            "has_extension",
+            "is_same_path",
+            "is_path_inside",
+            "common_path",
+            "with_path_name",
+            "add_path_suffix",
+        ):
+            return self._path_expansion3(name, values, line)
         # 📁 list_files は引数なしで作業フォルダそのものを指す。
         if name in ("list_files", "list_files_recursive") and not values:
             path_text = "."
@@ -5852,6 +5894,181 @@ class Evaluator:
                 f"line {line}: relative_path の 2 つのパスは"
                 "比べられません"
             ) from None
+
+
+    # 📁 パス文字列の分解・比較・整理（Phase 51）。ファイルや
+    # フォルダの実在は確かめず、区切りは実行環境の流儀で読む。
+    # 比較では "." や ".." を字面のまま整理してから比べるため、
+    # リンク先や大文字・小文字の同一視はしない。
+    def _path_expansion3(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        target_text = self._require_path(values[0], line, name)
+        target = Path(target_text)
+        normalized = os.path.normpath(target_text)
+        normalized_path = Path(normalized)
+        if name == "path_ancestors":
+            if normalized == ".":
+                return []
+            return [str(parent) for parent in normalized_path.parents]
+        if name == "path_depth":
+            if normalized == ".":
+                return 0
+            return len(
+                [
+                    part
+                    for part in normalized_path.parts
+                    if part != normalized_path.anchor
+                ]
+            )
+        if name == "path_extensions":
+            return [
+                suffix.removeprefix(".")
+                for suffix in target.suffixes
+            ]
+        if name == "strip_extensions":
+            if not target.name or target.name in (".", ".."):
+                return target_text
+            stripped = target
+            while stripped.suffix:
+                stripped = stripped.with_suffix("")
+            if (
+                stripped.name.endswith(".")
+                and stripped.name not in (".", "..")
+            ):
+                stripped = stripped.with_name(stripped.name[:-1])
+            parent = str(stripped.parent)
+            return (
+                stripped.name
+                if parent == "."
+                else str(Path(parent, stripped.name))
+            )
+        if name == "is_relative_path":
+            return not target.is_absolute()
+        if name == "is_hidden_path":
+            return any(
+                part.startswith(".") and part not in (".", "..")
+                for part in target.parts
+            )
+        if name == "has_extension":
+            if len(values) == 1:
+                return bool(target.suffix)
+            extension = values[1]
+            if not isinstance(extension, str):
+                raise AslRuntimeError(
+                    f"line {line}: has_extension の拡張子は"
+                    "文字列で書いてください"
+                )
+            extension = extension.removeprefix(".")
+            if (
+                not extension
+                or extension != extension.strip()
+                or any(mark in extension for mark in './\\\x00')
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: has_extension の拡張子に"
+                    "区切りや点や空白は入れられません"
+                )
+            return target.suffix == f".{extension}"
+        if name in ("is_same_path", "is_path_inside", "common_path"):
+            other_text = self._require_path(values[1], line, name)
+            other_normalized = os.path.normpath(other_text)
+            if name == "common_path":
+                if target.is_absolute() != Path(
+                    other_text
+                ).is_absolute():
+                    raise AslRuntimeError(
+                        f"line {line}: common_path は絶対パス同士か"
+                        "相対パス同士で書いてください"
+                    )
+                try:
+                    common = os.path.commonpath(
+                        [normalized, other_normalized]
+                    )
+                except ValueError:
+                    raise AslRuntimeError(
+                        f"line {line}: common_path の 2 つのパスは"
+                        "比べられません"
+                    ) from None
+                return common or "."
+            if target.is_absolute() != Path(other_text).is_absolute():
+                return False
+            if name == "is_same_path":
+                return normalized == other_normalized
+            if normalized == other_normalized:
+                return False
+            try:
+                common = os.path.commonpath(
+                    [normalized, other_normalized]
+                )
+            except ValueError:
+                return False
+            if other_normalized == ".":
+                return not normalized.startswith(".." + os.sep) and (
+                    normalized != ".."
+                )
+            return common == other_normalized
+        if name == "with_path_name":
+            new_name = values[1]
+            if not isinstance(new_name, str):
+                raise AslRuntimeError(
+                    f"line {line}: with_path_name の名前は"
+                    "文字列で書いてください"
+                )
+            if (
+                not new_name.strip()
+                or new_name in (".", "..")
+                or any(mark in new_name for mark in '/\\\x00')
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: with_path_name の名前に"
+                    "区切りは入れられません"
+                )
+            if not target.name or target.name in (".", ".."):
+                raise AslRuntimeError(
+                    f"line {line}: with_path_name のパスには"
+                    "名前が必要です"
+                )
+            parent = str(target.parent)
+            return (
+                new_name
+                if parent == "."
+                else str(Path(parent, new_name))
+            )
+        # 📁 add_path_suffix は最後の拡張子の前に付け足す。
+        suffix_text = values[1]
+        if not isinstance(suffix_text, str):
+            raise AslRuntimeError(
+                f"line {line}: add_path_suffix の付け足す部分は"
+                "文字列で書いてください"
+            )
+        if not suffix_text or any(
+            mark in suffix_text for mark in '/\\\x00'
+        ):
+            raise AslRuntimeError(
+                f"line {line}: add_path_suffix の付け足す部分に"
+                "区切りは入れられません"
+            )
+        if not target.name or target.name in (".", ".."):
+            raise AslRuntimeError(
+                f"line {line}: add_path_suffix のパスには"
+                "名前が必要です"
+            )
+        stem = target.stem
+        extension = target.suffix
+        if (
+            not extension
+            and target.name.endswith(".")
+            and target.name not in (".", "..")
+        ):
+            stem = target.name[:-1]
+        new_name = f"{stem}{suffix_text}{extension}"
+        parent = str(target.parent)
+        return (
+            new_name
+            if parent == "."
+            else str(Path(parent, new_name))
+        )
 
     # 📁 名前変更と複写（Phase 25）。移動先・複写先にすでに
     # 何かあれば上書きせずエラーで止める（取り返しがつかない
