@@ -364,6 +364,24 @@ EXPECTED = {
         "AURORA: 4WG3K===\n"
         "AURORA: 方式の名前が違います\n"
     ),
+    "following.asl": (
+        "AURORA: [6, 8, 7, 9, 8, 10]\n"
+        "AURORA: [7.0, 8.0, 8.0, 9.0]\n"
+        "AURORA: [6.0, 7.0, 7.0, 8.0, 8.0, 9.0]\n"
+        "AURORA: 0.6285714285714286\n"
+        "AURORA: 5.8\n"
+        "AURORA: 0.6914285714285714\n"
+        "AURORA: 0.8116794499134278\n"
+        "AURORA: 0.09027777777777768\n"
+        "AURORA: 0.8112781244591328\n"
+        "AURORA: 0.5773502691896257\n"
+        "AURORA: 1.0\n"
+        "AURORA: 2.0\n"
+        "AURORA: [3, 1, 4, 1, 2, 5, 1, 3]\n"
+        "AURORA: [5, 1, 7, 1, 4, 8, 1, 5]\n"
+        "AURORA: [6, 8, 7, 9, 8, 10]\n"
+        "AURORA: 傾きは求められません\n"
+    ),
     "marking.asl": (
         "AURORA: true\n"
         "AURORA: false\n"

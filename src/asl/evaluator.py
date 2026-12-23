@@ -963,6 +963,21 @@ _BUILTIN_ARITY = {
     "weighted_mean": 2,
     "histogram_counts": 2,
     "iqr_outliers": 1,
+    # 📈 統計の拡充 4（Phase 66）。移動平均・回帰・分布の
+    # 偏り・順位の付け方。
+    "moving_average": 2,
+    "exponential_moving_average": 2,
+    "linear_slope": 2,
+    "linear_intercept": 2,
+    "r_squared": 2,
+    "spearman_correlation": 2,
+    "gini_coefficient": 1,
+    "shannon_entropy": 1,
+    "standard_error": 1,
+    "pooled_standard_deviation": 2,
+    "cohens_d": 2,
+    "dense_ranks": 1,
+    "competition_ranks": 1,
     "args": 0,
     "env": (1, 2),
     "has_env": 1,
@@ -1043,6 +1058,19 @@ _STATISTICS_BUILTINS = frozenset(
         "weighted_mean",
         "histogram_counts",
         "iqr_outliers",
+        "moving_average",
+        "exponential_moving_average",
+        "linear_slope",
+        "linear_intercept",
+        "r_squared",
+        "spearman_correlation",
+        "gini_coefficient",
+        "shannon_entropy",
+        "standard_error",
+        "pooled_standard_deviation",
+        "cohens_d",
+        "dense_ranks",
+        "competition_ranks",
     }
 )
 
@@ -3261,6 +3289,12 @@ class Evaluator:
             "covariance",
             "sample_covariance",
             "correlation",
+            "linear_slope",
+            "linear_intercept",
+            "r_squared",
+            "spearman_correlation",
+            "pooled_standard_deviation",
+            "cohens_d",
         ):
             return self._paired_statistics(
                 name, target, values[1], line
@@ -3314,26 +3348,27 @@ class Evaluator:
                 if item < first - 1.5 * spread
                 or item > third + 1.5 * spread
             ]
-        if name == "ranks":
+        if name in ("ranks", "dense_ranks", "competition_ranks"):
             # 📈 小さい順に 1 から数えた順位を元の順で返す。
-            # 同じ値は占める順位の平均（2.5 のような小数も可）。
-            result: list[int | float] = [0] * len(target)
-            start = 0
-            while start < len(ordered):
-                end = start
-                while (
-                    end + 1 < len(ordered)
-                    and ordered[end + 1] == ordered[start]
-                ):
-                    end += 1
-                rank = (start + 1 + end + 1) / 2
-                if rank == int(rank):
-                    rank = int(rank)
-                for position, item in enumerate(target):
-                    if item == ordered[start]:
-                        result[position] = rank
-                start = end + 1
-            return result
+            # ranks は同じ値に占める順位の平均（2.5 のような
+            # 小数も可）、dense_ranks は同点の次も 1 つだけ
+            # 進む順位（1、2、2、3）、competition_ranks は
+            # 同点の人数分だけ次が飛ぶ順位（1、2、2、4）。
+            if name == "ranks":
+                return self._average_ranks(target)
+            distinct = sorted(set(target))
+            if name == "dense_ranks":
+                dense = {
+                    value: position + 1
+                    for position, value in enumerate(distinct)
+                }
+                return [dense[item] for item in target]
+            competition = {
+                value: 1
+                + sum(1 for item in target if item < value)
+                for value in distinct
+            }
+            return [competition[item] for item in target]
         if name == "percentile_rank":
             value = values[1]
             if not _is_number(value) or (
@@ -3392,6 +3427,137 @@ class Evaluator:
                 ) / len(target)
                 return self._finite_statistic(
                     moment / squared**2 - 3, line
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "moving_average":
+            window = self._require_integer(
+                values[1], line, name, "窓の大きさ"
+            )
+            if window < 1 or window > len(target):
+                raise AslRuntimeError(
+                    f"line {line}: moving_average の窓の大きさは "
+                    "1 以上で要素数以下にしてください"
+                )
+            # 📈 先頭から窓を 1 つずつずらした平均のリスト。
+            # 結果の個数は要素数 - 窓の大きさ + 1。
+            try:
+                return [
+                    self._finite_statistic(
+                        sum(target[start : start + window])
+                        / window,
+                        line,
+                    )
+                    for start in range(len(target) - window + 1)
+                ]
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "exponential_moving_average":
+            alpha = values[1]
+            if not _is_number(alpha) or (
+                isinstance(alpha, float)
+                and not math.isfinite(alpha)
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: exponential_moving_average の"
+                    "重みは有限の数値で書いてください"
+                )
+            if alpha <= 0 or alpha > 1:
+                raise AslRuntimeError(
+                    f"line {line}: exponential_moving_average の"
+                    "重みは 0 より大きく 1 以下で書いてください"
+                )
+            # 📈 最初の値はそのまま、次からは新しい値に重みを
+            # 掛けて前の結果と混ぜる。重みが 1 なら元の並び。
+            try:
+                result = [float(target[0])]
+                for item in target[1:]:
+                    result.append(
+                        self._finite_statistic(
+                            alpha * item
+                            + (1 - alpha) * result[-1],
+                            line,
+                        )
+                    )
+                return result
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in ("gini_coefficient", "shannon_entropy"):
+            if any(item < 0 for item in target):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "0 以上の数値だけのリストです"
+                )
+            try:
+                total = sum(target)
+                if name == "gini_coefficient":
+                    # 📈 分布の偏り。全部同じなら 0、1 つに
+                    # 集まるほど 1 に近づく。全部 0 なら偏りは
+                    # 無いものとして 0。
+                    if total == 0:
+                        return 0.0
+                    weighted = sum(
+                        (position + 1) * item
+                        for position, item in enumerate(ordered)
+                    )
+                    result = (
+                        2 * weighted / (len(target) * total)
+                        - (len(target) + 1) / len(target)
+                    )
+                    return max(
+                        0.0,
+                        min(
+                            1.0,
+                            self._finite_statistic(result, line),
+                        ),
+                    )
+                # 📈 割合に直したときの散らばり（ビット）。
+                # 0 の要素は数えず、1 つに集まれば 0。
+                if total == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: shannon_entropy の合計は"
+                        "正の数値にしてください"
+                    )
+                return self._finite_statistic(
+                    -sum(
+                        (item / total)
+                        * math.log2(item / total)
+                        for item in target
+                        if item > 0
+                    )
+                    + 0.0,
+                    line,
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "standard_error":
+            if len(target) < 2:
+                raise AslRuntimeError(
+                    f"line {line}: standard_error には "
+                    "2 個以上の数値が必要です"
+                )
+            # 📈 標本の標準偏差を要素数の平方根で割る。
+            # 一定の値だけなら 0。
+            try:
+                mean = sum(target) / len(target)
+                squared = sum(
+                    (item - mean) ** 2 for item in target
+                )
+                return self._finite_statistic(
+                    math.sqrt(
+                        squared
+                        / (len(target) - 1)
+                        / len(target)
+                    ),
+                    line,
                 )
             except OverflowError:
                 raise AslRuntimeError(
@@ -3638,6 +3804,32 @@ class Evaluator:
             )
         return value
 
+    @staticmethod
+    def _average_ranks(
+        target: list[int | float],
+    ) -> list[int | float]:
+        # 📈 小さい順に 1 から数えた順位を元の順で返す。
+        # 同じ値は占める順位の平均（2.5 のような小数も可で、
+        # 整数になる順位は整数のまま）。
+        ordered = sorted(target)
+        result: list[int | float] = [0] * len(target)
+        start = 0
+        while start < len(ordered):
+            end = start
+            while (
+                end + 1 < len(ordered)
+                and ordered[end + 1] == ordered[start]
+            ):
+                end += 1
+            rank = (start + 1 + end + 1) / 2
+            if rank == int(rank):
+                rank = int(rank)
+            for position, item in enumerate(target):
+                if item == ordered[start]:
+                    result[position] = rank
+            start = end + 1
+        return result
+
     def _paired_statistics(
         self,
         name: str,
@@ -3649,8 +3841,19 @@ class Evaluator:
         # 対応付ける。covariance は母集団として要素数で割り、
         # sample_covariance は要素数 - 1 で割る。correlation は
         # -1 から 1 の範囲で、どちらかが一定の値だけなら
-        # ばらつきが無く求められない。
+        # ばらつきが無く求められない。回帰と順位相関も位置ごと
+        # に対応付け、プールした標準偏差と効果量だけは長さの
+        # 違う 2 つの集まりを比べる。
         other = self._require_numeric_list(other_value, line, name)
+        if name in ("pooled_standard_deviation", "cohens_d"):
+            if len(target) < 2 or len(other) < 2:
+                raise AslRuntimeError(
+                    f"line {line}: {name} のリストには"
+                    "どちらも 2 個以上の数値が必要です"
+                )
+            return self._pooled_statistics(
+                name, target, other, line
+            )
         if len(target) != len(other):
             raise AslRuntimeError(
                 f"line {line}: {name} の 2 つのリストは"
@@ -3660,6 +3863,15 @@ class Evaluator:
             raise AslRuntimeError(
                 f"line {line}: {name} には "
                 "2 個以上の数値が必要です"
+            )
+        if name in (
+            "linear_slope",
+            "linear_intercept",
+            "r_squared",
+            "spearman_correlation",
+        ):
+            return self._regression_statistics(
+                name, target, other, line
             )
         try:
             mean = sum(target) / len(target)
@@ -3695,6 +3907,114 @@ class Evaluator:
         result = self._finite_statistic(paired / spread, line)
         # 📈 丸め誤差で範囲をわずかに超えたら端へ寄せる。
         return max(-1.0, min(1.0, result))
+
+    def _regression_statistics(
+        self,
+        name: str,
+        target: list[int | float],
+        other: list[int | float],
+        line: int,
+    ) -> int | float:
+        # 📈 最小二乗法の直線（傾きと切片）、当てはまりの
+        # 割合、順位に直してから求める相関。1 つ目のリストを
+        # 横軸、2 つ目を縦軸として位置ごとに対応付ける。
+        if len(target) < 2:
+            raise AslRuntimeError(
+                f"line {line}: {name} には "
+                "2 個以上の数値が必要です"
+            )
+        if name == "spearman_correlation":
+            # 📈 値そのものではなく順位の相関。どちらかが
+            # 一定の値だけなら順位にもばらつきが無く、
+            # correlation と同じく求められない。
+            if all(item == target[0] for item in target) or all(
+                item == other[0] for item in other
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: 一定の値だけのリストを含む"
+                    "spearman_correlation は求められません"
+                )
+            ranked = self._average_ranks(target)
+            ranked_other = self._average_ranks(other)
+            return self._paired_statistics(
+                "correlation", ranked, ranked_other, line
+            )
+        try:
+            mean = sum(target) / len(target)
+            other_mean = sum(other) / len(other)
+            spread = sum((item - mean) ** 2 for item in target)
+            if spread == 0:
+                raise AslRuntimeError(
+                    f"line {line}: 一定の値だけのリストを"
+                    f"横軸にした{name}は求められません"
+                )
+            paired = sum(
+                (item - mean) * (pair - other_mean)
+                for item, pair in zip(target, other, strict=True)
+            )
+            slope = paired / spread
+            if name == "linear_slope":
+                return self._finite_statistic(slope, line)
+            if name == "linear_intercept":
+                return self._finite_statistic(
+                    other_mean - slope * mean, line
+                )
+            # 📈 縦軸が一定なら直線はその値にぴったり重なる
+            # ため、当てはまりは 1 とする。それ以外は相関の
+            # 2 乗で、0 から 1 の範囲に収まる。
+            total = sum(
+                (pair - other_mean) ** 2 for pair in other
+            )
+            if total == 0:
+                return 1.0
+            result = paired * paired / (spread * total)
+            return max(
+                0.0,
+                min(1.0, self._finite_statistic(result, line)),
+            )
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
+
+    def _pooled_statistics(
+        self,
+        name: str,
+        target: list[int | float],
+        other: list[int | float],
+        line: int,
+    ) -> int | float:
+        # 📈 2 つの集まりのばらつきを 1 つにまとめた標準偏差と、
+        # 平均の差をそれで割った効果量（正なら 1 つ目の平均が
+        # 大きい）。長さは違っていてもよい。
+        try:
+            mean = sum(target) / len(target)
+            other_mean = sum(other) / len(other)
+            squared = sum(
+                (item - mean) ** 2 for item in target
+            ) + sum((item - other_mean) ** 2 for item in other)
+            pooled = math.sqrt(
+                squared / (len(target) + len(other) - 2)
+            )
+            if name == "pooled_standard_deviation":
+                return self._finite_statistic(pooled, line)
+            if pooled == 0:
+                # 📈 どちらも一定の値だけなら、平均が同じときは
+                # 差が無いので 0、違うときは割る数が無く
+                # 求められない。
+                if mean == other_mean:
+                    return 0.0
+                raise AslRuntimeError(
+                    f"line {line}: ばらつきの無いリスト同士の"
+                    "cohens_d は求められません"
+                )
+            return self._finite_statistic(
+                (mean - other_mean) / pooled, line
+            )
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
 
     @staticmethod
     def _percentile_value(

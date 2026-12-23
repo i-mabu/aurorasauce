@@ -472,6 +472,22 @@ def run_repl(
                     "外れ値が求められます。"
                 )
                 print(
+                    "moving_average(list, 窓の大きさ) で移動平均、"
+                    "exponential_moving_average(list, 重み) で"
+                    "指数移動平均、linear_slope / "
+                    "linear_intercept(list, list) で回帰直線の"
+                    "傾きと切片、r_squared(list, list) で"
+                    "当てはまりの割合、spearman_correlation"
+                    "(list, list) で順位相関、gini_coefficient"
+                    "(list) で分布の偏り、shannon_entropy(list) で"
+                    "散らばり、standard_error(list) で標準誤差、"
+                    "pooled_standard_deviation(list, list) で"
+                    "まとめた標準偏差、cohens_d(list, list) で"
+                    "平均の差の効果量、dense_ranks / "
+                    "competition_ranks(list) で同点の順位が"
+                    "求められます。"
+                )
+                print(
                     "divide_trunc(a, b) で 0 の側へ切り捨てる除算、"
                     "sign(数値) で符号、clamp(値, 下限, 上限) で"
                     "範囲への収め、between(値, 下限, 上限) で"
