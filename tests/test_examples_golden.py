@@ -561,6 +561,24 @@ EXPECTED = {
         "AURORA: [8, 6, 9, 6, 7, 10, 6, 8]\n"
         "AURORA: 相関は求められません\n"
     ),
+    "standings.asl": (
+        "AURORA: [8, 6, 9, 6, 7, 10, 6, 8]\n"
+        "AURORA: 0.397747564417433\n"
+        "AURORA: -1.140625\n"
+        "AURORA: 8.0\n"
+        "AURORA: 7.125\n"
+        "AURORA: 7.3125\n"
+        "AURORA: [20, 40, 60, 80]\n"
+        "AURORA: [5.5, 2, 7, 2, 4, 8, 2, 5.5]\n"
+        "AURORA: 62.5\n"
+        "AURORA: [-1.224744871391589, 0.0, 1.224744871391589]\n"
+        "AURORA: 3.0\n"
+        "AURORA: 17.5\n"
+        "AURORA: [2, 2, 2, 2, 3]\n"
+        "AURORA: [100]\n"
+        "AURORA: [8, 6, 9, 6, 7, 10, 6, 8]\n"
+        "AURORA: 歪度は求められません\n"
+    ),
     "raffle.asl": (
         "AURORA: 参加賞\n"
         'AURORA: ["銀賞", "金賞", "金賞", "銀賞", "金賞"]\n'

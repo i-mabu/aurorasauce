@@ -397,6 +397,19 @@ def run_repl(
                     "求められます。"
                 )
                 print(
+                    "skewness / excess_kurtosis(list) で歪度と"
+                    "超過尖度、midrange / midhinge / "
+                    "trimean(list) で中点系の代表値、"
+                    "quintiles(list) で五分位数、ranks(list) で"
+                    "順位、percentile_rank(list, 値) で百分位順位、"
+                    "z_scores(list) で標準化、"
+                    "winsorized_mean(list, 割合) でウィンザー化平均、"
+                    "weighted_mean(list, 重み) で重み付き平均、"
+                    "histogram_counts(list, 区間数) で区間ごとの"
+                    "個数、iqr_outliers(list) で四分位範囲による"
+                    "外れ値が求められます。"
+                )
+                print(
                     "divide_trunc(a, b) で 0 の側へ切り捨てる除算、"
                     "sign(数値) で符号、clamp(値, 下限, 上限) で"
                     "範囲への収め、between(値, 下限, 上限) で"

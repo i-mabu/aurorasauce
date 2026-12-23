@@ -781,6 +781,20 @@ _BUILTIN_ARITY = {
     "covariance": 2,
     "sample_covariance": 2,
     "correlation": 2,
+    # 📈 統計の拡充 3（Phase 55）。分布の形・順位・集計。
+    "skewness": 1,
+    "excess_kurtosis": 1,
+    "midrange": 1,
+    "midhinge": 1,
+    "trimean": 1,
+    "quintiles": 1,
+    "ranks": 1,
+    "percentile_rank": 2,
+    "z_scores": 1,
+    "winsorized_mean": 2,
+    "weighted_mean": 2,
+    "histogram_counts": 2,
+    "iqr_outliers": 1,
     "args": 0,
     "env": (1, 2),
     "has_env": 1,
@@ -848,6 +862,19 @@ _STATISTICS_BUILTINS = frozenset(
         "covariance",
         "sample_covariance",
         "correlation",
+        "skewness",
+        "excess_kurtosis",
+        "midrange",
+        "midhinge",
+        "trimean",
+        "quintiles",
+        "ranks",
+        "percentile_rank",
+        "z_scores",
+        "winsorized_mean",
+        "weighted_mean",
+        "histogram_counts",
+        "iqr_outliers",
     }
 )
 
@@ -2812,6 +2839,213 @@ class Evaluator:
                 self._percentile_value(ordered, percent, line)
                 for percent in range(10, 100, 10)
             ]
+        if name == "quintiles":
+            # 📈 20% 刻みの 4 個。percentile と同じ線形補間。
+            return [
+                self._percentile_value(ordered, percent, line)
+                for percent in range(20, 100, 20)
+            ]
+        if name == "midrange":
+            # 📈 最小値と最大値の真ん中。
+            return self._finite_statistic(
+                (ordered[0] + ordered[-1]) / 2, line
+            )
+        if name in ("midhinge", "trimean", "iqr_outliers"):
+            first = self._percentile_value(ordered, 25, line)
+            third = self._percentile_value(ordered, 75, line)
+            if name == "midhinge":
+                # 📈 第 1・第 3 四分位数の真ん中。
+                return self._finite_statistic(
+                    (first + third) / 2, line
+                )
+            if name == "trimean":
+                # 📈 中央値を 2 倍の重みで数えた四分位数の平均。
+                center = self._percentile_value(ordered, 50, line)
+                return self._finite_statistic(
+                    (first + 2 * center + third) / 4, line
+                )
+            # 📈 四分位範囲の 1.5 倍を超えた値を、元の順で返す。
+            spread = third - first
+            return [
+                item
+                for item in target
+                if item < first - 1.5 * spread
+                or item > third + 1.5 * spread
+            ]
+        if name == "ranks":
+            # 📈 小さい順に 1 から数えた順位を元の順で返す。
+            # 同じ値は占める順位の平均（2.5 のような小数も可）。
+            result: list[int | float] = [0] * len(target)
+            start = 0
+            while start < len(ordered):
+                end = start
+                while (
+                    end + 1 < len(ordered)
+                    and ordered[end + 1] == ordered[start]
+                ):
+                    end += 1
+                rank = (start + 1 + end + 1) / 2
+                if rank == int(rank):
+                    rank = int(rank)
+                for position, item in enumerate(target):
+                    if item == ordered[start]:
+                        result[position] = rank
+                start = end + 1
+            return result
+        if name == "percentile_rank":
+            value = values[1]
+            if not _is_number(value) or (
+                isinstance(value, float)
+                and not math.isfinite(value)
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: percentile_rank の値は"
+                    "有限の数値で書いてください"
+                )
+            # 📈 値より小さい個数に、同じ値の半分を足した割合。
+            below = sum(1 for item in target if item < value)
+            equal = sum(1 for item in target if item == value)
+            return (below + equal / 2) / len(target) * 100
+        if name in ("skewness", "excess_kurtosis", "z_scores"):
+            try:
+                mean = sum(target) / len(target)
+                squared = sum(
+                    (item - mean) ** 2 for item in target
+                ) / len(target)
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+            if name == "z_scores":
+                # 📈 平均を 0、母集団の標準偏差を 1 にそろえる。
+                # 一定の値だけなら、ばらつきが無いので全部 0。
+                if squared == 0:
+                    return [0.0] * len(target)
+                deviation = math.sqrt(squared)
+                return [
+                    self._finite_statistic(
+                        (item - mean) / deviation, line
+                    )
+                    for item in target
+                ]
+            if squared == 0:
+                raise AslRuntimeError(
+                    f"line {line}: 一定の値だけのリストの"
+                    f"{name}は求められません"
+                )
+            try:
+                if name == "skewness":
+                    # 📈 母集団の 3 次モーメントを標準偏差の
+                    # 3 乗で割る。正なら右に裾が長い。
+                    moment = sum(
+                        (item - mean) ** 3 for item in target
+                    ) / len(target)
+                    return self._finite_statistic(
+                        moment / squared**1.5, line
+                    )
+                # 📈 母集団の 4 次モーメントから正規分布の 3 を
+                # 引いた超過尖度。正なら裾が重い。
+                moment = sum(
+                    (item - mean) ** 4 for item in target
+                ) / len(target)
+                return self._finite_statistic(
+                    moment / squared**2 - 3, line
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "winsorized_mean":
+            percent = values[1]
+            if not _is_number(percent) or (
+                isinstance(percent, float)
+                and not math.isfinite(percent)
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: winsorized_mean の割合は"
+                    "有限の数値で書いてください"
+                )
+            if percent < 0 or percent >= 50:
+                raise AslRuntimeError(
+                    f"line {line}: winsorized_mean の割合は "
+                    "0 以上 50 未満で書いてください"
+                )
+            # 📈 両端を切り取る代わりに、残る端の値へ寄せる。
+            # 寄せる個数は trimmed_mean と同じく切り捨て。
+            cut = math.floor(len(ordered) * percent / 100)
+            if cut == 0:
+                kept = ordered
+            else:
+                kept = (
+                    [ordered[cut]] * cut
+                    + ordered[cut : len(ordered) - cut]
+                    + [ordered[-cut - 1]] * cut
+                )
+            return self._finite_statistic(
+                sum(kept) / len(kept), line
+            )
+        if name == "weighted_mean":
+            weights = self._require_numeric_list(
+                values[1], line, name
+            )
+            if len(weights) != len(target):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の値と重みは"
+                    "同じ長さにしてください"
+                )
+            if any(weight < 0 for weight in weights):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の重みは"
+                    "0 以上の数値で書いてください"
+                )
+            total_weight = sum(weights)
+            if total_weight == 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の重みの合計は"
+                    "正の数値にしてください"
+                )
+            try:
+                return self._finite_statistic(
+                    sum(
+                        item * weight
+                        for item, weight in zip(
+                            target, weights, strict=True
+                        )
+                    )
+                    / total_weight,
+                    line,
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "histogram_counts":
+            bins = values[1]
+            if (
+                not _is_number(bins)
+                or int(bins) != bins
+                or bins < 1
+                or bins > 10000
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: histogram_counts の区間数は "
+                    "1 から 10000 までの整数で書いてください"
+                )
+            # 📈 最小値から最大値までを同じ幅に分け、各区間の
+            # 個数を返す。最大値は最後の区間に入れ、一定の
+            # 値だけなら全部が最初の区間に入る。
+            counts = [0] * int(bins)
+            low = ordered[0]
+            width = (ordered[-1] - low) / int(bins)
+            for item in target:
+                if width == 0:
+                    counts[0] += 1
+                else:
+                    index = min(
+                        int((item - low) / width), int(bins) - 1
+                    )
+                    counts[index] += 1
+            return counts
         if name == "trimmed_mean":
             percent = values[1]
             if not _is_number(percent) or (
