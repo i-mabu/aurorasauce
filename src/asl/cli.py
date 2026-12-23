@@ -17,14 +17,31 @@ from .parser import Parser
 from .tokens import TokenType
 
 
-def run_source_file(path: str) -> None:
-    """ファイルを読み、字句解析→構文解析→評価の順に実行する。"""
+def run_source_file(
+    path: str, arguments: list[str] | None = None
+) -> None:
+    """ファイルを読み、字句解析→構文解析→評価の順に実行する。
+
+    arguments はファイル名の後ろに書かれたコマンドライン引数で、
+    プログラムからは args() で受け取れる。
+    """
     with open(path, encoding="utf-8") as stream:
         source = stream.read()
 
     program = Parser(Lexer(source).tokenize()).parse()
     # 📚 import の相対パスは、このファイルのあるフォルダを基準にする。
-    Evaluator(source_path=path).evaluate(program)
+    Evaluator(source_path=path, arguments=arguments).evaluate(program)
+
+
+def _program_arguments(raw: list[str]) -> list[str]:
+    """プログラムへ渡す引数を取り出す。
+
+    先頭の `--` は区切りとして読み飛ばす（`-` で始まる引数を
+    渡したいときの書き方）。それ以外の `--` はそのまま渡す。
+    """
+    if raw and raw[0] == "--":
+        return raw[1:]
+    return raw
 
 
 def _fail(message: str) -> int:
@@ -103,7 +120,10 @@ def _is_incomplete(source: str) -> bool:
     return bool(meaningful) and meaningful[-1].type in _CONTINUATION_TAILS
 
 
-def run_repl(input_fn: Callable[[str], str] | None = None) -> int:
+def run_repl(
+    input_fn: Callable[[str], str] | None = None,
+    arguments: list[str] | None = None,
+) -> int:
     """対話モード。変数とレシピはセッション内で保持される。
 
     :quit と入力の終わり（EOF）で終了し、終了コードは 0。
@@ -111,7 +131,8 @@ def run_repl(input_fn: Callable[[str], str] | None = None) -> int:
     ブロック（if / repeat / recipe / try / while）は閉じ括弧が揃うまで読み続ける。
     """
     read_line = input if input_fn is None else input_fn
-    evaluator = Evaluator(input_fn=read_line)
+    # ⌨️ 対話モードでも asl repl の後ろの引数を args() で受け取れる。
+    evaluator = Evaluator(input_fn=read_line, arguments=arguments)
     print(f"🍅 Aurora Sauce Language {__version__} 対話モード")
     print("文を入力してください。:quit で終了、:help で使い方を表示します。")
 
@@ -141,6 +162,7 @@ def run_repl(input_fn: Callable[[str], str] | None = None) -> int:
                 print("式だけ（例: 1 + 2）でも値を表示します。';' は省略できます。")
                 print("if / repeat / recipe / try / while は複数行で入力できます。")
                 print('import "recipes.asl"; で別ファイルを取り込めます。')
+                print("args() で起動時の引数をリストとして受け取れます。")
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
@@ -187,17 +209,47 @@ def main(argv: list[str] | None = None) -> int:
     )
     subcommands = argument_parser.add_subparsers(dest="command", required=True)
 
-    run_command = subcommands.add_parser("run", help="ASL ファイルを実行する")
+    run_command = subcommands.add_parser(
+        "run",
+        help="ASL ファイルを実行する",
+        epilog=(
+            "ファイル名の後ろに書いた引数は、プログラムから "
+            "args() で文字列のリストとして受け取れます。"
+            "例: asl run shopping.asl 卵 牛乳"
+        ),
+    )
     run_command.add_argument("file")
-    subcommands.add_parser("repl", help="対話モードで 1 行ずつ実行する")
+    # ⌨️ ファイル名の後ろはすべてプログラムへの引数として渡す
+    # （- で始まるものも含む。先頭の -- は区切りとして読み飛ばす）。
+    run_command.add_argument(
+        "arguments",
+        nargs=argparse.REMAINDER,
+        help="プログラムへ渡す引数（args() で受け取る）",
+    )
+    repl_command = subcommands.add_parser(
+        "repl",
+        help="対話モードで 1 行ずつ実行する",
+        epilog=(
+            "repl の後ろに書いた引数は、対話モードから "
+            "args() で文字列のリストとして受け取れます。"
+            "例: asl repl 卵 牛乳"
+        ),
+    )
+    repl_command.add_argument(
+        "arguments",
+        nargs=argparse.REMAINDER,
+        help="対話モードへ渡す引数（args() で受け取る）",
+    )
 
     args = argument_parser.parse_args(argv)
 
     if args.command == "repl":
-        return run_repl()
+        return run_repl(arguments=_program_arguments(args.arguments))
 
     try:
-        run_source_file(args.file)
+        run_source_file(
+            args.file, arguments=_program_arguments(args.arguments)
+        )
     except FileNotFoundError:
         return _fail(f"ファイルが見つかりません: {args.file}")
     except IsADirectoryError:

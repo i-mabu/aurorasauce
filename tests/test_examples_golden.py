@@ -15,6 +15,11 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 # 💬 ask を使うサンプルは入力を固定して実行する。
+# ⌨️ コマンドライン引数を使うサンプルは引数を固定して実行する。
+ARGS = {
+    "shopping.asl": ["卵", "牛乳"],
+}
+
 STDIN = {
     "chat.asl": "オーロラ\nオーロラ\n",
     "seasoning.asl": "3\n",
@@ -156,6 +161,12 @@ EXPECTED = {
         'AURORA: ["卵", "小麦粉", "牛乳"]\n'
         "AURORA: true\n"
     ),
+    "shopping.asl": (
+        "AURORA: 買うものは2つです\n"
+        "AURORA: 卵\n"
+        "AURORA: 牛乳\n"
+        "AURORA: 卵と牛乳\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"
@@ -179,7 +190,14 @@ def test_example_output_matches_golden(name: str, tmp_path):
     # 📁 ファイルを書くサンプル（notebook.asl）がリポジトリを
     # 汚さないよう、作業フォルダは一時フォルダにする。
     result = subprocess.run(
-        [sys.executable, "-m", "asl.cli", "run", str(ROOT / "examples" / name)],
+        [
+            sys.executable,
+            "-m",
+            "asl.cli",
+            "run",
+            str(ROOT / "examples" / name),
+            *ARGS.get(name, []),
+        ],
         cwd=tmp_path,
         env=env,
         input=STDIN.get(name, ""),

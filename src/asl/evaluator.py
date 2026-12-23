@@ -38,13 +38,16 @@
 # リスト操作の拡充（Phase 14）の並び替え・逆順・検索・合計・
 # 平均も組み込みレシピとして呼ぶ。push / pop と違い、元の
 # リストは変えずに新しいリストや値を返す。
+# コマンドライン引数（Phase 15）は args() で文字列のリストとして
+# 受け取る。呼び出すたびに新しいリストを返すので、受け取った
+# リストを書き換えても次に受け取る引数は変わらない。
 
 import datetime
 import json
 import math
 import re
 import secrets
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from .ast import (
@@ -234,6 +237,7 @@ _BUILTIN_ARITY = {
     "index_of": 2,
     "sum": 1,
     "average": 1,
+    "args": 0,
 }
 
 # 🧺 リスト操作（Phase 14）の組み込み名。_builtin からまとめて
@@ -314,6 +318,7 @@ class Evaluator:
         seed: int | None = None,
         source_path: str | Path | None = None,
         clock: Callable[[], datetime.datetime] | None = None,
+        arguments: Iterable[str] | None = None,
     ) -> None:
         # 💬 ask の入力先。既定は組み込み input で、テストでは
         # 固定の入力を返す関数を差し込める。
@@ -321,6 +326,11 @@ class Evaluator:
         # 📅 現在時刻の取得先。既定は実行環境のローカル時刻で、
         # テストでは固定の時刻を返す関数を差し込める。
         self._clock = datetime.datetime.now if clock is None else clock
+        # ⌨️ コマンドライン引数。asl run のファイル名の後ろ（対話
+        # モードでは asl repl の後ろ）に書かれた文字列の並びで、
+        # args() がリストとして返す。渡されなければ空のリスト。
+        # 外で書き換えられても影響しないよう写しを持つ。
+        self._arguments = [] if arguments is None else list(arguments)
         # 🎲 乱数の状態。種を渡せば並びを固定でき、渡さなければ
         # 実行のたびに違う並びになる。対話モードではセッションの
         # 間ずっと同じ評価器を使うので、並びはそのまま続く。
@@ -654,6 +664,11 @@ class Evaluator:
         line = call.line
         name = call.name
 
+        if name == "args":
+            # ⌨️ 引数は文字列のリストで返す。呼び出すたびに新しい
+            # リストにする（push や要素の書き換えが次に受け取る
+            # 引数へ届かない）。
+            return list(self._arguments)
         if name == "count":
             # 🔤 要素数・文字数・組の数は同じ count で数える。
             if isinstance(values[0], (list, str, dict)):
