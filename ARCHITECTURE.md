@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -456,6 +456,37 @@
   大きすぎる下限と上限、リスト・数値でない引数や引数の
   個数違いは行番号付きの日本語実行エラー（`try` / `rescue` で
   受け止められる）。対話モードでも同じ。同名のレシピを
+  定義した場合はそちらが優先される。予約語ではない
+- 組み込みレシピ `merge_dicts(a, b)` /
+  `get_or(dict, "キー", 既定値)` / `pick(dict, ["キー", ...])` /
+  `omit(dict, ["キー", ...])` / `entries(dict)` /
+  `from_entries(組のリスト)` / `first(list)` / `last(list)` /
+  `take(list, 個数)` / `drop(list, 個数)` / `flatten(list)` /
+  `chunk(list, 大きさ)` / `zip_lists(a, b)` /
+  `pluck(list, "キー")`：辞書とリストの拡充。結合は同じキーが
+  右側の値になり、並びは左の順のまま新しいキーが後ろに付く
+  （辞書同士の `+` と同じ）。`get_or` は無いキーに既定値を
+  返し、あるキーは値が `false` でもその値を返す。`pick` は
+  指定したキーだけを指定した順に残し、`omit` は指定した
+  キーを取り除いて元の並びを保つ（重なった指定は 1 回分）。
+  `entries` は入れた順に `{"key": キー, "value": 値}` の
+  リストを返し、`from_entries` はその形のリストから辞書を
+  作る。`first` / `last` は先頭・末尾の要素そのものを参照で
+  返し、空のリストはエラー。`take` / `drop` は先頭から
+  指定した個数だけ切り取る・読み飛ばし、要素数より多く
+  指定したらある分だけを返す（個数は 0 以上の整数）。
+  `flatten` は入れ子のリストを 1 段だけ平らにし、要素が
+  リストでなければエラー。`chunk` は指定した大きさ
+  （1 以上の整数）ごとに分け、最後は短くなる場合がある。
+  `zip_lists` は同じ位置同士を 2 要素のリストに対応付け、
+  長さが違えばエラー。`pluck` は辞書だけのリストから
+  同じキーの値を順に集める。どれも元の辞書・リストは
+  変えず、新しい辞書・リストや中身そのもの（参照）を返す。
+  無いキー、文字列のリストでないキーの指定、形の違う
+  要素・組（`key` / `value` 以外を持つ、キーが文字列で
+  ない）、重なったキー、辞書・リストでない引数や引数の
+  個数違いは行番号付きの日本語実行エラー（`try` / `rescue`
+  で受け止められる）。対話モードでも同じ。同名のレシピを
   定義した場合はそちらが優先される。予約語ではない
 - `ask 質問`：質問を表示して 1 行の入力を文字列で返す式。質問は因子
   （文字列・変数・括弧など）で書き、表示形式で出す。入力は変換しない。

@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.26.0 |
+| バージョン | v1.27.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -316,6 +316,29 @@
   `:help` に使い方を表示する。同名のレシピを定義した場合は
   そちらが優先される
 - `asl run examples/drawing.asl` による実行例
+- 辞書とリストの拡充（Phase 30）：辞書は
+  `merge_dicts(a, b)` で結合（同じキーは右側の値。辞書同士の
+  `+` と同じ）、`get_or(dict, "キー", 既定値)` で無いキーに
+  既定値を返す取り出し、`pick(dict, ["キー", ...])` で指定した
+  キーだけを指定した順に残す絞り込み、`omit(dict, ["キー", ...])`
+  で指定したキーを取り除く絞り込み、`entries(dict)` で
+  `{"key": キー, "value": 値}` のリストへの変換と
+  `from_entries(組のリスト)` で辞書への復元ができる。リストは
+  `first(list)` / `last(list)` で先頭と末尾、`take(list, 個数)` /
+  `drop(list, 個数)` で先頭からの切り取りと読み飛ばし
+  （要素数より多く指定したらある分だけ）、`flatten(list)` で
+  入れ子のリストを 1 段だけ平らに、`chunk(list, 大きさ)` で
+  指定した大きさごとの分割、`zip_lists(a, b)` で同じ位置同士の
+  対応付け（長さが違う場合はエラー）、
+  `pluck(list, "キー")` で辞書のリストから同じキーの値を
+  集められる。どれも元の辞書・リストは変えず、新しい値や
+  中身そのもの（参照）を返す。無いキー、形の違う要素・組、
+  重なったキー、空のリストの先頭・末尾、負や整数でない
+  個数・大きさ、辞書・リストでない引数や引数の個数違いは
+  行番号付きの日本語エラー（`try` / `rescue` で受け止め
+  られる）。対話モードでも同じで、`:help` に使い方を表示する。
+  同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/organizing.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -356,6 +379,7 @@ asl run examples/stock_table.asl
 asl run examples/pattern.asl
 asl run examples/fingerprint.asl
 asl run examples/drawing.asl
+asl run examples/organizing.asl
 asl repl
 ```
 
