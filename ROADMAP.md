@@ -1433,3 +1433,31 @@
   時刻（0 から 86399 まで）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📁 Phase 84: ファイルとパスの拡充 6
+
+- ✅ `is_executable_path(パス)` /
+  `is_broken_symlink(パス)` /
+  `is_same_entry(パス, パス)`：
+  実行可否・壊れたリンク・同一実体の判定
+  （無いものや壊れたリンクは `false`）
+- ✅ `sanitize_file_name(名前)`：
+  使えない文字を `_` に置き換えた名前
+  （空や `.` / `..` は `_`、予約名は本体に `_`）
+- ✅ `contract_home_path(パス)`：
+  ホームフォルダの中だけを `~` の形に短縮。
+  `lower_path_extension(パス)` /
+  `upper_path_extension(パス)`：
+  最後の拡張子の大小変換。
+  `unique_path(パス)`：重ならない名前
+  （`-1`、`-2` の順。作りはしない）
+- ✅ `list_hidden_entries([フォルダ])` /
+  `list_symlinks([フォルダ])`：
+  直下の隠しものとリンクの一覧
+  （引数なしは作業フォルダ）
+- ✅ `count_files([フォルダ])` /
+  `count_folders([フォルダ])` /
+  `extension_counts([フォルダ])`：
+  種類別・拡張子別の件数（リンクは数えない）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
