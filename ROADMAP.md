@@ -1163,3 +1163,25 @@
   `contains_all(文字列, 候補)`：候補の包含判定
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📅 Phase 72: 日付と時刻の拡充 5
+
+- ✅ `is_valid_time(文字列)`：時刻だけの形の判定
+  （時:分、または時:分:秒）。`time_of_day(日時)` /
+  `seconds_since_midnight(日時)`：時刻の抽出
+  （日付だけの入力は 0 時）
+- ✅ `is_same_month(日付, 日付)` /
+  `is_same_year(日付, 日付)`：同月・同年の判定。
+  `half_year(日付)`：半期（1〜6 月が 1、7〜12 月が 2）
+- ✅ `start_of_fiscal_year(日付)` /
+  `end_of_fiscal_year(日付)`：年度（4 月始まり）の
+  初めと終わり（日時入力は時刻を保つ）
+- ✅ `weekday_count_in_month(年, 月, 曜日番号)`：
+  月の曜日の回数。`business_days_in_month(年, 月)`：
+  土日を除く営業日の数（祝日は見ない）
+- ✅ `days_remaining_in_month(日付)` /
+  `days_remaining_in_year(日付)`：月末・年末までの
+  残り日数（その日自身は数えない）。
+  `iso_week_text(日付)`：ISO 週表記
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
