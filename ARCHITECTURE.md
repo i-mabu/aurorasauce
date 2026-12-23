@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -764,6 +764,31 @@
   （`try` / `rescue` で受け止められる）。対話モードでも
   同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
+- 組み込みレシピ `is_blank(文字列)` /
+  `is_digits(文字列)` / `is_letters(文字列)` /
+  `is_palindrome(文字列)` / `capitalize_text(文字列)` /
+  `title_case(文字列)` / `swap_case(文字列)` /
+  `reverse_text(文字列)` / `collapse_spaces(文字列)` /
+  `truncate_text(文字列, 文字数[, 省略記号])` /
+  `ensure_prefix(文字列, 部分)` /
+  `ensure_suffix(文字列, 部分)`：文字列の拡充 4。数字は
+  全角を含む十進数字、文字は仮名・漢字・アルファベット
+  などの文字カテゴリで見る。空の文字列は空白だけ・
+  回文だけ true。回文は大小・空白も含めてそのまま
+  比べる。`capitalize_text` は先頭だけを大文字にして
+  残りを変えず、`title_case` は単語ごとに先頭を
+  大文字・残りを小文字にして区切りの空白を保つ。
+  `collapse_spaces` は空白の連続を半角空白 1 つに
+  そろえて前後を取り除く。`truncate_text` は収まる
+  場合そのまま返し、超える場合だけ省略記号（省略時は
+  `…`）を含めて指定の文字数にする。文字数は 0 から
+  1000000 までで、切り詰めが必要なときは省略記号の
+  長さ以上にする。`ensure_prefix` / `ensure_suffix` は
+  先頭・末尾にその部分が無ければ付け、結果は
+  1000000 文字まで。形の違う入力や引数の個数違いは
+  行番号付きの日本語実行エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じ。同名のレシピを
+  定義した場合はそちらが優先される。予約語ではない
 - 組み込みレシピ `count_lines(文字列)` /
   `count_words(文字列)` / `find_last_text(文字列, 部分)` /
   `replace_times(文字列, 探す文字列, 置き換える文字列, 回数)` /

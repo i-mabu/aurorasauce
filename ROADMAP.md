@@ -692,4 +692,19 @@
   辞書は変えず、中身の値は参照で受け渡す。形の違う入力は
   行番号付きの日本語エラー（`try` / `rescue` で受け止められる）
 
+## 🔤 Phase 49: 文字列の拡充 4
+
+- ✅ `is_blank(文字列)` / `is_digits(文字列)` /
+  `is_letters(文字列)` / `is_palindrome(文字列)`：判定。
+  数字は全角を含む十進数字、文字は仮名・漢字・
+  アルファベットなど。空の文字列は空白だけ・回文だけ true
+- ✅ `capitalize_text(文字列)` / `title_case(文字列)` /
+  `swap_case(文字列)` / `reverse_text(文字列)`：変換
+- ✅ `collapse_spaces(文字列)`：空白の整形。
+  `truncate_text(文字列, 文字数[, 省略記号])`：切り詰め。
+  `ensure_prefix(文字列, 部分)` /
+  `ensure_suffix(文字列, 部分)`：先頭・末尾の保証
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
+
 大きな変更は ADR とテストを先に作成します。
