@@ -327,7 +327,21 @@ def run_repl(
                     "random_geometric(確率) で分布、"
                     "roll_dice(個数, 面数) でサイコロ、"
                     "random_lottery(個数, 最大値) で宝くじ式の抽選、"
-                    "random_walk(歩数) でランダムウォークができます。"
+                    "random_walk(歩数) でランダムウォーク、"
+                    "weighted_choices(list, 重み, 個数) で重み付きの"
+                    "復元抽出、weighted_sample(list, 重み, 個数) で"
+                    "重み付きの重複なし抽出、"
+                    "random_partition(list, グループ数) で"
+                    "グループ分け、random_derangement(list) で元の"
+                    "位置に残らない並び替え、random_order(個数) で"
+                    "位置の順列、random_lognormal(平均, 標準偏差) / "
+                    "random_beta(α, β) / random_gamma(形, 尺度) / "
+                    "random_weibull(形, 尺度) / "
+                    "random_cauchy(位置, 尺度) / "
+                    "random_laplace(位置, 尺度) / "
+                    "random_negative_binomial(成功回数, 確率) / "
+                    "random_hypergeometric(全体, 当たり, 引く個数) "
+                    "で分布ができます。"
                     'seed(42) や seed("言葉") で種を固定できます。'
                 )
                 print(
