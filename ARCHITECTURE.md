@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -1164,6 +1164,35 @@
   実行エラー（`try` / `rescue` で受け止められる）。
   対話モードでも同じ。同名のレシピを定義した場合は
   そちらが優先される。予約語ではない
+- 組み込みレシピ `hash_sha3_224(文字列)` /
+  `hash_sha3_384(文字列)` / `hash_blake2s(文字列)` /
+  `hash_blake2b(文字列)` / `encode_base85(文字列)` /
+  `decode_base85(文字列)` / `is_valid_base85(文字列)` /
+  `encode_base32_hex(文字列)` /
+  `decode_base32_hex(文字列)` /
+  `is_valid_base32_hex(文字列)` /
+  `base32_to_hex(文字列)` / `hex_to_base32(文字列)` /
+  `is_valid_hash(ハッシュ値[, 方式])`：
+  符号化とハッシュの拡充 3。ハッシュは方式を名前に含め
+  （SHA3-224 は 56 桁、SHA3-384 は 96 桁、BLAKE2s は
+  64 桁、BLAKE2b は 128 桁で、同じ桁数でも方式が違えば
+  別の値）、小文字の 16 進数で返す。`hash_matches` の
+  方式にも `"sha3_224"` / `"sha3_384"` / `"blake2s"` /
+  `"blake2b"` を書ける。`is_valid_hash` は方式を書かない
+  場合は 56 / 64 / 96 / 128 桁の 16 進数なら真とし、
+  方式の書き違いは知らせる。Base85 は 4 バイトを
+  5 文字にし、復号では長さが 5 の倍数より 1 多い形、
+  使えない文字、値が大きすぎる組、同じバイト列に複数の
+  書き方がある形を受け付けない。Base32hex は文字が
+  0 から 9 と A から V で、復号では小文字と埋め無しも
+  受けるが、埋めの個数が合わない形と余りビットが
+  0 でない形は受け付けない。Base32 と 16 進数の変換は
+  文字列に戻さずバイト列のまま形だけ変える。形の検証は
+  中身が文字列として読めるかまでは見ない。形の違う入力や
+  引数の個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも
+  同じ。同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
 - `ask 質問`：質問を表示して 1 行の入力を文字列で返す式。質問は因子
   （文字列・変数・括弧など）で書き、表示形式で出す。入力は変換しない。
   `ask` は予約語。入力先は評価器へ差し込める（既定は標準入力）
