@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -521,6 +521,24 @@
   ポアソン分布の平均は 100 まで。どれも既存の乱数と同じ
   生成器の並びを使い、`seed` で種を固定すれば再現できる。
   元のリストは変えない。形の違う入力や引数の個数違いは
+  行番号付きの日本語実行エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じ。同名のレシピを
+  定義した場合はそちらが優先される。予約語ではない
+- 組み込みレシピ `factorial(整数)` / `is_prime(整数)` /
+  `divisors(整数)` / `prime_factors(整数)` /
+  `digit_sum(整数)` / `digit_count(整数)` /
+  `is_multiple_of(a, b)` / `is_coprime(a, b)` /
+  `percent_of(全体, 部分)` / `percent_change(もと, あと)` /
+  `increase_by_percent(値, 割合)` /
+  `decrease_by_percent(値, 割合)`：数値の拡充 3。
+  階乗は 0 から 1000 まで、素数判定は 2 未満が `false`、
+  約数と素因数は 1000000000000 以下の整数が対象
+  （約数は正の約数の小さい順で負の数は絶対値、素因数は
+  重複も含め 1 は空のリスト）。各桁の和と桁数は符号を
+  見ない。倍数判定の 2 つ目、割合の全体・もとの値に
+  0 は渡せない。変化率はもとの値の絶対値で割る。
+  整数まわりは整数値の小数も受け付け、割合まわりは
+  有限の数値だけを扱う。形の違う入力や引数の個数違いは
   行番号付きの日本語実行エラー（`try` / `rescue` で
   受け止められる）。対話モードでも同じ。同名のレシピを
   定義した場合はそちらが優先される。予約語ではない

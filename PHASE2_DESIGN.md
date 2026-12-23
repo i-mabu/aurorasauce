@@ -1772,6 +1772,33 @@ say random_lottery(6, 43);
   レシピを定義した場合はそちらが優先され、予約語ではない
 - サンプルは `examples/raffle.asl`
 
+## 🔢 Phase 46：数値の拡充 3（実装済み、#46）
+
+```asl
+say factorial(5);
+say divisors(12);
+say percent_change(80, 100);
+```
+
+- 整数まわりは `factorial`（0 から 1000 まで）/
+  `is_prime`（2 未満は `false`。大きな整数でも終わるよう
+  決定的な Miller-Rabin 法）/ `divisors`（正の約数の
+  小さい順。負の数は絶対値）/ `prime_factors`
+  （重複も含めた素因数。1 は空のリスト）/
+  `digit_sum` / `digit_count`（符号は見ない）/
+  `is_multiple_of` / `is_coprime`。約数と素因数は
+  試し割りが終わる 1000000000000 以下の整数に限る
+- 割合まわりは `percent_of(全体, 部分)` /
+  `percent_change(もと, あと)`（もとの値の絶対値で割る）/
+  `increase_by_percent` / `decrease_by_percent(値, 割合)`。
+  全体・もとの値に 0 は渡せず、有限の数値だけを扱う
+- 整数まわりは整数値の小数も受け付ける。形の違う入力や
+  引数の個数違いは、行番号付きの日本語実行エラーで
+  `try` / `rescue` で受け止められる。対話モードでも同じで、
+  `:help` にも説明を出す。同名のレシピを定義した場合は
+  そちらが優先され、予約語ではない
+- サンプルは `examples/portioning.asl`
+
 ## 🧱 実装方針
 
 - AST にノードを追加する
