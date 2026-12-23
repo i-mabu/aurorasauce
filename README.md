@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.81.0 |
+| バージョン | v1.82.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -729,6 +729,8 @@
 - `asl run examples/phrasing.asl` による実行例
 - 📁 ファイルとパスの拡充 6（Phase 84）：判定は `is_executable_path(パス)` で実行できるか（フォルダは中へ入れるか。無いものは `false`）、`is_broken_symlink(パス)` でリンク先の無いリンクか、`is_same_entry(パス, パス)` でリンク先までたどって同じ実体か（無いものや壊れたリンクは `false`）が分かります。変換は `sanitize_file_name(名前)` で使えない文字を `_` に置き換えて前後の空白と末尾の点を取り除き（空や `.` / `..` は `_`、予約名は本体の末尾に `_` を付ける）、`contract_home_path(パス)` でホームフォルダ自身とその中だけを `~` の形に短くし（相対パスとホームの外はそのまま。リンク先は解決しない）、`lower_path_extension(パス)` / `upper_path_extension(パス)` で最後の拡張子だけを小文字・大文字にそろえ（隠しファイルの先頭の点は拡張子にしない）、`unique_path(パス)` で実在（壊れたリンクを含む）と重ならない名前を`-1`、`-2` の順に探せます（作りはしない）。一覧は `list_hidden_entries([フォルダ])` で直下の隠しもの、`list_symlinks([フォルダ])` で直下のリンクの名前を文字コード順に返します（引数なしは作業フォルダ）。件数は `count_files([フォルダ])` / `count_folders([フォルダ])` で直下の通常ファイル・フォルダの数（リンクは数えない）、`extension_counts([フォルダ])` で通常ファイルの拡張子ごとの件数の辞書が得られます（キーは点なしの拡張子で大文字・小文字は区別し、拡張子が無いものは空の文字列に数える。キーは文字コード順）。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - 📅 日付と時刻の拡充 6（Phase 83）：判定は `is_same_week(日付, 日付)` で月曜始まり・日曜終わりの同じ週か、`is_same_quarter(日付, 日付)` で同じ暦の四半期か、`is_same_fiscal_year(日付, 日付)` で 4 月始まりの同じ年度かが分かります（時刻は見ない）。変換は `start_of_half_year(日付)` / `end_of_half_year(日付)` で 1〜6 月・7〜12 月の半期の初めと終わりが求められます（日時入力は時刻を保つ）。集計は `days_in_quarter(日付)` でその四半期の日数、`days_remaining_in_quarter(日付)` / `days_remaining_in_fiscal_year(日付)` で四半期・年度の終わりまでの残り日数（その日自身は数えず、終わりの日は 0。時刻は見ない。日付の範囲を超える場合はエラー）、`business_days_in_year(年)` でその年の土日を除く営業日の数、`weekend_days_in_month(年, 月)` / `weekend_days_in_year(年)` で土日の日数が分かります（祝日は見ない）。変換は `date_from_day_of_year(年, 通日)` で年内の通日（1 月 1 日が 1）から日付、`time_from_seconds(秒数)` でその日の 0 時からの秒数（0 から 86399 まで）から「時:分:秒」の時刻が得られます。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- 🧾 データ形式の拡充 5（Phase 85）：変換は `toml_to_json(文字列[, 幅])` / `json_to_toml(文字列)` で TOML と JSON、`query_string_to_json(文字列[, 幅])` / `json_to_query_string(文字列)` でクエリ文字列と JSON、`markdown_table_to_json(文字列[, 幅])` / `json_to_markdown_table(文字列)` で Markdown 表と JSON を行き来できます（字下げの幅は 0 から 8、省略時 2。TOML・クエリ文字列への変換は辞書の JSON だけ、Markdown 表への変換は辞書のリストか行のリストの JSON で、空のリストは空の文字列。Markdown 表から JSON は見出し行を使う辞書のリストで、見出しの空・重なりはエラー）。整形は `format_toml(文字列)` で TOML の形をそろえ、`sort_toml(文字列)` で入れ子の辞書も含めてキーを文字コード順に並び替え（リスト自体の順は変えない）、`format_markdown_table(文字列)` で Markdown 表の形をそろえ、`sort_markdown_table(文字列, 列)` で見出しの列（名前か 0 始まりの位置）の文字列の文字コード順に残りの行を並び替えられます（同じ値の行は元の順のまま）。抽出は `markdown_table_column(文字列, 列)` で指定した列の値を残りの行から順に取り出せます。CSV は `transpose_csv(文字列[, 区切り])` で行と列を入れ替え、`reverse_csv_rows(文字列[, 区切り])` で見出し行を先頭に残して残りの行を逆順にできます（空の CSV はどちらも空の文字列）。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/tabulating.asl` による実行例
 - `asl run examples/cataloging.asl` による実行例
 - `asl run examples/daybook.asl` による実行例
 - `asl run examples/inventory.asl` による実行例

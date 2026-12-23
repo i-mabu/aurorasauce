@@ -1461,3 +1461,29 @@
   種類別・拡張子別の件数（リンクは数えない）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧾 Phase 85: データ形式の拡充 5
+
+- ✅ `toml_to_json(文字列[, 幅])` / `json_to_toml(文字列)`：
+  TOML と JSON の変換（JSON 側は辞書だけ）
+- ✅ `query_string_to_json(文字列[, 幅])` /
+  `json_to_query_string(文字列)`：
+  クエリ文字列と JSON の変換（JSON 側は辞書だけ）
+- ✅ `markdown_table_to_json(文字列[, 幅])` /
+  `json_to_markdown_table(文字列)`：
+  Markdown 表と JSON の変換（見出し行を使う辞書のリスト。
+  逆向きは辞書のリストか行のリスト）
+- ✅ `format_toml(文字列)` / `sort_toml(文字列)`：
+  TOML の整形と、入れ子も含めたキーの並び替え
+  （リスト自体の順は変えない）
+- ✅ `format_markdown_table(文字列)` /
+  `sort_markdown_table(文字列, 列)` /
+  `markdown_table_column(文字列, 列)`：
+  Markdown 表の整形・並び替え・列の取り出し
+  （列は見出しの名前か 0 始まりの位置）
+- ✅ `transpose_csv(文字列[, 区切り])` /
+  `reverse_csv_rows(文字列[, 区切り])`：
+  CSV の転置と、見出しを残した行の逆順
+  （空の CSV は空の文字列）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

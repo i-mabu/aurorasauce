@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -1266,6 +1266,30 @@
   行番号付きの日本語実行エラー（`try` / `rescue` で
   受け止められる）。対話モードでも同じ。同名のレシピを
   定義した場合はそちらが優先される。予約語ではない
+- 組み込みレシピ `toml_to_json(文字列[, 幅])` /
+  `json_to_toml(文字列)` / `format_toml(文字列)` /
+  `sort_toml(文字列)` / `query_string_to_json(文字列[, 幅])` /
+  `json_to_query_string(文字列)` /
+  `markdown_table_to_json(文字列[, 幅])` /
+  `json_to_markdown_table(文字列)` /
+  `format_markdown_table(文字列)` /
+  `sort_markdown_table(文字列, 列)` /
+  `markdown_table_column(文字列, 列)` /
+  `transpose_csv(文字列[, 区切り])` /
+  `reverse_csv_rows(文字列[, 区切り])`：データ形式の拡充 5。
+  変換は既存の読み書きの決まりをそのまま使い、字下げの幅は
+  0 から 8（省略時 2）。TOML・クエリ文字列への変換は辞書の
+  JSON だけ、Markdown 表への変換は辞書のリストか行のリスト
+  の JSON で、空のリストは空の文字列。Markdown 表から JSON
+  は見出し行を使う辞書のリストで、見出しの空・重なりは
+  知らせる。TOML の並び替えは入れ子の辞書も含めてキーの
+  文字コード順で、リスト自体の順は変えない。Markdown 表の
+  列は見出しの名前か 0 始まりの位置で指定する。CSV の転置と
+  行の逆順は空の CSV を空の文字列にし、逆順は見出し行を
+  先頭に残す。形の違う入力や引数の個数違いは行番号付きの
+  日本語実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合は
+  そちらが優先される。予約語ではない
 - 組み込みレシピ `pattern_matches_at(文字列, パターン, 位置)` /
   `pattern_any_line_matches` / `pattern_all_lines_match` /
   `pattern_group_count(パターン)` /

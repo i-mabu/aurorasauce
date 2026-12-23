@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## v1.82.0（2026-12-24）
+
+### 追加
+
+- 🧾 データ形式の拡充 5（Phase 85）：変換は `toml_to_json(文字列[, 幅])` / `json_to_toml(文字列)` で TOML と JSON、`query_string_to_json(文字列[, 幅])` / `json_to_query_string(文字列)` でクエリ文字列と JSON、`markdown_table_to_json(文字列[, 幅])` / `json_to_markdown_table(文字列)` で Markdown 表と JSON を行き来できます（字下げの幅は 0 から 8、省略時 2。TOML・クエリ文字列への変換は辞書の JSON だけ、Markdown 表への変換は辞書のリストか行のリストの JSON で、空のリストは空の文字列。Markdown 表から JSON は見出し行を使う辞書のリストで、見出しの空・重なりはエラー）。整形は `format_toml(文字列)` で TOML の形をそろえ、`sort_toml(文字列)` で入れ子の辞書も含めてキーを文字コード順に並び替え（リスト自体の順は変えない）、`format_markdown_table(文字列)` で Markdown 表の形をそろえ、`sort_markdown_table(文字列, 列)` で見出しの列（名前か 0 始まりの位置）の文字列の文字コード順に残りの行を並び替えられます（同じ値の行は元の順のまま）。抽出は `markdown_table_column(文字列, 列)` で指定した列の値を残りの行から順に取り出せます。CSV は `transpose_csv(文字列[, 区切り])` で行と列を入れ替え、`reverse_csv_rows(文字列[, 区切り])` で見出し行を先頭に残して残りの行を逆順にできます（空の CSV はどちらも空の文字列）。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#85）
+- 🧪 サンプル `examples/tabulating.asl` を追加
+
+### 変更
+
+- 🔢 バージョンを `1.81.0` から `1.82.0` に更新（`asl --version` の表示も `asl 1.82.0` になる）
+
 ## v1.81.0（2026-12-24）
 
 ### 追加

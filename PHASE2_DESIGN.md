@@ -3189,3 +3189,33 @@ say extension_counts("journal");
   同名のレシピを定義した場合はそちらが優先され、
   予約語ではない
 - サンプルは `examples/cataloging.asl`
+
+## 🧾 Phase 85：データ形式の拡充 5（実装済み、#85）
+
+```asl
+say toml_to_json("'名前' = '卵'
+", 0);
+say sort_markdown_table(table, "名前");
+say transpose_csv(csv);
+say reverse_csv_rows(csv);
+```
+
+- 変換・整形・抽出まわりの 13 件
+- 変換は TOML・クエリ文字列・Markdown 表と JSON の
+  行き来で、既存の読み書きの決まりをそのまま使う。
+  字下げの幅は 0 から 8（省略時 2）。TOML・クエリ
+  文字列への変換は辞書の JSON だけ、Markdown 表への
+  変換は辞書のリストか行のリストの JSON
+  （空のリストは空の文字列）
+- 整形と並び替えは TOML（入れ子も含めたキーの
+  文字コード順。リスト自体の順は変えない）と
+  Markdown 表（列は見出しの名前か 0 始まりの位置）。
+  列の取り出しも同じ指定
+- CSV は行と列の入れ替えと、見出し行を先頭に
+  残した残りの行の逆順（空の CSV は空の文字列）
+- 形の違う入力や引数の個数違いは行番号付きの日本語
+  実行エラーで、`try` / `rescue` で受け止められる。
+  対話モードでも同じで、`:help` にも説明を出す。
+  同名のレシピを定義した場合はそちらが優先され、
+  予約語ではない
+- サンプルは `examples/tabulating.asl`
