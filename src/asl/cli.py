@@ -176,6 +176,12 @@ def run_repl(
                     "union / intersection / difference で"
                     "リスト同士を比べられます。"
                 )
+                print(
+                    "tally(list) で値ごとの件数、"
+                    'group_by(list, "キー") でキーごとのまとめ、'
+                    'count_by(list, "キー") でキーごとの件数を'
+                    "数えられます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

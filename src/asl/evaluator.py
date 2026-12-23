@@ -263,6 +263,9 @@ _BUILTIN_ARITY = {
     "intersection": 2,
     "difference": 2,
     "symmetric_difference": 2,
+    "tally": 1,
+    "group_by": 2,
+    "count_by": 2,
     "reverse": 1,
     "index_of": 2,
     "sum": 1,
@@ -296,6 +299,9 @@ _LIST_BUILTINS = frozenset(
         "intersection",
         "difference",
         "symmetric_difference",
+        "tally",
+        "group_by",
+        "count_by",
         "reverse",
         "index_of",
         "sum",
@@ -1348,6 +1354,65 @@ class Evaluator:
             ),
         ]
 
+    # 📌 集計（グループ化・数え上げ）（Phase 22）
+    def _aggregate_builtin(
+        self,
+        name: str,
+        target: list[object],
+        values: list[object],
+        line: int,
+    ) -> list[object]:
+        # 🧺 tally は値ごとの件数、group_by は辞書リストを
+        # キーの値でまとめた要素、count_by はキーごとの件数を
+        # 返す。辞書のキーは文字列だけのため、数値や入れ子も
+        # そのまま扱えるよう、結果は辞書のリストで返す
+        # （tally は value / count、group_by は key / items、
+        # count_by は key / count）。並びは最初に現れた順で、
+        # 比べ方は == と同じ（1 と 1.0 は同じ、1 と true は別）。
+        # 元のリストは変えず、要素は元のものそのもの。
+        if name == "tally":
+            entries: list[object] = []
+            for item in target:
+                entry = self._find_entry(entries, "value", item)
+                if entry is None:
+                    entries.append({"value": item, "count": 1})
+                else:
+                    entry["count"] += 1
+            return entries
+        key = self._require_key(values[1], line, name)
+        entries = []
+        for item in target:
+            if not isinstance(item, dict):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "辞書だけのリストです"
+                )
+            if key not in item:
+                raise AslRuntimeError(
+                    f"line {line}: キー '{key}' は辞書にありません"
+                )
+            entry = self._find_entry(entries, "key", item[key])
+            if entry is None:
+                if name == "group_by":
+                    entry = {"key": item[key], "items": []}
+                else:
+                    entry = {"key": item[key], "count": 0}
+                entries.append(entry)
+            if name == "group_by":
+                entry["items"].append(item)
+            else:
+                entry["count"] += 1
+        return entries
+
+    def _find_entry(
+        self, entries: list[object], field: str, wanted: object
+    ) -> dict | None:
+        # 🧺 集計結果の中から、== と同じ比べ方で合う項目を探す。
+        for entry in entries:
+            if self._equal(entry[field], wanted, set()):
+                return entry
+        return None
+
     def _unique_items(self, items: list[object]) -> list[object]:
         # 🧺 最初に現れた要素だけを、現れた順のまま残す。
         result: list[object] = []
@@ -1387,6 +1452,8 @@ class Evaluator:
             "symmetric_difference",
         ):
             return self._set_builtin(name, target, values, line)
+        if name in ("tally", "group_by", "count_by"):
+            return self._aggregate_builtin(name, target, values, line)
         if name == "index_of":
             # 🧺 最初に見つかった位置（0 始まり）。無ければ -1。
             # 比べ方は == と同じ（中身の比較、1 と true は別）。
