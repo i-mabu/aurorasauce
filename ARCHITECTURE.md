@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -568,6 +568,30 @@
   日本語実行エラー（`try` / `rescue` で受け止められる）。
   対話モードでも同じ。同名のレシピを定義した場合はそちらが
   優先される。予約語ではない
+- 組み込みレシピ `divide_trunc(a, b)` / `sign(数値)` /
+  `clamp(値, 下限, 上限)` / `between(値, 下限, 上限)` /
+  `lerp(開始, 終了, 割合)` /
+  `inverse_lerp(開始, 終了, 値)` /
+  `map_range(値, 変換前の下限, 変換前の上限, 変換後の下限,
+  変換後の上限)` / `gcd(a, b)` / `lcm(a, b)` /
+  `is_even(整数)` / `is_odd(整数)` /
+  `round_to(数値, 桁数)`：数値の拡充 2。切り捨て除算は
+  商を 0 の側へ切り捨て（整数同士は正確に計算する）。
+  符号は正が `1`・負が `-1`・0 が `0`。範囲への収めは
+  選ばれた値そのものを返し、範囲の確認は両端を含む。
+  線形補間・割合の取り出し・範囲の変換は結果を小数で
+  返し、割合や値が範囲の外でも同じ直線で伸ばす。
+  最大公約数と最小公倍数は負の数を絶対値で考え、
+  `gcd(0, 0)` は `0`、0 との最小公倍数は `0`。
+  桁数を指定した丸めは四捨五入で、小数は表示と同じ
+  十進の形から丸める。負の桁数は十の位・百の位などへの
+  丸めで整数を返す。0 で割る、下限が上限より大きい、
+  補間の開始と終了が同じ、変換前の下限と上限が同じ、
+  整数でない値、桁数が -100 から 100 の範囲外、
+  大きすぎる計算結果、数値でない引数や引数の個数違いは
+  行番号付きの日本語実行エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じ。同名のレシピを
+  定義した場合はそちらが優先される。予約語ではない
 - `ask 質問`：質問を表示して 1 行の入力を文字列で返す式。質問は因子
   （文字列・変数・括弧など）で書き、表示形式で出す。入力は変換しない。
   `ask` は予約語。入力先は評価器へ差し込める（既定は標準入力）
