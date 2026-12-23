@@ -166,6 +166,7 @@ def run_repl(
                 print('env("名前") で環境変数を文字列として読み取れます。')
                 print("wait(秒数) で指定した秒数だけ待てます。")
                 print("type_of(値) で型名、is_number(値) などで型を確かめられます。")
+                print('format("卵は{}個", 3) のように文字列へ値を埋め込めます。')
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

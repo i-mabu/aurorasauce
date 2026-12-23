@@ -54,6 +54,10 @@
 # is_number(値) などの判定も組み込みレシピとして呼ぶ。数値は
 # 整数と小数を区別しない型のまま、is_integer / is_decimal で
 # 値が整数か小数かだけを確かめられる。
+# 文字列の整形（Phase 19）は format(書式, 値...) で書式文字列の
+# {} に値を埋め込む。{0} の位置指定や {:.2f} のような小数点以下
+# の桁数、幅・寄せ・符号・桁区切り・百分率も書ける。書式の
+# 誤りは行番号付きの日本語エラーにする。
 
 import datetime
 import json
@@ -63,6 +67,7 @@ import re
 import secrets
 import time
 from collections.abc import Callable, Iterable, Mapping
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 from pathlib import Path
 
 from .ast import (
@@ -268,6 +273,9 @@ _BUILTIN_ARITY = {
     "is_dict": 1,
     "is_integer": 1,
     "is_decimal": 1,
+    # 🧾 format は書式文字列の後ろに埋め込む値をいくつでも渡せる
+    # （最低 1 個は書式文字列）。上限は決めない。
+    "format": "1+",
 }
 
 # 🧺 リスト操作（Phase 14）の組み込み名。_builtin からまとめて
@@ -349,6 +357,21 @@ _MASK64 = (1 << 64) - 1
 # 空白は前後だけ許し、指数表記・16 進数・下線入りは受け付けない
 # （数値リテラルと同じ見た目にそろえる）。
 _NUMBER_TEXT = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
+
+# 🧾 format の書式指定（{} の中の : の後ろ）の形：
+# [[埋める文字]寄せ方][符号][0][幅][,][.小数点以下の桁数][種類]
+# 寄せ方は <（左）・>（右）・^（中央）、種類は f（小数）・
+# %（百分率）・d（整数）・s（文字列）で、省略もできる。
+_FORMAT_SPEC = re.compile(
+    r"(?:(.)?([<>^]))?([+\- ])?(0)?([0-9]*)(,)?"
+    r"(?:\.([0-9]+))?([fd%s])?",
+    re.DOTALL,
+)
+
+# 🧾 format の幅と小数点以下の桁数の上限。書き間違いで巨大な
+# 文字列を作らないようにする。
+_FORMAT_WIDTH_LIMIT = 1000
+_FORMAT_PRECISION_LIMIT = 100
 
 
 def _is_number(value: object) -> bool:
@@ -711,14 +734,22 @@ class Evaluator:
 
     def _builtin(self, call: CallExpr, env: Environment) -> object:
         arity = _BUILTIN_ARITY[call.name]
-        allowed = arity if isinstance(arity, tuple) else (arity,)
-        if len(call.arguments) not in allowed:
-            expected = " 個か ".join(str(count) for count in allowed)
-            raise AslRuntimeError(
-                f"line {call.line}: {call.name} の引数は "
-                f"{expected} 個ですが、"
-                f"{len(call.arguments)} 個渡されています"
-            )
+        if arity == "1+":
+            # 🧾 format は書式文字列 1 個以上ならいくつでもよい。
+            if not call.arguments:
+                raise AslRuntimeError(
+                    f"line {call.line}: {call.name} の引数は "
+                    "1 個以上ですが、0 個渡されています"
+                )
+        else:
+            allowed = arity if isinstance(arity, tuple) else (arity,)
+            if len(call.arguments) not in allowed:
+                expected = " 個か ".join(str(count) for count in allowed)
+                raise AslRuntimeError(
+                    f"line {call.line}: {call.name} の引数は "
+                    f"{expected} 個ですが、"
+                    f"{len(call.arguments)} 個渡されています"
+                )
         values = [self._value(argument, env) for argument in call.arguments]
         line = call.line
         name = call.name
@@ -734,6 +765,8 @@ class Evaluator:
             return self._wait_builtin(values[0], line)
         if name in _TYPE_BUILTINS:
             return self._type_builtin(name, values[0])
+        if name == "format":
+            return self._format_builtin(values, line)
         if name == "count":
             # 🔤 要素数・文字数・組の数は同じ count で数える。
             if isinstance(values[0], (list, str, dict)):
@@ -859,6 +892,250 @@ class Evaluator:
                 f"line {line}: split の区切りは空にできません"
             )
         return text.split(separator)
+
+    # 📌 文字列の整形（Phase 19）
+    def _format_builtin(self, values: list[object], line: int) -> object:
+        # 🧾 format(書式, 値...) は書式文字列の {} に値を順番に
+        # 埋め込む。{0} のように位置を指定すれば、並び替えや
+        # 同じ値の繰り返しもできる（{} と {0} の混在は誤り）。
+        # {{ と }} は波括弧そのもの。値が足りない・余る、波括弧
+        # が閉じていないなどの誤りは行番号付き日本語エラー。
+        template = values[0]
+        if not isinstance(template, str):
+            raise AslRuntimeError(
+                f"line {line}: format の書式は文字列で書いてください"
+            )
+        arguments = values[1:]
+        result: list[str] = []
+        used: set[int] = set()
+        mode: str | None = None
+        auto_index = 0
+        position = 0
+        while position < len(template):
+            char = template[position]
+            if char == "{":
+                if template[position + 1 : position + 2] == "{":
+                    result.append("{")
+                    position += 2
+                    continue
+                end = template.find("}", position + 1)
+                if end == -1:
+                    raise AslRuntimeError(
+                        f"line {line}: format の波括弧が"
+                        "閉じていません"
+                    )
+                content = template[position + 1 : end]
+                index_text, _, spec = content.partition(":")
+                if index_text == "":
+                    if mode == "explicit":
+                        raise AslRuntimeError(
+                            f"line {line}: format では {{}} と"
+                            "{{0}} のような位置指定を混ぜられません"
+                        )
+                    mode = "auto"
+                    index = auto_index
+                    auto_index += 1
+                elif index_text.isascii() and index_text.isdigit():
+                    if mode == "auto":
+                        raise AslRuntimeError(
+                            f"line {line}: format では {{}} と"
+                            "{{0}} のような位置指定を混ぜられません"
+                        )
+                    mode = "explicit"
+                    index = (
+                        int(index_text) if len(index_text) <= 9 else -1
+                    )
+                else:
+                    raise AslRuntimeError(
+                        f"line {line}: format の波括弧の中は"
+                        "空か、0 から始まる位置の数で書いてください"
+                    )
+                if index < 0 or index >= len(arguments):
+                    raise AslRuntimeError(
+                        f"line {line}: format に渡した値が"
+                        "足りません"
+                    )
+                used.add(index)
+                result.append(
+                    self._format_value(arguments[index], spec, line)
+                )
+                position = end + 1
+            elif char == "}":
+                if template[position + 1 : position + 2] == "}":
+                    result.append("}")
+                    position += 2
+                    continue
+                raise AslRuntimeError(
+                    f"line {line}: format の波括弧が"
+                    "対応していません（}} は }} と書きます）"
+                )
+            else:
+                result.append(char)
+                position += 1
+        if len(used) != len(arguments):
+            raise AslRuntimeError(
+                f"line {line}: format に渡した値が "
+                f"{len(arguments) - len(used)} 個余っています"
+            )
+        return "".join(result)
+
+    def _format_value(self, value: object, spec: str, line: int) -> str:
+        # 🧾 書式指定 1 つ分を値に適用する。種類は f（小数）・
+        # %（百分率）・d（整数）・s（文字列）で、省略した場合は
+        # 表示形式そのまま。小数と百分率は小数点以下の桁数を
+        # 省略すると 2 桁で、丸めは round と同じ四捨五入
+        # （0 から離れる向き）にする。幅は文字数で数える。
+        match = _FORMAT_SPEC.fullmatch(spec)
+        if match is None or match.group(1) in ("{", "}"):
+            raise AslRuntimeError(
+                f"line {line}: format の書式指定 ':{spec}' が"
+                "正しくありません"
+            )
+        fill, align, sign, zero, width_text, group, prec_text, kind = (
+            match.groups()
+        )
+        width = (
+            int(width_text) if width_text and len(width_text) <= 4 else None
+        )
+        if width_text and (
+            len(width_text) > 4 or width > _FORMAT_WIDTH_LIMIT
+        ):
+            raise AslRuntimeError(
+                f"line {line}: format の幅は "
+                f"{_FORMAT_WIDTH_LIMIT} までです"
+            )
+        precision = (
+            int(prec_text)
+            if prec_text is not None and len(prec_text) <= 3
+            else None
+        )
+        if prec_text is not None and (
+            len(prec_text) > 3 or precision > _FORMAT_PRECISION_LIMIT
+        ):
+            raise AslRuntimeError(
+                f"line {line}: format の小数点以下の桁数は "
+                f"{_FORMAT_PRECISION_LIMIT} までです"
+            )
+        if zero and (fill is not None or align is not None):
+            raise AslRuntimeError(
+                f"line {line}: format の 0 埋めは寄せ方や"
+                "埋める文字と同時には書けません"
+            )
+        numeric = _is_number(value)
+        if kind in ("f", "%", "d") and not numeric:
+            raise AslRuntimeError(
+                f"line {line}: format の :{kind} は"
+                "数値にだけ使えます"
+            )
+        if kind == "d" and precision is not None:
+            raise AslRuntimeError(
+                f"line {line}: format の :d に小数点以下の"
+                "桁数は書けません"
+            )
+        if kind == "s" and (sign or zero or group):
+            raise AslRuntimeError(
+                f"line {line}: format の符号・0 埋め・桁区切りは"
+                "数値にだけ使えます"
+            )
+        if not numeric and (sign or zero or group):
+            raise AslRuntimeError(
+                f"line {line}: format の符号・0 埋め・桁区切りは"
+                "数値にだけ使えます"
+            )
+        if numeric and kind in (None, "s") and precision is not None:
+            raise AslRuntimeError(
+                f"line {line}: format で数値の小数点以下の"
+                "桁数を決めるときは :.2f のように f か % を"
+                "付けてください"
+            )
+        if (
+            numeric
+            and (sign or zero or group or kind in ("f", "%", "d"))
+            and not math.isfinite(value)
+        ):
+            raise AslRuntimeError(
+                f"line {line}: format で整形できるのは"
+                "有限の数値だけです"
+            )
+
+        sign_text = ""
+        if numeric and kind != "s":
+            negative = value < 0 or math.copysign(1.0, value) < 0
+            if negative:
+                sign_text = "-"
+            elif sign == "+":
+                sign_text = "+"
+            elif sign == " ":
+                sign_text = " "
+            magnitude = abs(value)
+            if kind in ("f", "%"):
+                digits = 2 if precision is None else precision
+                decimal = (
+                    Decimal(str(magnitude))
+                    if isinstance(magnitude, float)
+                    else Decimal(magnitude)
+                )
+                with localcontext() as context:
+                    context.prec = max(
+                        50,
+                        len(decimal.as_tuple().digits) + digits + 10,
+                        decimal.adjusted() + digits + 10,
+                    )
+                    if kind == "%":
+                        decimal *= 100
+                    quantized = decimal.quantize(
+                        Decimal(1).scaleb(-digits),
+                        rounding=ROUND_HALF_UP,
+                    )
+                core = format(quantized, "f")
+            elif kind == "d":
+                if isinstance(magnitude, float) and not (
+                    magnitude.is_integer()
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: format の :d は整数の"
+                        "値にだけ使えます"
+                    )
+                core = str(int(magnitude))
+            elif group and isinstance(magnitude, float):
+                # 🧾 大きな小数は 1e+20 のような表示になるため、
+                # 桁区切りを付けるときは通常の数字の並びにする。
+                core = format(Decimal(str(magnitude)), "f")
+            else:
+                core = self._display(magnitude)
+            if group:
+                integer_part, dot, fraction_part = core.partition(".")
+                grouped = f"{int(integer_part):,}"
+                core = grouped + dot + fraction_part
+            if kind == "%":
+                core += "%"
+        else:
+            core = self._display(value)
+            if precision is not None:
+                # 🧾 文字列（と表示形式）は桁数で切り詰める。
+                core = core[:precision]
+
+        if width is None or width <= len(sign_text) + len(core):
+            return sign_text + core
+        padding = width - len(sign_text) - len(core)
+        if zero:
+            # 🧾 0 埋めは符号の後ろ、数字の前に 0 を並べる。
+            return sign_text + "0" * padding + core
+        fill_char = fill if fill is not None else " "
+        effective_align = align
+        if effective_align is None:
+            effective_align = ">" if numeric and kind != "s" else "<"
+        if effective_align == "<":
+            return sign_text + core + fill_char * padding
+        if effective_align == ">":
+            return fill_char * padding + sign_text + core
+        left = padding // 2
+        return (
+            fill_char * left
+            + sign_text
+            + core
+            + fill_char * (padding - left)
+        )
 
     # 📌 型の確認（Phase 18）
     def _type_builtin(self, name: str, value: object) -> object:

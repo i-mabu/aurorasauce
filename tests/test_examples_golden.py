@@ -205,6 +205,15 @@ EXPECTED = {
         "卵は何個？ AURORA: 数に直してから計算します\n"
         "AURORA: 4\n"
     ),
+    "plating.asl": (
+        "AURORA: オーロラソースは卵3個を使います\n"
+        "AURORA: 合計は1,234.50円です\n"
+        "AURORA: 達成率は87.5%です\n"
+        "AURORA: オーロラソース、もう一度オーロラソース\n"
+        "AURORA: |     卵|牛乳    |  砂糖  |\n"
+        "AURORA: 番号は0007です\n"
+        "AURORA: 波括弧は{}と書きます\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"
