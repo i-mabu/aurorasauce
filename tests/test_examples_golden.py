@@ -561,6 +561,22 @@ EXPECTED = {
         "AURORA: [8, 6, 9, 6, 7, 10, 6, 8]\n"
         "AURORA: 相関は求められません\n"
     ),
+    "raffle.asl": (
+        "AURORA: 参加賞\n"
+        'AURORA: ["銀賞", "金賞", "金賞", "銀賞", "金賞"]\n'
+        "AURORA: true\n"
+        "AURORA: 8.076747102768008\n"
+        "AURORA: 4.475379226452804\n"
+        "AURORA: 0.687869069810888\n"
+        "AURORA: 4\n"
+        "AURORA: 6\n"
+        "AURORA: 2\n"
+        "AURORA: [2, 2, 4]\n"
+        "AURORA: [2, 11, 21, 24, 33, 42]\n"
+        "AURORA: [1, 2, 1, 2, 1, 2, 3, 2]\n"
+        'AURORA: ["金賞", "銀賞", "参加賞"]\n'
+        "AURORA: 重みの個数が合いません\n"
+    ),
     "sealing.asl": (
         "AURORA: 96\n"
         "AURORA: 4243722085\n"

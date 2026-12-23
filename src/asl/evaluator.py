@@ -95,6 +95,10 @@
 # 日付と時刻の拡充 2（Phase 39）も組み込みレシピとして
 # 呼ぶ。曜日の短縮・平日判定、年内の位置、週・年の初めと
 # 終わり、期間の長さと日本語表記、営業日の加減を用意する。
+# 乱数の拡充 2（Phase 45）も組み込みレシピとして呼ぶ。
+# 重み付き・復元ありの抽選、確率判定、正規・三角・指数・
+# ポアソン・二項・幾何の分布、サイコロ、宝くじ式の抽選、
+# ランダムウォークを用意し、種を固定すれば再現できる。
 
 import base64
 import binascii
@@ -403,6 +407,20 @@ _BUILTIN_ARITY = {
     "random_choice": 1,
     "random_sample": 2,
     "random_shuffle": 1,
+    # 🎲 乱数の拡充 2（Phase 45）。抽選と分布。元のリストは
+    # 変えず、種を固定すれば同じ並びを再現できる。
+    "weighted_choice": 2,
+    "random_choices": 2,
+    "random_chance": 1,
+    "random_normal": 2,
+    "random_triangular": (2, 3),
+    "random_exponential": 1,
+    "random_poisson": 1,
+    "random_binomial": 2,
+    "random_geometric": 1,
+    "roll_dice": 2,
+    "random_lottery": 2,
+    "random_walk": 1,
     "today": 0,
     "now": 0,
     "date": 3,
@@ -850,6 +868,18 @@ _RANDOM_BUILTINS = frozenset(
         "random_choice",
         "random_sample",
         "random_shuffle",
+        "weighted_choice",
+        "random_choices",
+        "random_chance",
+        "random_normal",
+        "random_triangular",
+        "random_exponential",
+        "random_poisson",
+        "random_binomial",
+        "random_geometric",
+        "roll_dice",
+        "random_lottery",
+        "random_walk",
     }
 )
 
@@ -5798,7 +5828,83 @@ class Evaluator:
             if result < low:
                 result = low
             return result
+        if name in (
+            "random_chance",
+            "random_normal",
+            "random_triangular",
+            "random_exponential",
+            "random_poisson",
+            "random_binomial",
+            "random_geometric",
+            "roll_dice",
+            "random_lottery",
+            "random_walk",
+        ):
+            return self._random_distribution_builtin(name, values, line)
         items = self._require_list(values[0], line, name)
+        if name == "weighted_choice":
+            weights = self._require_list(values[1], line, name)
+            if not items:
+                raise AslRuntimeError(
+                    f"line {line}: weighted_choice の空のリストからは"
+                    "選べません"
+                )
+            if len(weights) != len(items):
+                raise AslRuntimeError(
+                    f"line {line}: weighted_choice の重みは候補と"
+                    "同じ個数で書いてください"
+                )
+            checked: list[float] = []
+            for weight in weights:
+                value = self._finite_bound(
+                    weight, line, name, "重み"
+                )
+                if value < 0:
+                    raise AslRuntimeError(
+                        f"line {line}: weighted_choice の重みは"
+                        "0 以上で書いてください"
+                    )
+                checked.append(value)
+            total = math.fsum(checked)
+            if total <= 0 or not math.isfinite(total):
+                raise AslRuntimeError(
+                    f"line {line}: weighted_choice の重みの合計は"
+                    "正の有限の数値で書いてください"
+                )
+            # 🎲 重み 0 の候補は選ばれない。合計へ割合を
+            # 掛けた位置が落ちた区間の候補を返す。
+            point = self._random_unit() * total
+            running = 0.0
+            for item, weight in zip(items, checked, strict=True):
+                running += weight
+                if point < running:
+                    return item
+            # 🎲 丸めで末尾を超えたら、重みのある最後の候補。
+            for item, weight in zip(
+                reversed(items), reversed(checked), strict=True
+            ):
+                if weight > 0:
+                    return item
+            raise AssertionError("unreachable")
+        if name == "random_choices":
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            if count < 0 or count > 1000000:
+                raise AslRuntimeError(
+                    f"line {line}: random_choices の個数は 0 から "
+                    "1000000 までで書いてください"
+                )
+            if count and not items:
+                raise AslRuntimeError(
+                    f"line {line}: random_choices の空のリストからは"
+                    "選べません"
+                )
+            # 🎲 復元抽出なので同じ要素が何度でも出る。
+            return [
+                items[self._random_below(len(items))]
+                for _ in range(count)
+            ]
         if name == "random_choice":
             if not items:
                 raise AslRuntimeError(
@@ -5838,6 +5944,215 @@ class Evaluator:
                 shuffled[index],
             )
         return shuffled
+
+    def _probability(
+        self, value: object, line: int, name: str, label: str = "確率"
+    ) -> float:
+        # 🎲 確率は 0 から 1 までの有限の数値だけを受ける。
+        result = self._finite_bound(value, line, name, label)
+        if result < 0 or result > 1:
+            raise AslRuntimeError(
+                f"line {line}: {name} の{label}は 0 から 1 までで"
+                "書いてください"
+            )
+        return result
+
+    def _random_distribution_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🎲 分布まわりの組み込み。どれも同じ生成器の並びを
+        # 使うので、seed で種を固定すれば再現できる。
+        if name == "random_chance":
+            probability = self._probability(values[0], line, name)
+            # 🎲 確率 0 / 1 でも生成器は 1 手進める。
+            return self._random_unit() < probability
+        if name == "random_normal":
+            mean = self._finite_bound(values[0], line, name, "平均")
+            deviation = self._finite_bound(
+                values[1], line, name, "標準偏差"
+            )
+            if deviation < 0:
+                raise AslRuntimeError(
+                    f"line {line}: random_normal の標準偏差は"
+                    "0 以上で書いてください"
+                )
+            # 🎲 Box-Muller 法。標準偏差 0 でも 2 手進める。
+            first = 1.0 - self._random_unit()
+            second = self._random_unit()
+            standard = math.sqrt(-2.0 * math.log(first)) * math.cos(
+                2.0 * math.pi * second
+            )
+            result = mean + deviation * standard
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: random_normal の結果が"
+                    "大きすぎます"
+                )
+            return result
+        if name == "random_triangular":
+            low = self._finite_bound(values[0], line, name, "下限")
+            high = self._finite_bound(values[1], line, name, "上限")
+            mode = (
+                self._finite_bound(values[2], line, name, "最頻値")
+                if len(values) == 3
+                else (low + high) / 2.0
+            )
+            if low > high or mode < low or mode > high:
+                raise AslRuntimeError(
+                    f"line {line}: random_triangular は下限 <= "
+                    "最頻値 <= 上限で書いてください"
+                )
+            width = high - low
+            if not math.isfinite(width):
+                raise AslRuntimeError(
+                    f"line {line}: random_triangular の範囲が"
+                    "大きすぎます"
+                )
+            unit = self._random_unit()
+            if width == 0:
+                return low
+            split = (mode - low) / width
+            if unit < split:
+                return low + math.sqrt(
+                    unit * width * (mode - low)
+                )
+            return high - math.sqrt(
+                (1.0 - unit) * width * (high - mode)
+            )
+        if name == "random_exponential":
+            mean = self._finite_bound(values[0], line, name, "平均")
+            if mean <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: random_exponential の平均は"
+                    "正の数値で書いてください"
+                )
+            result = -mean * math.log(1.0 - self._random_unit())
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: random_exponential の結果が"
+                    "大きすぎます"
+                )
+            return result
+        if name == "random_poisson":
+            average = self._finite_bound(
+                values[0], line, name, "平均"
+            )
+            if average < 0 or average > 100:
+                raise AslRuntimeError(
+                    f"line {line}: random_poisson の平均は 0 から "
+                    "100 までで書いてください"
+                )
+            # 🎲 平均 0 でも生成器は 1 手進める。
+            if average == 0:
+                self._random_unit()
+                return 0
+            limit = math.exp(-average)
+            count = 0
+            product = 1.0
+            while True:
+                product *= self._random_unit()
+                if product <= limit:
+                    return count
+                count += 1
+        if name == "random_binomial":
+            trials = self._require_integer(
+                values[0], line, name, "回数"
+            )
+            probability = self._probability(values[1], line, name)
+            if trials < 0 or trials > 1000000:
+                raise AslRuntimeError(
+                    f"line {line}: random_binomial の回数は 0 から "
+                    "1000000 までで書いてください"
+                )
+            # 🎲 回数 0 でも生成器は 1 手進める。
+            if trials == 0:
+                self._random_unit()
+                return 0
+            return sum(
+                1
+                for _ in range(trials)
+                if self._random_unit() < probability
+            )
+        if name == "random_geometric":
+            probability = self._probability(values[0], line, name)
+            if probability == 0:
+                raise AslRuntimeError(
+                    f"line {line}: random_geometric の確率は"
+                    "0 より大きく書いてください"
+                )
+            unit = self._random_unit()
+            if probability == 1:
+                return 1
+            # 🎲 初めて成功するまでの回数（成功した回を含む）。
+            return int(
+                math.floor(
+                    math.log(1.0 - unit)
+                    / math.log(1.0 - probability)
+                )
+            ) + 1
+        if name == "roll_dice":
+            count = self._require_integer(
+                values[0], line, name, "個数"
+            )
+            sides = self._require_integer(
+                values[1], line, name, "面数"
+            )
+            if count < 0 or count > 10000:
+                raise AslRuntimeError(
+                    f"line {line}: roll_dice の個数は 0 から "
+                    "10000 までで書いてください"
+                )
+            if sides < 1:
+                raise AslRuntimeError(
+                    f"line {line}: roll_dice の面数は 1 以上で"
+                    "書いてください"
+                )
+            return [
+                1 + self._random_below(sides)
+                for _ in range(count)
+            ]
+        if name == "random_lottery":
+            count = self._require_integer(
+                values[0], line, name, "個数"
+            )
+            maximum = self._require_integer(
+                values[1], line, name, "最大値"
+            )
+            if maximum < 1 or count < 0 or count > maximum:
+                raise AslRuntimeError(
+                    f"line {line}: random_lottery は最大値を 1 以上、"
+                    "個数を 0 から最大値までで書いてください"
+                )
+            if maximum > 1000000:
+                raise AslRuntimeError(
+                    f"line {line}: random_lottery の最大値は "
+                    "1000000 までで書いてください"
+                )
+            # 🎲 1 から最大値までを重複なしで引き、小さい順。
+            positions = list(range(1, maximum + 1))
+            for index in range(count):
+                chosen = index + self._random_below(
+                    maximum - index
+                )
+                positions[index], positions[chosen] = (
+                    positions[chosen],
+                    positions[index],
+                )
+            return sorted(positions[:count])
+        # 🎲 random_walk は 0 から始めて、1 歩ごとに +1 / -1
+        # した位置のリスト（開始位置は含めない）。
+        steps = self._require_integer(values[0], line, name, "歩数")
+        if steps < 0 or steps > 1000000:
+            raise AslRuntimeError(
+                f"line {line}: random_walk の歩数は 0 から "
+                "1000000 までで書いてください"
+            )
+        position = 0
+        walk: list[int] = []
+        for _ in range(steps):
+            position += 1 if self._random_unit() < 0.5 else -1
+            walk.append(position)
+        return walk
 
     @staticmethod
     def _finite_bound(

@@ -265,7 +265,19 @@ def run_repl(
                     "random_decimal_between(下限, 上限) で範囲の小数、"
                     "random_choice(list) で 1 つ選択、"
                     "random_sample(list, 個数) で重複なしの抽出、"
-                    "random_shuffle(list) で並び替えができます。"
+                    "random_shuffle(list) で並び替え、"
+                    "weighted_choice(list, 重み) で重み付きの抽選、"
+                    "random_choices(list, 個数) で復元抽出、"
+                    "random_chance(確率) で確率判定、"
+                    "random_normal(平均, 標準偏差) / "
+                    "random_triangular(下限, 上限[, 最頻値]) / "
+                    "random_exponential(平均) / "
+                    "random_poisson(平均) / "
+                    "random_binomial(回数, 確率) / "
+                    "random_geometric(確率) で分布、"
+                    "roll_dice(個数, 面数) でサイコロ、"
+                    "random_lottery(個数, 最大値) で宝くじ式の抽選、"
+                    "random_walk(歩数) でランダムウォークができます。"
                     'seed(42) や seed("言葉") で種を固定できます。'
                 )
                 print(
