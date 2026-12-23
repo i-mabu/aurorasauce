@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -1227,6 +1227,43 @@
   （1、2、2、4）。対象は数値だけの空でないリストで、
   元のリストは並び替わらない。形の違う入力や引数の
   個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも
+  同じ。同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
+- 組み込みレシピ `random_student_t(自由度)` /
+  `random_chi_squared(自由度)` /
+  `random_f_distribution(自由度, 自由度)` /
+  `random_pareto(形, 尺度)` / `random_rayleigh(尺度)` /
+  `random_gumbel(位置, 尺度)` /
+  `random_logistic(位置, 尺度)` /
+  `random_multinomial(回数, 確率)` /
+  `random_dirichlet(α)` / `weighted_order(list, 重み)` /
+  `random_pairs(list)` / `random_rotation(list)` /
+  `random_interleave(list, list)`：乱数の拡充 4。
+  t 分布は標準正規分布を自由度で割ったカイ二乗分布の
+  平方根で割り、カイ二乗分布は形が自由度 / 2 の
+  ガンマ分布の 2 倍、F 分布は自由度で割ったカイ二乗
+  分布同士の比（自由度はどちらも正）。パレート分布は
+  尺度以上でまれに大きな値が出て（形は正、尺度は
+  0 以上）、レイリー分布は 0 以上、ガンベル分布と
+  ロジスティック分布は位置と尺度で決まる（尺度は
+  0 以上で、0 なら位置そのもの）。多項分布は候補
+  ごとの回数のリストで合計は回数と一致し（回数は
+  0 から 1000000 まで）、確率は空でないリストの
+  0 以上の有限の数値で合計は正、合計が 1 でなくても
+  割合に直す。ディリクレ分布は α ごとのガンマ分布の
+  値を合計で割った、合計が 1 の割合のリスト
+  （α は空でないリストの正の数値）。重み付き順列は
+  全候補を重みに応じた順に並べ、重み 0 の候補は
+  元の順のまま最後に置く（重みは候補と同じ個数の
+  0 以上の有限の数値で合計は正）。組分けは並び替えて
+  から 2 つずつに分け（奇数個なら最後の組だけ 1 つ）、
+  回転は開始位置だけをランダムにずらして順序そのものは
+  保ち、混ぜ合わせはそれぞれの順序を保ちながら残りの
+  個数に比例した確率で次を取り出す。どれも既存の乱数と
+  同じ生成器の並びを使い、`seed` で種を固定すれば
+  再現できる。元のリストは変えない。形の違う入力や
+  引数の個数違いは行番号付きの日本語実行エラー
   （`try` / `rescue` で受け止められる）。対話モードでも
   同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない

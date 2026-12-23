@@ -1050,3 +1050,26 @@
   同点の順位（1、2、2、3 と 1、2、2、4）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🎲 Phase 67: 乱数の拡充 4
+
+- ✅ `random_student_t(自由度)` /
+  `random_chi_squared(自由度)` /
+  `random_f_distribution(自由度, 自由度)`：t・カイ二乗・
+  F の分布（自由度は正）
+- ✅ `random_pareto(形, 尺度)` /
+  `random_rayleigh(尺度)` /
+  `random_gumbel(位置, 尺度)` /
+  `random_logistic(位置, 尺度)`：パレート・レイリー・
+  ガンベル・ロジスティックの分布（尺度は 0 以上）
+- ✅ `random_multinomial(回数, 確率)`：候補ごとの回数
+  （合計は回数と一致。確率は合計が 1 でなくても
+  割合に直す）。`random_dirichlet(α)`：合計が 1 の割合
+- ✅ `weighted_order(list, 重み)`：全候補の重み付き順列
+  （重み 0 の候補は元の順のまま最後）
+- ✅ `random_pairs(list)`：2 つずつの組分け。
+  `random_rotation(list)`：開始位置の回転。
+  `random_interleave(list, list)`：順序を保った
+  混ぜ合わせ
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
