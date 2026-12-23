@@ -295,6 +295,22 @@ _BUILTIN_ARITY = {
     "chunk": 2,
     "zip_lists": 2,
     "pluck": 2,
+    # 🧺 リストの拡充 2（Phase 36）。範囲生成・回転・位置を
+    # 指定した挿入・削除・置換・交換、値による削除・置換・
+    # 数え上げ、最後の位置、部分リスト、値の繰り返し。
+    # range_list の刻みは省略できる。
+    "range_list": (2, 3),
+    "rotate": 2,
+    "insert_at": 3,
+    "remove_at": 2,
+    "replace_at": 3,
+    "swap_at": 3,
+    "remove_value": 2,
+    "replace_value": 3,
+    "count_value": 2,
+    "last_index_of": 2,
+    "slice_list": 3,
+    "repeat_value": 2,
     "floor": 1,
     "ceil": 1,
     "trunc": 1,
@@ -654,6 +670,18 @@ _COLLECTION_BUILTINS = frozenset(
         "chunk",
         "zip_lists",
         "pluck",
+        "range_list",
+        "rotate",
+        "insert_at",
+        "remove_at",
+        "replace_at",
+        "swap_at",
+        "remove_value",
+        "replace_value",
+        "count_value",
+        "last_index_of",
+        "slice_list",
+        "repeat_value",
     }
 )
 
@@ -704,6 +732,10 @@ _FORMAT_PRECISION_LIMIT = 100
 # 🔤 repeat_text と pad_left / pad_right / pad_center の結果の
 # 上限。書き間違いで巨大な文字列を作らないようにする。
 _TEXT_RESULT_LIMIT = 1_000_000
+
+# 🧺 range_list と repeat_value の結果の上限。書き間違いで
+# 巨大なリストを作らないようにする。
+_LIST_RESULT_LIMIT = 1_000_000
 
 # 🔎 正規表現（Phase 27）の上限。パターン・対象の文字列・繰り返し
 # 回数・結果の件数に歯止めを付け、書き間違いや重すぎるパターンで
@@ -2102,7 +2134,7 @@ class Evaluator:
             )
         return result
 
-    # 📌 辞書とリストの拡充（Phase 30）
+    # 📌 辞書とリストの拡充（Phase 30 / 36）
     def _collection_builtin(
         self, name: str, values: list[object], line: int
     ) -> object:
@@ -2112,6 +2144,25 @@ class Evaluator:
         # 添字で取り出すのと同じく参照で受け渡す。無いキーや
         # 形の違う要素は、黙って飛ばさず行番号付き日本語エラー
         # にする（書き間違いに気付けるようにするため）。
+        if name == "range_list":
+            return self._range_list_builtin(values, line)
+        if name == "repeat_value":
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            if count < 0:
+                raise AslRuntimeError(
+                    f"line {line}: repeat_value の個数は "
+                    "0 以上で書いてください"
+                )
+            if count > _LIST_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: repeat_value の結果は "
+                    f"{_LIST_RESULT_LIMIT} 個までです"
+                )
+            # 🧺 同じ値を繰り返す。中身がリスト・辞書なら、
+            # 添字で取り出すのと同じく参照で受け渡す。
+            return [values[0]] * count
         if name in (
             "merge_dicts",
             "get_or",
@@ -2181,6 +2232,107 @@ class Evaluator:
                 [left, right]
                 for left, right in zip(target, other, strict=True)
             ]
+        if name == "rotate":
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            if not target:
+                return []
+            # 🧺 正の数は末尾の要素を先頭へ回す右回転、負の数は
+            # その逆。要素数以上の回転は一周分を読み飛ばす。
+            shift = count % len(target)
+            if shift == 0:
+                return list(target)
+            return list(target[-shift:]) + list(target[:-shift])
+        if name in ("insert_at", "remove_at", "replace_at"):
+            position = self._list_position(
+                values[1],
+                len(target),
+                line,
+                name,
+                allow_end=name == "insert_at",
+            )
+            result = list(target)
+            if name == "insert_at":
+                # 🧺 位置は 0 始まりで、要素数と同じ位置なら
+                # 末尾へ足す（push と同じ結果になる）。
+                result.insert(position, values[2])
+            elif name == "remove_at":
+                del result[position]
+            else:
+                result[position] = values[2]
+            return result
+        if name == "swap_at":
+            first = self._list_position(
+                values[1], len(target), line, name
+            )
+            second = self._list_position(
+                values[2], len(target), line, name
+            )
+            result = list(target)
+            result[first], result[second] = (
+                result[second],
+                result[first],
+            )
+            return result
+        if name in (
+            "remove_value",
+            "replace_value",
+            "count_value",
+            "last_index_of",
+        ):
+            # 🧺 値の比べ方は == と同じ（入れ子は中身で比べ、
+            # 1 と 1.0 は同じ、1 と true は別）。
+            positions = [
+                position
+                for position, item in enumerate(target)
+                if self._equal(item, values[1], set())
+            ]
+            if name == "count_value":
+                return len(positions)
+            if name == "last_index_of":
+                # 🧺 最後に見つかった位置（0 始まり）。無ければ
+                # index_of と同じく -1 を返す。
+                return positions[-1] if positions else -1
+            if not positions:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の値は"
+                    "リストにありません"
+                )
+            result = list(target)
+            if name == "remove_value":
+                # 🧺 最初に見つかった 1 個だけを取り除く。
+                del result[positions[0]]
+            else:
+                # 🧺 見つかった全部を新しい値へ置き換える。
+                for position in positions:
+                    result[position] = values[2]
+            return result
+        if name == "slice_list":
+            start = self._require_integer(
+                values[1], line, name, "開始位置"
+            )
+            end = self._require_integer(
+                values[2], line, name, "終了位置"
+            )
+            if start < 0:
+                raise AslRuntimeError(
+                    f"line {line}: slice_list の開始位置は "
+                    "0 以上で書いてください"
+                )
+            if start > end:
+                raise AslRuntimeError(
+                    f"line {line}: slice_list の開始位置は"
+                    "終了位置以下で書いてください"
+                )
+            if end > len(target):
+                raise AslRuntimeError(
+                    f"line {line}: slice_list の終了位置 {end} は"
+                    f"範囲外です（要素は {len(target)} 個です）"
+                )
+            # 🧺 終了位置の要素は含めない（文字列の slice と
+            # 同じ流儀）。take / drop と違い、範囲外は知らせる。
+            return list(target[start:end])
         # 🧺 pluck は辞書のリストから、同じキーの値を順に集める。
         key = self._require_key(values[1], line, name)
         plucked: list[object] = []
@@ -2196,6 +2348,70 @@ class Evaluator:
                 )
             plucked.append(item[key])
         return plucked
+
+    def _range_list_builtin(
+        self, values: list[object], line: int
+    ) -> list[int]:
+        # 🧺 開始から終了まで、両端を含む整数のリストを作る。
+        # 刻みを省略したら、開始と終了の向きに合わせて 1 ずつ
+        # 進む。刻みが向きと合わない形は、空のリストを黙って
+        # 返さず知らせる（書き間違いに気付けるようにするため）。
+        start = self._require_integer(
+            values[0], line, "range_list", "開始"
+        )
+        end = self._require_integer(
+            values[1], line, "range_list", "終了"
+        )
+        if len(values) == 3:
+            step = self._require_integer(
+                values[2], line, "range_list", "刻み"
+            )
+        else:
+            step = 1 if start <= end else -1
+        if step == 0:
+            raise AslRuntimeError(
+                f"line {line}: range_list の刻みは "
+                "0 以外で書いてください"
+            )
+        if (start < end and step < 0) or (start > end and step > 0):
+            raise AslRuntimeError(
+                f"line {line}: range_list の刻みの向きが"
+                "開始と終了に合っていません"
+            )
+        count = (end - start) // step + 1
+        if count > _LIST_RESULT_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: range_list の結果は "
+                f"{_LIST_RESULT_LIMIT} 個までです"
+            )
+        return [start + step * index for index in range(count)]
+
+    def _list_position(
+        self,
+        value: object,
+        length: int,
+        line: int,
+        name: str,
+        *,
+        allow_end: bool = False,
+    ) -> int:
+        # 🧺 位置は添字と同じ 0 始まりの整数。insert_at だけは
+        # 末尾へ足せるよう、要素数と同じ位置も受け付ける。
+        position = self._require_integer(
+            value, line, name, "位置"
+        )
+        limit = length if allow_end else length - 1
+        if position < 0 or position > limit:
+            if length == 0 and not allow_end:
+                raise AslRuntimeError(
+                    f"line {line}: 空のリストには {name} "
+                    "できる位置がありません"
+                )
+            raise AslRuntimeError(
+                f"line {line}: {name} の位置 {position} は"
+                f"範囲外です（要素は {length} 個です）"
+            )
+        return position
 
     def _dict_expansion_builtin(
         self, name: str, values: list[object], line: int

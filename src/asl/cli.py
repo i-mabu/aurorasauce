@@ -280,6 +280,17 @@ def run_repl(
                     "round_to(数値, 桁数) で桁数を指定した"
                     "丸めができます。"
                 )
+                print(
+                    "range_list(開始, 終了) で両端を含む整数の"
+                    "リスト、rotate(list, 個数) で回転、"
+                    "insert_at / remove_at / replace_at / "
+                    "swap_at で位置を指定した挿入・削除・置換・"
+                    "交換、remove_value / replace_value / "
+                    "count_value / last_index_of で値による"
+                    "操作、slice_list で部分リスト、"
+                    "repeat_value(値, 個数) で値の繰り返しが"
+                    "できます。元のリストは変わりません。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
