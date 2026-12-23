@@ -1022,6 +1022,23 @@ _BUILTIN_ARITY = {
     "format_query_string": 1,
     "csv_column": (2, 3),
     "markdown_table_shape": 1,
+    # 🧾 データ形式の拡充 5（Phase 85）。TOML・クエリ文字列・
+    # Markdown 表と JSON の変換、TOML と Markdown 表の整形と
+    # 並び替え、Markdown 表の列の取り出し、CSV の転置と
+    # 行の逆順。整形の幅と CSV の区切り文字は省略できる。
+    "toml_to_json": (1, 2),
+    "json_to_toml": 1,
+    "format_toml": 1,
+    "sort_toml": 1,
+    "query_string_to_json": (1, 2),
+    "json_to_query_string": 1,
+    "markdown_table_to_json": (1, 2),
+    "json_to_markdown_table": 1,
+    "format_markdown_table": 1,
+    "sort_markdown_table": 2,
+    "markdown_table_column": 2,
+    "transpose_csv": (1, 2),
+    "reverse_csv_rows": (1, 2),
     # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
     # 使う辞書のリスト（records）の 2 形式。Phase 41 で区切り
     # 文字を 2 番目の引数で指定できるようにした（省略時は
@@ -2518,6 +2535,19 @@ class Evaluator:
             "format_query_string",
             "csv_column",
             "markdown_table_shape",
+            "toml_to_json",
+            "json_to_toml",
+            "format_toml",
+            "sort_toml",
+            "query_string_to_json",
+            "json_to_query_string",
+            "markdown_table_to_json",
+            "json_to_markdown_table",
+            "format_markdown_table",
+            "sort_markdown_table",
+            "markdown_table_column",
+            "transpose_csv",
+            "reverse_csv_rows",
         ):
             return self._data_format_builtin(name, values, line)
         if name in _PATTERN_BUILTINS:
@@ -7829,11 +7859,14 @@ class Evaluator:
 
     @staticmethod
     def _csv_records(
-        rows: list[tuple[list[str], int]], line: int
+        rows: list[tuple[list[str], int]],
+        line: int,
+        label: str = "CSV",
     ) -> list[dict[str, str]]:
         # 📊 1 行目を見出しとして、残りの行を辞書にする。見出しが
         # 空・重なっていると辞書で表せないため日本語エラーにする。
-        # 見出しだけ・空の CSV は空のリストを返す。
+        # 見出しだけ・空の CSV は空のリストを返す。Markdown 表の
+        # 変換でも同じ決まりを使い、呼び名だけを変える。
         if not rows:
             return []
         header, header_line = rows[0]
@@ -7841,13 +7874,13 @@ class Evaluator:
         for key in header:
             if not key:
                 raise AslRuntimeError(
-                    f"line {line}: CSV の見出しは空にできません"
-                    f"（CSV の {header_line} 行目）"
+                    f"line {line}: {label} の見出しは空にできません"
+                    f"（{label} の {header_line} 行目）"
                 )
             if key in seen:
                 raise AslRuntimeError(
-                    f"line {line}: CSV の見出し '{key}' が"
-                    f"重なっています（CSV の {header_line} 行目）"
+                    f"line {line}: {label} の見出し '{key}' が"
+                    f"重なっています（{label} の {header_line} 行目）"
                 )
             seen.add(key)
         return [
@@ -7998,7 +8031,7 @@ class Evaluator:
             lines.append(delimiter.join(cells))
         return "".join(f"{text}\n" for text in lines)
 
-    # 📌 データ形式の拡充 2（Phase 52）と拡充 3（Phase 63）と拡充 4（Phase 74）
+    # 📌 データ形式の拡充（Phase 52 / 63 / 74 / 85）
     def _data_format_builtin(
         self, name: str, values: list[object], line: int
     ) -> object:
@@ -8011,6 +8044,109 @@ class Evaluator:
         # 🧾 Phase 74 では TOML の読み書きと検証、INI・キーと値の
         # 行と JSON の変換、整形と並び替え、CSV の列の取り出し、
         # Markdown 表の形を足した。
+        # 🧾 Phase 85 では TOML・クエリ文字列・Markdown 表と JSON
+        # の変換、TOML と Markdown 表の整形と並び替え、Markdown
+        # 表の列の取り出し、CSV の転置と行の逆順を足した。
+        if name in ("toml_to_json", "query_string_to_json"):
+            text = self._require_string(values[0], line, name)
+            indent = self._json_indent(name, values, line)
+            parsed_value = (
+                self._parse_toml(text, line)
+                if name == "toml_to_json"
+                else self._parse_query_string(text, line)
+            )
+            return self._dump_json(parsed_value, line, indent=indent)
+        if name in ("json_to_toml", "json_to_query_string"):
+            text = self._require_string(values[0], line, name)
+            value = self._parse_json_text(text, line)
+            if not isinstance(value, dict):
+                raise AslRuntimeError(
+                    f"line {line}: {name} に渡せるのは"
+                    "辞書の JSON だけです"
+                )
+            if name == "json_to_toml":
+                return self._to_toml(value, line)
+            return self._to_query_string(value, line)
+        if name in ("format_toml", "sort_toml"):
+            text = self._require_string(values[0], line, name)
+            parsed_toml = self._parse_toml(text, line)
+            if name == "sort_toml":
+                sorted_toml = self._sorted_data_value(parsed_toml)
+                assert isinstance(sorted_toml, dict)
+                parsed_toml = sorted_toml
+            return self._to_toml(parsed_toml, line)
+        if name == "markdown_table_to_json":
+            text = self._require_string(values[0], line, name)
+            indent = self._json_indent(name, values, line)
+            table_rows = self._parse_markdown_table(text, line)
+            records = self._csv_records(
+                [
+                    (row, number)
+                    for number, row in enumerate(table_rows, start=1)
+                ],
+                line,
+                label="Markdown 表",
+            )
+            return self._dump_json(records, line, indent=indent)
+        if name == "json_to_markdown_table":
+            text = self._require_string(values[0], line, name)
+            value = self._parse_json_text(text, line)
+            if not isinstance(value, list):
+                raise AslRuntimeError(
+                    f"line {line}: json_to_markdown_table に渡せるのは"
+                    "リストの JSON だけです"
+                )
+            if not value:
+                return ""
+            if all(isinstance(item, dict) for item in value):
+                return self._records_to_markdown_table(value, line)
+            if all(isinstance(item, list) for item in value):
+                return self._to_markdown_table(
+                    value, line, name="json_to_markdown_table"
+                )
+            raise AslRuntimeError(
+                f"line {line}: json_to_markdown_table の要素は辞書だけか"
+                "リストだけにそろえてください"
+            )
+        if name == "format_markdown_table":
+            text = self._require_string(values[0], line, name)
+            return self._to_markdown_table(
+                self._parse_markdown_table(text, line), line
+            )
+        if name in ("sort_markdown_table", "markdown_table_column"):
+            text = self._require_string(values[0], line, name)
+            table_rows = self._parse_markdown_table(text, line)
+            index = self._table_column_index(
+                table_rows[0], values[1], line, name
+            )
+            if name == "markdown_table_column":
+                return [row[index] for row in table_rows[1:]]
+            body = sorted(
+                table_rows[1:], key=lambda row: row[index]
+            )
+            return self._to_markdown_table(
+                [table_rows[0], *body], line
+            )
+        if name in ("transpose_csv", "reverse_csv_rows"):
+            delimiter = self._csv_delimiter(name, values, line)
+            text = self._require_string(values[0], line, name)
+            parsed_rows = [
+                row for row, _ in self._parse_csv_rows(
+                    text, line, delimiter
+                )
+            ]
+            if not parsed_rows:
+                return ""
+            if name == "transpose_csv":
+                parsed_rows = [
+                    list(column) for column in zip(*parsed_rows)
+                ]
+            else:
+                parsed_rows = [
+                    parsed_rows[0],
+                    *reversed(parsed_rows[1:]),
+                ]
+            return self._csv_text(parsed_rows, delimiter)
         if name == "is_valid_toml":
             text = self._require_string(values[0], line, name)
             try:
@@ -8190,6 +8326,77 @@ class Evaluator:
                 f"{_TEXT_RESULT_LIMIT} 文字までです"
             )
         return text
+
+    @classmethod
+    def _sorted_data_value(cls, value: object) -> object:
+        # 🧾 辞書のキーを入れ子も含めて文字コード順に並び替えた
+        # 写しを返す。リストの中の辞書も同じ決まりで並び替え、
+        # リスト自体の順は変えない。
+        if isinstance(value, dict):
+            return {
+                key: cls._sorted_data_value(value[key])
+                for key in sorted(value)
+            }
+        if isinstance(value, list):
+            return [cls._sorted_data_value(item) for item in value]
+        return value
+
+    @staticmethod
+    def _table_column_index(
+        header: list[str], column: object, line: int, name: str
+    ) -> int:
+        # 🧾 列は見出しの名前か 0 始まりの位置で指定する。
+        if isinstance(column, str):
+            if column not in header:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の列 '{column}' は"
+                    "見出しにありません"
+                )
+            return header.index(column)
+        if _is_number(column) and not isinstance(column, bool) and (
+            not isinstance(column, float) or column.is_integer()
+        ):
+            index = int(column)
+            if not 0 <= index < len(header):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の列の位置は 0 から "
+                    f"{len(header) - 1} までです"
+                )
+            return index
+        raise AslRuntimeError(
+            f"line {line}: {name} の列は見出しの名前か"
+            "0 始まりの位置で書いてください"
+        )
+
+    def _records_to_markdown_table(
+        self, records: list[object], line: int
+    ) -> str:
+        # 🧾 辞書のリストを見出し行付きの Markdown 表にする。
+        # 見出しはキーが最初に現れた順に集め、無いキーの場所は
+        # 空の値にする（CSV の records と同じ決まり）。
+        header: list[str] = []
+        for record in records:
+            assert isinstance(record, dict)
+            for key in record:
+                if not key:
+                    raise AslRuntimeError(
+                        f"line {line}: json_to_markdown_table の"
+                        "見出しになるキーは空にできません"
+                    )
+                if key not in header:
+                    header.append(key)
+        if not header:
+            raise AslRuntimeError(
+                f"line {line}: json_to_markdown_table には"
+                "見出しになるキーがありません"
+            )
+        rows: list[object] = [header]
+        for record in records:
+            assert isinstance(record, dict)
+            rows.append([record.get(key, "") for key in header])
+        return self._to_markdown_table(
+            rows, line, name="json_to_markdown_table"
+        )
 
     @staticmethod
     def _data_scalar_text(
@@ -8449,7 +8656,10 @@ class Evaluator:
         return cells
 
     def _to_markdown_table(
-        self, rows: list[object], line: int
+        self,
+        rows: list[object],
+        line: int,
+        name: str = "to_markdown_table",
     ) -> str:
         # 🧾 行のリストの 1 行目を見出しにし、2 行目に --- の
         # 区切りを入れる。空のリストは空の文字列。セル中の | は
@@ -8460,17 +8670,17 @@ class Evaluator:
         for index, row in enumerate(rows, start=1):
             if not isinstance(row, list):
                 raise AslRuntimeError(
-                    f"line {line}: to_markdown_table の {index} 行目は"
+                    f"line {line}: {name} の {index} 行目は"
                     "リストで書いてください"
                 )
             if not row:
                 raise AslRuntimeError(
-                    f"line {line}: to_markdown_table の {index} 行目は"
+                    f"line {line}: {name} の {index} 行目は"
                     "空のリストにできません"
                 )
             if fields and len(row) != len(fields[0]):
                 raise AslRuntimeError(
-                    f"line {line}: to_markdown_table の {index} 行目は "
+                    f"line {line}: {name} の {index} 行目は "
                     f"{len(row)} 列ですが、最初の行は "
                     f"{len(fields[0])} 列です"
                 )
@@ -8479,7 +8689,7 @@ class Evaluator:
                     self._data_scalar_text(
                         value,
                         line,
-                        "to_markdown_table",
+                        name,
                         f"{index} 行目 {column} 列目",
                     ).replace("|", "\\|")
                     for column, value in enumerate(row, start=1)
@@ -8495,7 +8705,7 @@ class Evaluator:
         return self._check_data_text_result(
             "".join(f"{text}\n" for text in lines),
             line,
-            "to_markdown_table",
+            name,
         )
 
     def _parse_ini(

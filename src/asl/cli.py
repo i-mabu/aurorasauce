@@ -310,6 +310,17 @@ def run_repl(
                     "Markdown 表の形が分かります。"
                 )
                 print(
+                    "toml_to_json / json_to_toml で TOML と JSON、"
+                    "query_string_to_json / json_to_query_string で"
+                    "クエリ文字列と JSON、markdown_table_to_json / "
+                    "json_to_markdown_table で Markdown 表と JSON の"
+                    "変換、format_toml / sort_toml / "
+                    "format_markdown_table / sort_markdown_table で"
+                    "整形と並び替え、markdown_table_column で列の"
+                    "取り出し、transpose_csv で CSV の転置、"
+                    "reverse_csv_rows で行の逆順ができます。"
+                )
+                print(
                     "pattern_matches(文字列, パターン) で正規表現の"
                     "一致確認、pattern_find / pattern_find_all / "
                     "pattern_groups で取り出し、pattern_replace で"
