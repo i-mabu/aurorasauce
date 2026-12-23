@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.0.0 |
+| バージョン | v1.1.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -31,6 +31,8 @@
 - `asl run examples/pancake.asl` による実行例
 - 対話（Phase 3）：`ask "質問"` で入力を文字列として受け取る式と、1 行ずつ実行できる対話モード `asl repl`（変数・レシピを保持、複数行ブロック可、`:quit` で終了）
 - `asl run examples/chat.asl` による実行例
+- リスト（Phase 4）：`[1, 2, 3]` リテラルと空リスト `[]`、添字参照 `list[0]`（0 始まり）と要素の書き換え `list[0] = 値;`、組み込みレシピ `count(list)` / `push(list, 値)` / `pop(list)`。表示は `[1, "卵", true]` 形式、リスト同士の `+` は新しいリスト、`==` は中身の比較。代入・引数・戻り値は参照で受け渡す
+- `asl run examples/basket.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -46,6 +48,7 @@ asl run examples/tasting.asl
 asl run examples/stirring.asl
 asl run examples/pancake.asl
 asl run examples/chat.asl
+asl run examples/basket.asl
 asl repl
 ```
 
