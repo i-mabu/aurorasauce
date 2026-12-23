@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # 💬 ask を使うサンプルは入力を固定して実行する。
 STDIN = {
     "chat.asl": "オーロラ\nオーロラ\n",
+    "seasoning.asl": "3\n",
 }
 
 EXPECTED = {
@@ -52,6 +53,19 @@ EXPECTED = {
         "AURORA: 小麦粉\n"
         "AURORA: 小麦粉\n"
         'AURORA: ["卵", "豆乳"]\n'
+    ),
+    # 🔤 ask の質問は改行なしで表示されるため、出力にもそのまま続く。
+    "seasoning.asl": (
+        "卵は何個？ AURORA: 卵は全部で150gです\n"
+        "AURORA: Aurora Sauce\n"
+        "AURORA: AURORA SAUCE\n"
+        "AURORA: true\n"
+        "AURORA: Aurora ソース\n"
+        "AURORA: 4\n"
+        "AURORA: オ\n"
+        "AURORA: オー\n"
+        'AURORA: ["卵", "牛乳", "小麦粉"]\n'
+        "AURORA: 卵と牛乳と小麦粉\n"
     ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"

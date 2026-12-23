@@ -9,7 +9,11 @@
 # （要素の書き換えや push / pop は同じリストを見る全員に届く）。
 # Python の bool は int のサブクラスなので、数値として扱う箇所では
 # 必ず先に bool を弾く。誤りは行番号付きの日本語 RuntimeError。
+# 文字列操作と変換も組み込みレシピとして呼ぶ（Phase 5）。文字列は
+# 書き換えられない値で、添字では 1 文字を取り出すだけにする。
 
+import math
+import re
 from collections.abc import Callable
 
 from .ast import (
@@ -99,9 +103,29 @@ class InputEndedError(RuntimeError):
 # 🍳 serve のないレシピが「値を返さなかった」ことを表す目印。
 _NO_VALUE = object()
 
-# 🧺 リストの基本操作は組み込みレシピとして呼ぶ。同名のレシピを
-# 自分で定義した場合はそちらが優先される（従来のプログラムを壊さない）。
-_BUILTIN_ARITY = {"count": 1, "push": 2, "pop": 1}
+# 🧺 リストと文字列の基本操作・変換は組み込みレシピとして呼ぶ。
+# 同名のレシピを自分で定義した場合はそちらが優先される
+# （従来のプログラムを壊さない）。予約語ではない。
+_BUILTIN_ARITY = {
+    "count": 1,
+    "push": 2,
+    "pop": 1,
+    "number": 1,
+    "text": 1,
+    "contains": 2,
+    "replace": 3,
+    "slice": 3,
+    "trim": 1,
+    "upper": 1,
+    "lower": 1,
+    "split": 2,
+    "join": 2,
+}
+
+# 🔢 number が受け付ける形：符号（任意）＋数字＋小数部（任意）。
+# 空白は前後だけ許し、指数表記・16 進数・下線入りは受け付けない
+# （数値リテラルと同じ見た目にそろえる）。
+_NUMBER_TEXT = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
 
 
 def _is_number(value: object) -> bool:
@@ -161,6 +185,14 @@ class Evaluator:
             index = self._checked_index(
                 target, statement.index, env, statement.line
             )
+            if isinstance(target, str):
+                # 🔤 文字列は書き換えられない。位置の確認の後・右辺の
+                # 評価の前に弾く（ask の入力を無駄に消費しないため）。
+                raise RuntimeError(
+                    f"line {statement.line}: "
+                    "文字列の文字は書き換えられません"
+                    "（replace で新しい文字列を作ってください）"
+                )
             # 🧺 位置が正しいと分かってから値を評価する
             # （ask の入力を無駄に消費しないため）。
             assert isinstance(target, list)
@@ -239,20 +271,126 @@ class Evaluator:
                 f"{arity} 個ですが、{len(call.arguments)} 個渡されています"
             )
         values = [self._value(argument, env) for argument in call.arguments]
-        target = self._require_list(values[0], call.line, call.name)
-        if call.name == "count":
-            return len(target)
-        if call.name == "push":
-            # 🧺 末尾へ足して、更新後のリストそのものを返す
-            # （文としても式としても使える）。
-            target.append(values[1])
-            return target
-        # 🧺 pop は末尾の要素を取り除いて返す。
-        if not target:
+        line = call.line
+        name = call.name
+
+        if name == "count":
+            # 🔤 要素数と文字数は同じ count で数える。
+            if isinstance(values[0], (list, str)):
+                return len(values[0])
             raise RuntimeError(
-                f"line {call.line}: 空のリストから pop はできません"
+                f"line {line}: count に渡せるのはリストか文字列だけです"
             )
-        return target.pop()
+        if name in ("push", "pop"):
+            target = self._require_list(values[0], line, name)
+            if name == "push":
+                # 🧺 末尾へ足して、更新後のリストそのものを返す
+                # （文としても式としても使える）。
+                target.append(values[1])
+                return target
+            # 🧺 pop は末尾の要素を取り除いて返す。
+            if not target:
+                raise RuntimeError(
+                    f"line {line}: 空のリストから pop はできません"
+                )
+            return target.pop()
+        if name == "number":
+            return self._to_number(values[0], line)
+        if name == "text":
+            # 🔤 表示形式そのままを文字列にする（真偽値は true / false、
+            # リストは [1, "卵"] 形式）。文字列はそのまま返す。
+            return self._display(values[0])
+        if name == "join":
+            items = self._require_list(values[0], line, name)
+            separator = self._require_string(values[1], line, name)
+            return separator.join(self._display(item) for item in items)
+
+        # 🔤 ここから先は文字列が主役の操作。
+        text = self._require_string(values[0], line, name)
+        if name == "trim":
+            return text.strip()
+        if name == "upper":
+            return text.upper()
+        if name == "lower":
+            return text.lower()
+        if name == "contains":
+            part = self._require_string(values[1], line, name)
+            return part in text
+        if name == "replace":
+            old = self._require_string(values[1], line, name)
+            new = self._require_string(values[2], line, name)
+            if not old:
+                raise RuntimeError(
+                    f"line {line}: replace の探す文字列は空にできません"
+                )
+            return text.replace(old, new)
+        if name == "slice":
+            start = self._slice_position(values[1], line, "開始位置")
+            end = self._slice_position(values[2], line, "終了位置")
+            if start > end:
+                raise RuntimeError(
+                    f"line {line}: slice の開始位置は終了位置以下で"
+                    "書いてください"
+                )
+            if end > len(text):
+                raise RuntimeError(
+                    f"line {line}: slice の終了位置 {end} は範囲外です"
+                    f"（文字は {len(text)} 文字です）"
+                )
+            # 🔤 終了位置の文字は含めない（添字と同じ 0 始まり）。
+            return text[start:end]
+        # 🔤 split は区切りで分けてリストにする。空の区切りは弾く。
+        separator = self._require_string(values[1], line, name)
+        if not separator:
+            raise RuntimeError(
+                f"line {line}: split の区切りは空にできません"
+            )
+        return text.split(separator)
+
+    @staticmethod
+    def _to_number(value: object, line: int) -> int | float:
+        # 🔢 数値はそのまま、文字列は数値リテラルと同じ見た目だけを
+        # 変換する。ask の入力を計算に使うための入口。
+        if _is_number(value):
+            return value
+        if not isinstance(value, str):
+            raise RuntimeError(
+                f"line {line}: number に渡せるのは文字列か数値だけです"
+            )
+        text = value.strip()
+        if not _NUMBER_TEXT.fullmatch(text):
+            raise RuntimeError(
+                f"line {line}: '{value}' を数値に変換できません"
+            )
+        try:
+            result: int | float = (
+                float(text) if "." in text else int(text)
+            )
+        except ValueError:
+            # 🔢 Python の変換上限を超える桁数など。
+            raise RuntimeError(
+                f"line {line}: 数値が大きすぎます"
+            ) from None
+        if isinstance(result, float) and not math.isfinite(result):
+            raise RuntimeError(f"line {line}: 数値が大きすぎます")
+        return result
+
+    @staticmethod
+    def _slice_position(value: object, line: int, label: str) -> int:
+        if not _is_number(value):
+            raise RuntimeError(
+                f"line {line}: slice の{label}は数値で書いてください"
+            )
+        if isinstance(value, float) and not value.is_integer():
+            raise RuntimeError(
+                f"line {line}: slice の{label}は整数で書いてください"
+            )
+        position = int(value)
+        if position < 0:
+            raise RuntimeError(
+                f"line {line}: slice の{label}は 0 以上で書いてください"
+            )
+        return position
 
     @staticmethod
     def _require_list(value: object, line: int, name: str) -> list:
@@ -262,14 +400,22 @@ class Evaluator:
             )
         return value
 
+    @staticmethod
+    def _require_string(value: object, line: int, name: str) -> str:
+        if not isinstance(value, str):
+            raise RuntimeError(
+                f"line {line}: {name} に渡せるのは文字列だけです"
+            )
+        return value
+
     def _checked_index(
         self, target: object, index_expr: object, env: Environment, line: int
     ) -> int:
-        # 🧺 添字は 0 始まり。対象がリストでない・添字が数値でない・
-        # 整数でない・範囲外は、すべて日本語エラーにする。
-        if not isinstance(target, list):
+        # 🧺 添字は 0 始まり。対象がリストでも文字列でもない・添字が
+        # 数値でない・整数でない・範囲外は、すべて日本語エラーにする。
+        if not isinstance(target, (list, str)):
             raise RuntimeError(
-                f"line {line}: 添字で取り出せるのはリストだけです"
+                f"line {line}: 添字で取り出せるのはリストか文字列だけです"
             )
         index = self._value(index_expr, env)
         if not _is_number(index):
@@ -282,9 +428,11 @@ class Evaluator:
             )
         position = int(index)
         if position < 0 or position >= len(target):
+            unit = "文字" if isinstance(target, str) else "個"
+            noun = "文字" if isinstance(target, str) else "要素"
             raise RuntimeError(
                 f"line {line}: 添字 {position} は範囲外です"
-                f"（要素は {len(target)} 個です）"
+                f"（{noun}は {len(target)} {unit}です）"
             )
         return position
 
@@ -343,7 +491,7 @@ class Evaluator:
             index = self._checked_index(
                 target, expression.index, env, expression.line
             )
-            assert isinstance(target, list)
+            assert isinstance(target, (list, str))
             return target[index]
         if isinstance(expression, AskExpr):
             return self._ask(expression, env)
@@ -371,7 +519,7 @@ class Evaluator:
                 "（ask に答える入力がありません）"
             ) from None
         # 💬 入力は文字列のまま返す。数値として使いたい場合は
-        # 受け取る側で比べる・表示する形にする（変換はしない）。
+        # number(ask "個数は？") のように明示して変換する。
         return answer if isinstance(answer, str) else str(answer)
 
     def _binary(
