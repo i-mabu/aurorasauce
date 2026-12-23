@@ -50,6 +50,10 @@
 # 間の Ctrl-C はそのまま中断として外へ出す（try / rescue では
 # 受け止めない）。待つ処理は評価器へ差し込めるので、テストでは
 # 実際に待たずに検証できる。
+# 型の確認（Phase 18）は type_of(値) で型名を文字列で返し、
+# is_number(値) などの判定も組み込みレシピとして呼ぶ。数値は
+# 整数と小数を区別しない型のまま、is_integer / is_decimal で
+# 値が整数か小数かだけを確かめられる。
 
 import datetime
 import json
@@ -256,6 +260,14 @@ _BUILTIN_ARITY = {
     "env": (1, 2),
     "has_env": 1,
     "wait": 1,
+    "type_of": 1,
+    "is_number": 1,
+    "is_text": 1,
+    "is_boolean": 1,
+    "is_list": 1,
+    "is_dict": 1,
+    "is_integer": 1,
+    "is_decimal": 1,
 }
 
 # 🧺 リスト操作（Phase 14）の組み込み名。_builtin からまとめて
@@ -291,6 +303,21 @@ _DATE_BUILTINS = frozenset(
         "days_between",
         "seconds_between",
         "format_date",
+    }
+)
+
+# 🔍 型の確認（Phase 18）の組み込み名。_builtin からまとめて
+# 振り分ける。
+_TYPE_BUILTINS = frozenset(
+    {
+        "type_of",
+        "is_number",
+        "is_text",
+        "is_boolean",
+        "is_list",
+        "is_dict",
+        "is_integer",
+        "is_decimal",
     }
 )
 
@@ -705,6 +732,8 @@ class Evaluator:
             return self._env_builtin(name, values, line)
         if name == "wait":
             return self._wait_builtin(values[0], line)
+        if name in _TYPE_BUILTINS:
+            return self._type_builtin(name, values[0])
         if name == "count":
             # 🔤 要素数・文字数・組の数は同じ count で数える。
             if isinstance(values[0], (list, str, dict)):
@@ -830,6 +859,40 @@ class Evaluator:
                 f"line {line}: split の区切りは空にできません"
             )
         return text.split(separator)
+
+    # 📌 型の確認（Phase 18）
+    def _type_builtin(self, name: str, value: object) -> object:
+        # 🔍 type_of は型名を日本語の文字列で返す（数値・文字列・
+        # 真偽値・リスト・辞書の 5 種）。判定は真偽値で返す。
+        # 数値は整数と小数を区別しない型のままなので、type_of は
+        # どちらも「数値」。is_integer / is_decimal は値の形だけを
+        # 見て、2.0 は整数、2.5 は小数として扱う。真偽値は数値
+        # ではないので、is_number / is_integer / is_decimal は
+        # すべて false になる。
+        if name == "type_of":
+            if isinstance(value, bool):
+                return "真偽値"
+            if _is_number(value):
+                return "数値"
+            if isinstance(value, str):
+                return "文字列"
+            if isinstance(value, list):
+                return "リスト"
+            return "辞書"
+        if name == "is_number":
+            return _is_number(value)
+        if name == "is_text":
+            return isinstance(value, str)
+        if name == "is_boolean":
+            return isinstance(value, bool)
+        if name == "is_list":
+            return isinstance(value, list)
+        if name == "is_dict":
+            return isinstance(value, dict)
+        if not _is_number(value) or not math.isfinite(value):
+            return False
+        integral = isinstance(value, int) or value.is_integer()
+        return integral if name == "is_integer" else not integral
 
     # 📌 時間待ち（Phase 17）
     def _wait_builtin(self, value: object, line: int) -> object:

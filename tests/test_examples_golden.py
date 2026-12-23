@@ -29,6 +29,7 @@ STDIN = {
     "chat.asl": "オーロラ\nオーロラ\n",
     "seasoning.asl": "3\n",
     "recovery.asl": "たくさん\n",
+    "tasting_types.asl": "3\n",
 }
 
 EXPECTED = {
@@ -184,6 +185,25 @@ EXPECTED = {
         "AURORA: 少し休ませました\n"
         "AURORA: 0\n"
         "AURORA: できました\n"
+    ),
+    # 🔍 ask の質問は改行なしで表示されるため、出力にもそのまま続く。
+    "tasting_types.asl": (
+        "AURORA: 数値\n"
+        "AURORA: 数値\n"
+        "AURORA: 文字列\n"
+        "AURORA: 真偽値\n"
+        "AURORA: リスト\n"
+        "AURORA: 辞書\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "卵は何個？ AURORA: 数に直してから計算します\n"
+        "AURORA: 4\n"
     ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"

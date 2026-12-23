@@ -165,6 +165,7 @@ def run_repl(
                 print("args() で起動時の引数をリストとして受け取れます。")
                 print('env("名前") で環境変数を文字列として読み取れます。')
                 print("wait(秒数) で指定した秒数だけ待てます。")
+                print("type_of(値) で型名、is_number(値) などで型を確かめられます。")
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
