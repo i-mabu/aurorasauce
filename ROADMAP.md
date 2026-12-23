@@ -597,4 +597,27 @@
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
 
+## 📈 Phase 44: 統計の拡充 2
+
+- ✅ `value_range(list)`：範囲（最大 - 最小）。
+  `interquartile_range(list)`：四分位範囲
+- ✅ `mean_absolute_deviation(list)` /
+  `median_absolute_deviation(list)`：平均・中央値からの
+  絶対偏差。`coefficient_of_variation(list)`：変動係数
+  （標準偏差 ÷ 平均の絶対値。平均が 0 ならエラー）
+- ✅ `geometric_mean(list)` / `harmonic_mean(list)`：
+  幾何・調和平均（正の数値だけ）。
+  `root_mean_square(list)`：二乗平均。
+  `trimmed_mean(list, 割合)`：刈り込み平均
+  （割合は 0 以上 50 未満、切り取る個数は切り捨て）
+- ✅ `deciles(list)`：10% 刻みの十分位数 9 個
+- ✅ `covariance(list, list)` /
+  `sample_covariance(list, list)`：共分散（母集団と標本）。
+  `correlation(list, list)`：相関（-1 から 1。一定の値
+  だけのリストを含むとエラー）
+- ✅ 対象は数値だけの空でないリストで、2 つのリストは
+  同じ長さ。元のリストは並び替わらない。形の違う入力は
+  行番号付きの日本語エラー（`try` / `rescue` で
+  受け止められる）
+
 大きな変更は ADR とテストを先に作成します。

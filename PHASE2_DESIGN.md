@@ -1707,6 +1707,40 @@ say encode_html("<卵> & 牛乳");
   レシピを定義した場合はそちらが優先され、予約語ではない
 - サンプルは `examples/sealing.asl`
 
+## 📈 Phase 44：統計の拡充 2（実装済み、#44）
+
+```asl
+say value_range(scores);
+say trimmed_mean(scores, 20);
+say deciles(scores);
+say correlation(scores, temperatures);
+```
+
+- 分布とばらつきは `value_range` / `interquartile_range` /
+  `mean_absolute_deviation` / `median_absolute_deviation` /
+  `coefficient_of_variation`。変動係数は母集団の標準偏差を
+  平均の絶対値で割り、平均が 0 のリストはエラーにする
+  （符号で向きが変わらないようにするため）
+- 平均の種類は `geometric_mean` / `harmonic_mean`
+  （正の数値だけ。幾何平均は積を直接作らず対数の平均から
+  戻し、すべて同じ値ならその値を返す）/
+  `root_mean_square` / `trimmed_mean`（割合は 0 以上
+  50 未満、切り取る個数は切り捨て。真ん中が必ず残る）
+- `deciles` は `percentile` と同じ線形補間で 10% 刻みの
+  9 個を返す
+- 2 つのリストの関係は `covariance` /
+  `sample_covariance`（母集団と標本を名前で分ける流儀を
+  保つ）と `correlation`（-1 から 1。一定の値だけの
+  リストはばらつきが無くエラー。丸め誤差で範囲をわずかに
+  超えたら端へ寄せる）。2 つのリストは同じ長さ
+- 対象は数値だけの空でない有限のリストで、元のリストは
+  並び替わらない。形の違う入力や引数の個数違いは
+  行番号付きの日本語実行エラーで `try` / `rescue` で
+  受け止められる。対話モードでも同じで、`:help` にも
+  説明を出す。同名のレシピを定義した場合はそちらが
+  優先され、予約語ではない
+- サンプルは `examples/distribution.asl`
+
 ## 🧱 実装方針
 
 - AST にノードを追加する

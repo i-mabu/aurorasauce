@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.40.0 |
+| バージョン | v1.41.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -647,6 +647,30 @@
   使い方を表示する。同名のレシピを定義した場合はそちらが
   優先される
 - `asl run examples/sealing.asl` による実行例
+- 統計の拡充 2（Phase 44）：`value_range(list)` で範囲
+  （最大 - 最小）、`interquartile_range(list)` で四分位範囲、
+  `mean_absolute_deviation(list)` /
+  `median_absolute_deviation(list)` で平均・中央値からの
+  絶対偏差、`coefficient_of_variation(list)` で変動係数
+  （標準偏差 ÷ 平均の絶対値。平均が 0 ならエラー）が
+  求められる。平均の種類は `geometric_mean(list)` /
+  `harmonic_mean(list)` の幾何・調和平均（正の数値だけ）、
+  `root_mean_square(list)` の二乗平均、
+  `trimmed_mean(list, 割合)` の刈り込み平均（両端から
+  割合の分だけ切り取る。割合は 0 以上 50 未満で、切り取る
+  個数は切り捨て）。`deciles(list)` は 10% 刻みの十分位数
+  9 個のリスト。2 つのリストの関係は
+  `covariance(list, list)` /
+  `sample_covariance(list, list)` の共分散（母集団と標本）、
+  `correlation(list, list)` の相関（-1 から 1。一定の値
+  だけのリストを含むとエラー）で分かる。対象は数値だけ
+  （真偽値は除く）の空でないリストで、2 つのリストは同じ
+  長さ。元のリストは並び替わらない。形の違う入力や引数の
+  個数違いは行番号付きの日本語エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じで、`:help` に
+  使い方を表示する。同名のレシピを定義した場合はそちらが
+  優先される
+- `asl run examples/distribution.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -698,6 +722,7 @@ asl run examples/stockroom.asl
 asl run examples/memo.asl
 asl run examples/timetable.asl
 asl run examples/storage.asl
+asl run examples/distribution.asl
 asl repl
 ```
 

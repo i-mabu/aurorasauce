@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -482,6 +482,27 @@
   日本語実行エラー（`try` / `rescue` で受け止められる）。
   対話モードでも同じ。同名のレシピを定義した場合は
   そちらが優先される。予約語ではない
+- 組み込みレシピ `value_range(list)` /
+  `interquartile_range(list)` /
+  `mean_absolute_deviation(list)` /
+  `median_absolute_deviation(list)` /
+  `coefficient_of_variation(list)` /
+  `geometric_mean(list)` / `harmonic_mean(list)` /
+  `root_mean_square(list)` / `trimmed_mean(list, 割合)` /
+  `deciles(list)` / `covariance(list, list)` /
+  `sample_covariance(list, list)` /
+  `correlation(list, list)`：統計の拡充 2。範囲・四分位
+  範囲・絶対偏差・変動係数（平均が 0 ならエラー）、
+  幾何・調和平均（正の数値だけ）・二乗平均・刈り込み平均
+  （割合は 0 以上 50 未満、切り取る個数は切り捨て）、
+  十分位数、共分散（母集団と標本）と相関（-1 から 1。
+  一定の値だけのリストを含むとエラー）。対象は数値だけの
+  空でない有限のリストで、2 つのリストは同じ長さ。
+  元のリストは並び替わらない。形の違う入力・リストでない
+  引数や引数の個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも
+  同じ。同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
 - 組み込みレシピ `random_decimal()` /
   `random_decimal_between(下限, 上限)` /
   `random_choice(list)` / `random_sample(list, 個数)` /
