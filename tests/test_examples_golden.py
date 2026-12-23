@@ -301,6 +301,17 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: そのパターンは使えません\n"
     ),
+    "fingerprint.asl": (
+        "AURORA: d232af0ae1a267ac59d6244a55f722968ef9de13a1442952f039ee4590dd89b3\n"
+        "AURORA: false\n"
+        "AURORA: 5Y21IDLlgIs=\n"
+        "AURORA: 卵 2個\n"
+        "AURORA: e58db5\n"
+        "AURORA: 卵\n"
+        "AURORA: %E5%8D%B5%20%E7%89%9B%E4%B9%B3\n"
+        "AURORA: 卵 牛乳\n"
+        "AURORA: その形は読めません\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

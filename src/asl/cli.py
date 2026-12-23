@@ -208,6 +208,12 @@ def run_repl(
                     "pattern_groups で取り出し、pattern_replace で"
                     "置換、pattern_split で分割ができます。"
                 )
+                print(
+                    "hash_sha256(文字列) / hash_sha512(文字列) で"
+                    "ハッシュ、encode_base64 / decode_base64、"
+                    "encode_hex / decode_hex、encode_url / "
+                    "decode_url で符号化と復号ができます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

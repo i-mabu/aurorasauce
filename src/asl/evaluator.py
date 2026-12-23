@@ -72,9 +72,16 @@
 # 取り出し・置換・分割を用意し、終わらなくなるほど重いパターン
 # （繰り返すグループの中の繰り返しや選択肢、後方参照、先読み・
 # 後読みなど）は行番号付きの日本語エラーで止める。
+# ハッシュと符号化（Phase 28）も組み込みレシピとして呼ぶ。
+# 文字列を UTF-8 のバイト列として扱い、ハッシュは小文字の
+# 16 進数、符号化は Base64・16 進数・URL の形で返す。
+# どれも暗号化ではない（符号化は誰でも戻せる）。
 
+import base64
+import binascii
 import csv
 import datetime
+import hashlib
 import io
 import json
 import math
@@ -323,6 +330,15 @@ _BUILTIN_ARITY = {
     "pattern_groups": (2, 3),
     "pattern_replace": (3, 4),
     "pattern_split": (2, 3),
+    # 🔐 ハッシュと符号化（Phase 28）。文字列を UTF-8 として扱う。
+    "hash_sha256": 1,
+    "hash_sha512": 1,
+    "encode_base64": 1,
+    "decode_base64": 1,
+    "encode_hex": 1,
+    "decode_hex": 1,
+    "encode_url": 1,
+    "decode_url": 1,
     "sort": (1, 2),
     "sort_by": (2, 3),
     "unique": 1,
@@ -446,6 +462,21 @@ _PATTERN_BUILTINS = frozenset(
     }
 )
 
+# 🔐 ハッシュと符号化（Phase 28）の組み込み名。_builtin から
+# まとめて振り分ける。
+_ENCODING_BUILTINS = frozenset(
+    {
+        "hash_sha256",
+        "hash_sha512",
+        "encode_base64",
+        "decode_base64",
+        "encode_hex",
+        "decode_hex",
+        "encode_url",
+        "decode_url",
+    }
+)
+
 # 📅 曜日は日本語で返す（月曜始まり）。datetime.weekday() の
 # 0（月曜）から 6（日曜）に対応する。
 _WEEKDAY_NAMES = (
@@ -501,6 +532,18 @@ _PATTERN_LIMIT = 500
 _PATTERN_TEXT_LIMIT = 100_000
 _PATTERN_REPEAT_LIMIT = 1000
 _PATTERN_RESULT_LIMIT = 100_000
+
+# 🔐 ハッシュと符号化（Phase 28）の上限。入力と結果のどちらも
+# 文字列の上限までに抑える（符号化で長くなる分も含める）。
+_ENCODING_LIMIT = _TEXT_RESULT_LIMIT
+
+# 🔐 encode_url でそのまま残す文字（URL の予約されていない文字）。
+# それ以外は UTF-8 のバイトごとに %XX の形にする。
+_URL_SAFE = frozenset(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    "abcdefghijklmnopqrstuvwxyz"
+    "0123456789-_.~"
+)
 
 
 def _is_number(value: object) -> bool:
@@ -949,6 +992,8 @@ class Evaluator:
             return self._csv_builtin(name, values, line)
         if name in _PATTERN_BUILTINS:
             return self._pattern_builtin(name, values, line)
+        if name in _ENCODING_BUILTINS:
+            return self._encoding_builtin(name, values, line)
         if name in _DATE_BUILTINS:
             return self._date_builtin(name, values, line)
         if name in (
@@ -2426,6 +2471,155 @@ class Evaluator:
                 "$ の後ろに数字か {名前} か $ を書いてください"
             )
         return pieces
+
+
+    # 📌 ハッシュと符号化（Phase 28）
+    def _encoding_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> str:
+        # 🔐 文字列を UTF-8 のバイト列として扱う。ハッシュは
+        # 元に戻せない要約で、符号化（Base64・16 進数・URL）は
+        # 誰でも戻せる形への書き換え。どちらも暗号化ではない。
+        text = self._require_string(values[0], line, name)
+        if len(text) > _ENCODING_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は "
+                f"{_ENCODING_LIMIT} 文字までです"
+            )
+        if name in ("hash_sha256", "hash_sha512"):
+            # 🔐 小文字の 16 進数で返す。同じ文字列からは常に
+            # 同じ値になり、少しでも違うと大きく変わる。
+            digest = (
+                hashlib.sha256(text.encode("utf-8"))
+                if name == "hash_sha256"
+                else hashlib.sha512(text.encode("utf-8"))
+            )
+            return digest.hexdigest()
+        if name == "encode_base64":
+            # 🔐 標準の文字（A-Z a-z 0-9 + /）と = の埋めで書き、
+            # 改行は入れない。
+            result = base64.b64encode(
+                text.encode("utf-8")
+            ).decode("ascii")
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_base64":
+            return self._decode_bytes(
+                self._base64_bytes(text, name, line), name, line
+            )
+        if name == "encode_hex":
+            # 🔐 UTF-8 のバイトごとに 2 桁の小文字 16 進数にする。
+            result = text.encode("utf-8").hex()
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_hex":
+            return self._decode_bytes(
+                self._hex_bytes(text, name, line), name, line
+            )
+        if name == "encode_url":
+            # 🔐 予約されていない文字だけそのまま残し、それ以外は
+            # UTF-8 のバイトごとに %XX にする。空白は + ではなく
+            # %20 にする。
+            pieces = []
+            for char in text:
+                if char in _URL_SAFE:
+                    pieces.append(char)
+                else:
+                    pieces.extend(
+                        f"%{byte:02X}"
+                        for byte in char.encode("utf-8")
+                    )
+            return self._check_encoding_result(
+                "".join(pieces), name, line
+            )
+        # 🔐 decode_url は %XX をバイトに戻す。+ は空白ではなく
+        # + そのものとして扱う（encode_url が空白を %20 にする
+        # ため、往復で意味が変わらない）。
+        return self._decode_bytes(
+            self._url_bytes(text, name, line), name, line
+        )
+
+    @staticmethod
+    def _check_encoding_result(
+        result: str, name: str, line: int
+    ) -> str:
+        # 🔐 符号化で長くなった結果も上限までに抑える。
+        if len(result) > _ENCODING_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: {name} の結果は "
+                f"{_ENCODING_LIMIT} 文字までです"
+            )
+        return result
+
+    @staticmethod
+    def _decode_bytes(data: bytes, name: str, line: int) -> str:
+        # 🔐 戻したバイト列は UTF-8 の文字列でなければ受け付けない
+        # （黙って別の文字に置き換えない）。
+        try:
+            return data.decode("utf-8")
+        except UnicodeDecodeError:
+            raise AslRuntimeError(
+                f"line {line}: {name} の中身は"
+                "文字列（UTF-8）として読めません"
+            ) from None
+
+    @staticmethod
+    def _base64_bytes(text: str, name: str, line: int) -> bytes:
+        # 🔐 前後の空白だけ取り除き、途中にある空白・使えない
+        # 文字・足りない = の埋めは形の誤りとして止める。
+        stripped = text.strip()
+        try:
+            return base64.b64decode(
+                stripped.encode("ascii"), validate=True
+            )
+        except (binascii.Error, UnicodeEncodeError):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Base64 の形ではありません"
+            ) from None
+
+    @staticmethod
+    def _hex_bytes(text: str, name: str, line: int) -> bytes:
+        # 🔐 前後の空白だけ取り除く。桁数は偶数で、数字は
+        # 大文字・小文字のどちらでもよい。0x の前置きは付けない。
+        stripped = text.strip()
+        if len(stripped) % 2 or any(
+            char not in "0123456789abcdefABCDEF" for char in stripped
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "16 進数の形ではありません"
+            )
+        try:
+            return bytes.fromhex(stripped)
+        except ValueError:
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "16 進数の形ではありません"
+            ) from None
+
+    @staticmethod
+    def _url_bytes(text: str, name: str, line: int) -> bytes:
+        # 🔐 % の後ろには 16 進数 2 桁が必要。それ以外の文字は
+        # そのまま UTF-8 のバイトにする。
+        data = bytearray()
+        position = 0
+        while position < len(text):
+            char = text[position]
+            if char != "%":
+                data.extend(char.encode("utf-8"))
+                position += 1
+                continue
+            digits = text[position + 1 : position + 3]
+            if len(digits) != 2 or any(
+                digit not in "0123456789abcdefABCDEF"
+                for digit in digits
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の % の後ろには"
+                    "16 進数を 2 桁書いてください"
+                )
+            data.append(int(digits, 16))
+            position += 3
+        return bytes(data)
 
     # 📌 ファイルの読み書き（Phase 12）と操作の拡充（Phase 25）
     def _file_builtin(
