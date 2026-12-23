@@ -102,6 +102,9 @@
 # データ形式の拡充 2（Phase 52）も組み込みレシピとして呼ぶ。
 # JSON Lines の検証、キーを並び替えた JSON、JSON と CSV の
 # 相互変換、クエリ文字列、キーと値の行、Markdown 表を用意する。
+# 正規表現の拡充 2（Phase 53）も組み込みレシピとして呼ぶ。
+# 先頭・末尾と空文字列への一致、位置を指定した抽出、グループや
+# 行の抽出、最後の一致とグループだけの置換、マスクを用意する。
 
 import base64
 import binascii
@@ -670,6 +673,25 @@ _BUILTIN_ARITY = {
     "pattern_split_limit": (3, 4),
     "pattern_escape": 1,
     "is_valid_pattern": (1, 2),
+    # 🔎 正規表現の拡充 2（Phase 53）。先頭・末尾・空文字列への
+    # 一致、位置を指定した抽出、グループや行の抽出、最後の一致と
+    # グループだけの置換、マスク。指定は最後の引数に書く。
+    # pattern_mask だけ、伏せる文字を省略できるため引数が
+    # 2 個から 4 個までになる（指定だけを書く場合は伏せる文字も
+    # 書く）。
+    "pattern_starts_with": (2, 3),
+    "pattern_ends_with": (2, 3),
+    "pattern_matches_empty": (1, 2),
+    "pattern_find_from": (3, 4),
+    "pattern_positions": (2, 3),
+    "pattern_spans": (2, 3),
+    "pattern_named_groups_all": (2, 3),
+    "pattern_group": (3, 4),
+    "pattern_lines_matching": (2, 3),
+    "pattern_split_keep": (2, 3),
+    "pattern_replace_last": (3, 4),
+    "pattern_replace_group": (4, 5),
+    "pattern_mask": (2, 3, 4),
     # 🔐 ハッシュと符号化（Phase 28）。文字列を UTF-8 として扱う。
     "hash_sha256": 1,
     "hash_sha512": 1,
@@ -960,6 +982,19 @@ _PATTERN_BUILTINS = frozenset(
         "pattern_split_limit",
         "pattern_escape",
         "is_valid_pattern",
+        "pattern_starts_with",
+        "pattern_ends_with",
+        "pattern_matches_empty",
+        "pattern_find_from",
+        "pattern_positions",
+        "pattern_spans",
+        "pattern_named_groups_all",
+        "pattern_group",
+        "pattern_lines_matching",
+        "pattern_split_keep",
+        "pattern_replace_last",
+        "pattern_replace_group",
+        "pattern_mask",
     }
 )
 
@@ -4990,7 +5025,7 @@ class Evaluator:
             "to_markdown_table",
         )
 
-    # 📌 正規表現（Phase 27 / 42）
+    # 📌 正規表現（Phase 27 / 42 / 53）
     def _pattern_builtin(
         self, name: str, values: list[object], line: int
     ) -> object:
@@ -5032,6 +5067,13 @@ class Evaluator:
             except AslRuntimeError:
                 return False
             return True
+        if name == "pattern_matches_empty":
+            # 🔎 空の文字列に一致するかを返す。形の誤りや重すぎる
+            # パターンは、検証ではなく通常のエラーにする。
+            pattern = self._compile_pattern(
+                name, values[0], values[1:], line
+            )
+            return pattern.search("") is not None
         text = values[0]
         if not isinstance(text, str):
             raise AslRuntimeError(
@@ -5044,9 +5086,13 @@ class Evaluator:
             )
         replacement: str | None = None
         limit: int | None = None
+        position = 0
+        group_value: object = None
+        mask = "*"
         if name in (
             "pattern_replace",
             "pattern_replace_first",
+            "pattern_replace_last",
             "pattern_replace_times",
         ):
             if not isinstance(values[2], str):
@@ -5063,26 +5109,84 @@ class Evaluator:
                 flag_values = values[4:]
             else:
                 flag_values = values[3:]
+        elif name == "pattern_replace_group":
+            # 🔎 グループは番号（0 は一致全体）か名前で書き、
+            # 置き換える文字列の $1 などは一致全体を基準にする。
+            group_value = values[2]
+            self._check_pattern_group_shape(name, group_value, line)
+            if not isinstance(values[3], str):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の置き換える文字列は"
+                    "文字列で書いてください"
+                )
+            replacement = values[3]
+            flag_values = values[4:]
         elif name == "pattern_split_limit":
             # 🔎 分ける件数の上限は 1 以上の整数（1 はそのまま）。
             limit = self._pattern_limit(
                 name, values[2], "分ける件数", 1, line
             )
             flag_values = values[3:]
+        elif name == "pattern_find_from":
+            # 🔎 探し始める位置は 0 始まりで、文字列の長さと同じ
+            # 位置（末尾）まで書ける。
+            position = self._pattern_limit(
+                name, values[2], "開始位置", 0, line
+            )
+            if position > len(text):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の開始位置は "
+                    f"0 から {len(text)} までの整数で"
+                    "書いてください"
+                )
+            flag_values = values[3:]
+        elif name == "pattern_group":
+            group_value = values[2]
+            self._check_pattern_group_shape(name, group_value, line)
+            flag_values = values[3:]
+        elif name == "pattern_mask":
+            # 🔎 伏せる文字は 1 文字だけ。省略時は * で、指定を
+            # 書く場合は伏せる文字も書く。
+            if len(values) > 2:
+                if not isinstance(values[2], str) or len(values[2]) != 1:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の伏せる文字は "
+                        "1 文字で書いてください"
+                    )
+                mask = values[2]
+            flag_values = values[3:]
         else:
             flag_values = values[2:]
-        pattern = self._compile_pattern(name, values[1], flag_values, line)
+        pattern = self._compile_pattern(
+            name,
+            values[1],
+            flag_values,
+            line,
+            end_anchor=name == "pattern_ends_with",
+        )
         if name == "pattern_matches":
             # 🔎 文字列のどこかに一致すれば true（全体でなくてよい）。
             return pattern.search(text) is not None
         if name == "pattern_full_matches":
             # 🔎 文字列全体が一致したときだけ true。
             return pattern.fullmatch(text) is not None
+        if name == "pattern_starts_with":
+            # 🔎 文字列の先頭から一致すれば true（全体でなくてよい）。
+            return pattern.match(text) is not None
+        if name == "pattern_ends_with":
+            # 🔎 文字列の末尾で終わる一致があれば true。組み立てる
+            # ときに末尾へ固定しているため、重なった一致も見落とさない。
+            return pattern.search(text) is not None
         if name == "pattern_find":
             # 🔎 最初に一致した部分を返す。一致しなければ空の文字列
             # （空の部分に一致した場合も空の文字列になる。区別したい
             # ときは pattern_matches / pattern_groups で確かめる）。
             found = pattern.search(text)
+            return "" if found is None else found.group()
+        if name == "pattern_find_from":
+            # 🔎 指定した位置から探し、最初に一致した部分を返す。
+            # 位置より前に始まる一致は対象にしない。
+            found = pattern.search(text, position)
             return "" if found is None else found.group()
         if name == "pattern_find_all":
             # 🔎 一致した部分をすべて、現れた順にリストで返す。
@@ -5110,6 +5214,9 @@ class Evaluator:
             "pattern_position",
             "pattern_last_position",
             "pattern_groups_all",
+            "pattern_positions",
+            "pattern_spans",
+            "pattern_named_groups_all",
         ):
             # 🔎 一致をすべて集めてから答える。件数の上限は
             # pattern_find_all と同じで、超えたらエラーにする。
@@ -5130,6 +5237,23 @@ class Evaluator:
                 return matches[0].start() if matches else -1
             if name == "pattern_last_position":
                 return matches[-1].start() if matches else -1
+            if name == "pattern_positions":
+                # 🔎 すべての一致の始まる位置を、現れた順に返す。
+                return [found.start() for found in matches]
+            if name == "pattern_spans":
+                # 🔎 すべての一致を、開始位置と終了位置（その位置の
+                # 文字は含まない）の組で返す。
+                return [[found.start(), found.end()] for found in matches]
+            if name == "pattern_named_groups_all":
+                # 🔎 すべての一致の名前付きグループを辞書のリストで
+                # 返す。一致しなかったグループは空の文字列にする。
+                return [
+                    {
+                        key: "" if value is None else value
+                        for key, value in found.groupdict().items()
+                    }
+                    for found in matches
+                ]
             # 🔎 すべての一致を、pattern_groups と同じ形のリストの
             # リストで返す。一致しなければ空のリスト。
             return [
@@ -5148,6 +5272,53 @@ class Evaluator:
                 key: "" if value is None else value
                 for key, value in found.groupdict().items()
             }
+        if name == "pattern_group":
+            # 🔎 最初の一致から、番号（0 は全体）か名前で指定した
+            # グループだけを取り出す。一致しない場合と、任意の
+            # グループが一致しなかった場合は空の文字列にする。
+            group_number = self._pattern_group_number(
+                pattern, group_value, name, line
+            )
+            found = pattern.search(text)
+            if found is None:
+                return ""
+            return found.group(group_number) or ""
+        if name == "pattern_lines_matching":
+            # 🔎 改行で分けた行のうち、どこかに一致する行だけを
+            # 返す。分け方は split_lines と同じで、最後の改行の
+            # 後ろに空の行は作らない。
+            result = [
+                line_text
+                for line_text in self._split_lines(text)
+                if pattern.search(line_text) is not None
+            ]
+            if len(result) > _PATTERN_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_PATTERN_RESULT_LIMIT} 件までです"
+                )
+            return result
+        if name == "pattern_split_keep":
+            # 🔎 一致した部分を区切りとして残しながら分ける。
+            # 部分と区切りが交互に並び、空の部分も残す。
+            result = []
+            last = 0
+            for found in pattern.finditer(text):
+                result.append(text[last : found.start()])
+                result.append(found.group())
+                last = found.end()
+                if len(result) > _PATTERN_RESULT_LIMIT:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果は "
+                        f"{_PATTERN_RESULT_LIMIT} 件までです"
+                    )
+            result.append(text[last:])
+            if len(result) > _PATTERN_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_PATTERN_RESULT_LIMIT} 件までです"
+                )
+            return result
         if name in ("pattern_split", "pattern_split_limit"):
             # 🔎 一致した部分を区切りにして分ける。空の部分も残す
             # （split と同じ）。グループの中身は結果に入れない
@@ -5171,17 +5342,40 @@ class Evaluator:
         if name == "pattern_remove":
             # 🔎 一致した部分をすべて取り除く。
             return self._pattern_replace(pattern, text, "", name, line)
+        if name == "pattern_mask":
+            # 🔎 一致した部分を、同じ文字数の伏せる文字に変える。
+            # 空の部分への一致はそのまま残す。
+            result = []
+            last = 0
+            for found in pattern.finditer(text):
+                result.append(text[last : found.start()])
+                result.append(mask * len(found.group()))
+                last = found.end()
+            result.append(text[last:])
+            return "".join(result)
         # 🔎 pattern_replace はすべて、pattern_replace_first は
-        # 最初の 1 件、pattern_replace_times は指定の回数まで
-        # 置き換える（回数 0 はそのまま）。
+        # 最初の 1 件、pattern_replace_last は最後の 1 件、
+        # pattern_replace_times は指定の回数まで置き換える
+        # （回数 0 はそのまま）。pattern_replace_group は各一致の
+        # 指定したグループだけを置き換える。
         assert replacement is not None
+        if name == "pattern_replace_group":
+            return self._pattern_replace_group(
+                pattern, text, group_value, replacement, name, line
+            )
         times = None
         if name == "pattern_replace_first":
             times = 1
         elif name == "pattern_replace_times":
             times = limit
         return self._pattern_replace(
-            pattern, text, replacement, name, line, times
+            pattern,
+            text,
+            replacement,
+            name,
+            line,
+            times,
+            last=name == "pattern_replace_last",
         )
 
     @staticmethod
@@ -5201,12 +5395,46 @@ class Evaluator:
             )
         return int(value)
 
+    @staticmethod
+    def _check_pattern_group_shape(
+        name: str, value: object, line: int
+    ) -> None:
+        # 🔎 グループは 0 以上の整数（0 は一致全体）か、空でない
+        # 名前の文字列で書く。真偽値は整数として扱わない。
+        if isinstance(value, str):
+            if value:
+                return
+        elif _is_number(value) and (
+            not isinstance(value, float) or value.is_integer()
+        ) and value >= 0:
+            return
+        raise AslRuntimeError(
+            f"line {line}: {name} のグループは "
+            "0 以上の整数か名前で書いてください"
+        )
+
+    @staticmethod
+    def _pattern_group_number(
+        pattern: re.Pattern[str], value: object, name: str, line: int
+    ) -> int:
+        # 🔎 番号か名前で書かれたグループを番号へ直す。パターンに
+        # 無いグループは、一致が無くても先に知らせる。
+        if isinstance(value, str):
+            if value in pattern.groupindex:
+                return pattern.groupindex[value]
+        elif _is_number(value) and int(value) <= pattern.groups:
+            return int(value)
+        raise AslRuntimeError(
+            f"line {line}: {name} に対応するグループがありません"
+        )
+
     def _compile_pattern(
         self,
         name: str,
         value: object,
         flag_values: list[object],
         line: int,
+        end_anchor: bool = False,
     ) -> re.Pattern[str]:
         # 🔎 パターンと指定を確かめてから組み立てる。空のパターン、
         # 長すぎるパターン、知らない指定、重すぎる形は、探し始める
@@ -5248,13 +5476,44 @@ class Evaluator:
                 flags |= known[char]
         self._check_pattern_weight(value, name, line)
         try:
-            return re.compile(value, flags)
+            compiled = re.compile(value, flags)
         except re.error as error:
             position = (error.pos or 0) + 1
             raise AslRuntimeError(
                 f"line {line}: {name} のパターンが正しくありません"
                 f"（パターンの {position} 文字目付近: {error.msg}）"
             ) from None
+        if not end_anchor:
+            return compiled
+        # 🔎 末尾で終わる一致だけを探せる形にする。先頭の全体指定
+        # （(?i) など）は、その範囲だけに効く形へ直してから包む。
+        return re.compile(self._end_anchored_pattern(value), flags)
+
+    @staticmethod
+    def _end_anchored_pattern(value: str) -> str:
+        # 🔎 パターン全体を 1 つのまとまりにして、文字列の末尾で
+        # 終わることを求める。コメントと全体指定が先頭にある形も、
+        # 意味を変えずに包めるようにする。
+        prefix = ""
+        rest = value
+        while rest.startswith("(?#"):
+            end = rest.find(")")
+            if end == -1:
+                break
+            prefix += rest[: end + 1]
+            rest = rest[end + 1 :]
+        flag_chars: list[str] = []
+        while True:
+            found = re.match(r"\(\?([aiLmsux]+)\)", rest)
+            if found is None:
+                break
+            for char in found.group(1):
+                if char not in flag_chars:
+                    flag_chars.append(char)
+            rest = rest[found.end() :]
+        if flag_chars:
+            rest = f"(?{''.join(flag_chars)}:{rest})"
+        return f"{prefix}(?:{rest})\\Z"
 
     @classmethod
     def _check_pattern_weight(
@@ -5444,13 +5703,32 @@ class Evaluator:
         name: str,
         line: int,
         times: int | None = None,
+        last: bool = False,
     ) -> str:
         # 🔎 置き換える文字列では $0 が一致全体、$1 / ${1} が
         # グループ、${名前} が名前付きグループ、$$ が $ そのもの。
         # それ以外の $ は書き間違いとして止める（一致が無くても
         # 先に確かめる）。結果は文字列の上限までにする。times が
         # あれば左からその回数までだけ置き換える（0 はそのまま）。
+        # last の場合は最後の一致だけを置き換える。
         pieces = self._replacement_pieces(pattern, replacement, name, line)
+        if last:
+            found_last: re.Match[str] | None = None
+            for found in pattern.finditer(text):
+                found_last = found
+            if found_last is None:
+                return text
+            result_text = (
+                text[: found_last.start()]
+                + self._expanded_replacement(found_last, pieces)
+                + text[found_last.end() :]
+            )
+            if len(result_text) > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            return result_text
         result: list[str] = []
         total = 0
         last = 0
@@ -5459,11 +5737,8 @@ class Evaluator:
             if times is not None and done >= times:
                 break
             done += 1
-            chunk = text[last : found.start()] + "".join(
-                piece
-                if isinstance(piece, str)
-                else (found.group(piece) or "")
-                for piece in pieces
+            chunk = text[last : found.start()] + (
+                self._expanded_replacement(found, pieces)
             )
             total += len(chunk)
             if total > _TEXT_RESULT_LIMIT:
@@ -5481,6 +5756,63 @@ class Evaluator:
             )
         result.append(tail)
         return "".join(result)
+
+    def _pattern_replace_group(
+        self,
+        pattern: re.Pattern[str],
+        text: str,
+        group_value: object,
+        replacement: str,
+        name: str,
+        line: int,
+    ) -> str:
+        # 🔎 各一致の中で、指定したグループの部分だけを置き換える。
+        # 置き換える文字列の $1 などは一致全体を基準にし、任意の
+        # グループが一致しなかった一致はそのまま残す。グループ 0
+        # （一致全体）を指定した場合は通常の置換と同じになる。
+        group_number = self._pattern_group_number(
+            pattern, group_value, name, line
+        )
+        pieces = self._replacement_pieces(pattern, replacement, name, line)
+        result: list[str] = []
+        total = 0
+        last = 0
+        for found in pattern.finditer(text):
+            start, end = found.span(group_number)
+            if start == -1:
+                continue
+            chunk = text[last:start] + self._expanded_replacement(
+                found, pieces
+            )
+            total += len(chunk)
+            if total > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            result.append(chunk)
+            last = end
+        tail = text[last:]
+        if total + len(tail) > _TEXT_RESULT_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: {name} の結果は "
+                f"{_TEXT_RESULT_LIMIT} 文字までです"
+            )
+        result.append(tail)
+        return "".join(result)
+
+    @staticmethod
+    def _expanded_replacement(
+        found: re.Match[str], pieces: list[str | int]
+    ) -> str:
+        # 🔎 $1 などの部分を、その一致のグループの中身へ直す。
+        # 一致しなかったグループは空の文字列にする。
+        return "".join(
+            piece
+            if isinstance(piece, str)
+            else (found.group(piece) or "")
+            for piece in pieces
+        )
 
     @staticmethod
     def _replacement_pieces(

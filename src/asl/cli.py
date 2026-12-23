@@ -270,6 +270,20 @@ def run_repl(
                     "is_valid_pattern(パターン) で検証ができます。"
                 )
                 print(
+                    "pattern_starts_with / pattern_ends_with で"
+                    "先頭・末尾の一致、pattern_matches_empty で"
+                    "空の文字列への一致、pattern_find_from で"
+                    "位置を指定した取り出し、pattern_positions / "
+                    "pattern_spans で位置と範囲、"
+                    "pattern_named_groups_all で名前付きグループの"
+                    "全件、pattern_group でグループ 1 件、"
+                    "pattern_lines_matching で一致する行、"
+                    "pattern_split_keep で区切りを残す分割、"
+                    "pattern_replace_last で最後の一致、"
+                    "pattern_replace_group でグループだけ、"
+                    "pattern_mask で伏せ字への置換ができます。"
+                )
+                print(
                     "hash_sha256(文字列) / hash_sha512(文字列) で"
                     "ハッシュ、encode_base64 / decode_base64、"
                     "encode_hex / decode_hex、encode_url / "

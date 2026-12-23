@@ -772,6 +772,23 @@ EXPECTED = {
         '["牛乳|豆乳", "1"]]\n'
         "AURORA: キーは重ねられません\n"
     ),
+    "finding.asl": (
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 3\n"
+        "AURORA: [1, 7, 11]\n"
+        "AURORA: [[1, 3], [7, 8], [11, 12]]\n"
+        'AURORA: [{"year": "2026", "month": "12", "day": "23"}, '
+        '{"year": "2027", "month": "01", "day": "01"}]\n'
+        "AURORA: 12\n"
+        'AURORA: ["卵", "卵焼き"]\n'
+        'AURORA: ["卵", "、", "牛乳", "、", "小麦粉"]\n'
+        "AURORA: 卵、卵、たまご\n"
+        "AURORA: 2026-○○-23、2027-○○-01\n"
+        "AURORA: 電話は***-****-****です\n"
+        "AURORA: そのグループはありません\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"
