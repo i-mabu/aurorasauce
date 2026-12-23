@@ -1273,3 +1273,23 @@
   鍵付きハッシュ（空の鍵はエラー）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📈 Phase 77: 統計の拡充 5
+
+- ✅ `cumulative_average(list)`：累積平均（最後は全体の
+  平均）。`five_number_summary(list)`：五数要約。
+  `quartile_deviation(list)`：四分位偏差
+- ✅ `bowley_skewness(list)` / `median_skewness(list)`：
+  四分位数・中央値から求める歪み
+  （四分位範囲 0・一定の値だけはエラー）
+- ✅ `herfindahl_index(list)` / `simpson_diversity(list)`：
+  集中度と多様さ（0 以上の数値だけ、合計は正）。
+  `top_share(list, 個数)`：上位の割合
+- ✅ `kendall_tau(list, list)`：組ごとの大小から求める
+  順位相関（同点は分母で割り引く）
+- ✅ `mann_whitney_u(list, list)` /
+  `cliffs_delta(list, list)`：2 つの集まりの大小。
+  `hedges_g(list, list)`：補正した効果量
+- ✅ `linear_predict(list, list, 値)`：回帰直線による予測
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
