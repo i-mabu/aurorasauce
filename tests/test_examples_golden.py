@@ -1345,6 +1345,18 @@ EXPECTED = {
         "AURORA: 1\n"
         "AURORA: その番目の単語はありません\n"
     ),
+    "cataloging.asl": (
+        "AURORA: 買い物_メモ_.txt\n"
+        "AURORA: CON_.txt\n"
+        "AURORA: _\n"
+        "AURORA: journal/Memo.txt\n"
+        "AURORA: journal/memo.TXT\n"
+        "AURORA: journal/memo.txt\n"
+        "AURORA: false\n"
+        "AURORA: false\n"
+        "AURORA: false\n"
+        "AURORA: フォルダがありません\n"
+    ),
     "daybook.asl": (
         "AURORA: true\n"
         "AURORA: true\n"

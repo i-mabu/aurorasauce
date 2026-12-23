@@ -942,6 +942,24 @@ _BUILTIN_ARITY = {
     "count_entries": (0, 1),
     "oldest_file": 1,
     "smallest_file": 1,
+    # 📁 ファイルとパスの拡充 6（Phase 84）。実行可否・壊れた
+    # リンク・同一実体の判定、名前の安全化とホームの短縮、
+    # 拡張子の大小変換、重ならない名前、隠しものとリンクの
+    # 一覧、種類別の件数と拡張子別の件数。一覧と件数は
+    # 引数なしで作業フォルダを指す。
+    "is_executable_path": 1,
+    "is_broken_symlink": 1,
+    "is_same_entry": 2,
+    "sanitize_file_name": 1,
+    "contract_home_path": 1,
+    "lower_path_extension": 1,
+    "upper_path_extension": 1,
+    "unique_path": 1,
+    "list_hidden_entries": (0, 1),
+    "list_symlinks": (0, 1),
+    "count_files": (0, 1),
+    "count_folders": (0, 1),
+    "extension_counts": (0, 1),
     "parse_json": 1,
     "to_json": 1,
     # 🧾 データ形式の拡充（Phase 41）。JSON の検証・整形・
@@ -1434,6 +1452,19 @@ _FILE_BUILTINS = frozenset(
         "count_entries",
         "oldest_file",
         "smallest_file",
+        "is_executable_path",
+        "is_broken_symlink",
+        "is_same_entry",
+        "sanitize_file_name",
+        "contract_home_path",
+        "lower_path_extension",
+        "upper_path_extension",
+        "unique_path",
+        "list_hidden_entries",
+        "list_symlinks",
+        "count_files",
+        "count_folders",
+        "extension_counts",
     }
 )
 
@@ -10832,6 +10863,15 @@ class Evaluator:
             "is_path_root",
         ):
             return self._path_expansion4(name, values, line)
+        if name in (
+            "sanitize_file_name",
+            "contract_home_path",
+            "lower_path_extension",
+            "upper_path_extension",
+            "unique_path",
+            "is_same_entry",
+        ):
+            return self._path_expansion6(name, values, line)
         if name in ("current_folder", "home_folder"):
             return str(
                 Path.cwd() if name == "current_folder" else Path.home()
@@ -10850,6 +10890,11 @@ class Evaluator:
             "list_folders",
             "list_regular_files",
             "count_entries",
+            "list_hidden_entries",
+            "list_symlinks",
+            "count_files",
+            "count_folders",
+            "extension_counts",
         ) and not values:
             path_text = "."
         else:
@@ -10898,6 +10943,18 @@ class Evaluator:
             )
         if name in ("list_files_with_extension", "count_entries"):
             return self._file_expansion5(name, values, path, path_text, line)
+        if name == "is_executable_path":
+            return os.access(path, os.X_OK)
+        if name == "is_broken_symlink":
+            return path.is_symlink() and not path.exists()
+        if name in (
+            "list_hidden_entries",
+            "list_symlinks",
+            "count_files",
+            "count_folders",
+            "extension_counts",
+        ):
+            return self._file_expansion6(name, path, path_text, line)
         if name in (
             "is_empty_folder",
             "is_empty_file",
@@ -11862,6 +11919,162 @@ class Evaluator:
             and not entry.is_symlink()
             and entry.suffix == f".{extension}"
         )
+
+    # 📁 名前の安全化とパス文字列の変換（Phase 84）。
+    # sanitize_file_name は使えない文字を "_" に置き換え、
+    # 前後の空白と末尾の点を取り除く。空や "." / ".." は
+    # "_"、予約名は本体の末尾に "_" を付ける。contract_home_path は
+    # ホームフォルダ自身とその中だけを "~" の形に短くし、
+    # 相対パスとホームの外はそのまま返す（リンク先は解決
+    # しない）。拡張子の大小変換は最後の拡張子だけを変える。
+    # unique_path は実在（壊れたリンクを含む）と重ならない
+    # 名前を "-1"、"-2" の順に探す。is_same_entry はリンク先
+    # までたどって同じ実体かで、無いものや壊れたリンクは
+    # false にする。
+    def _path_expansion6(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        if name == "sanitize_file_name":
+            value = values[0]
+            if not isinstance(value, str):
+                raise AslRuntimeError(
+                    f"line {line}: sanitize_file_name の名前は"
+                    "文字列で書いてください"
+                )
+            cleaned = "".join(
+                "_"
+                if mark in '/\\<>:"|?*' or ord(mark) < 32
+                else mark
+                for mark in value
+            ).strip()
+            cleaned = cleaned.rstrip(". ").strip()
+            if cleaned in ("", ".", ".."):
+                return "_"
+            stem = cleaned.split(".", 1)[0].upper()
+            reserved = {"CON", "PRN", "AUX", "NUL"} | {
+                f"{prefix}{number}"
+                for prefix in ("COM", "LPT")
+                for number in range(1, 10)
+            }
+            if stem in reserved:
+                head, dot, rest = cleaned.partition(".")
+                cleaned = f"{head}_{dot}{rest}"
+            return cleaned
+        target_text = self._require_path(values[0], line, name)
+        target = Path(target_text)
+        if name == "is_same_entry":
+            other_text = self._require_path(values[1], line, name)
+            try:
+                return os.path.samefile(target, Path(other_text))
+            except OSError:
+                return False
+        if name == "contract_home_path":
+            if not target.is_absolute():
+                return target_text
+            normalized = Path(os.path.normpath(target_text))
+            home = Path(os.path.normpath(str(Path.home())))
+            if normalized == home:
+                return "~"
+            try:
+                relative = normalized.relative_to(home)
+            except ValueError:
+                return target_text
+            return str(Path("~", relative))
+        if not target.name or target.name in (".", ".."):
+            raise AslRuntimeError(
+                f"line {line}: {name} のパスには名前が必要です"
+            )
+        parent = str(target.parent)
+        if name in ("lower_path_extension", "upper_path_extension"):
+            if not target.suffix:
+                return target_text
+            suffix = (
+                target.suffix.lower()
+                if name == "lower_path_extension"
+                else target.suffix.upper()
+            )
+            new_name = f"{target.stem}{suffix}"
+            return (
+                new_name
+                if parent == "."
+                else str(Path(parent, new_name))
+            )
+        # 📁 unique_path は重ならない名前を探すだけで、作らない。
+        if not target.is_symlink() and not target.exists():
+            return target_text
+        stem = target.stem
+        suffix = target.suffix
+        if (
+            not suffix
+            and target.name.endswith(".")
+            and target.name not in (".", "..")
+        ):
+            stem = target.name[:-1]
+            suffix = "."
+        number = 1
+        while True:
+            candidate_name = f"{stem}-{number}{suffix}"
+            candidate = (
+                Path(candidate_name)
+                if parent == "."
+                else Path(parent, candidate_name)
+            )
+            if not candidate.is_symlink() and not candidate.exists():
+                return str(candidate)
+            number += 1
+
+    # 📁 隠しものとリンクの一覧、種類別・拡張子別の件数
+    # （Phase 84）。直下だけを見て、名前は文字コード順に返す。
+    # count_files / count_folders / extension_counts はリンクを
+    # 数えず、通常ファイル・フォルダだけを対象にする。
+    # extension_counts のキーは点なしの拡張子で、大文字・
+    # 小文字は区別し、拡張子が無いものは空の文字列に数える。
+    def _file_expansion6(
+        self, name: str, path: Path, path_text: str, line: int
+    ) -> object:
+        if not path.is_dir():
+            if path.is_symlink() or path.exists():
+                raise AslRuntimeError(
+                    f"line {line}: フォルダではありません: {path_text}"
+                )
+            raise AslRuntimeError(
+                f"line {line}: フォルダが見つかりません: {path_text}"
+            )
+        try:
+            entries = list(path.iterdir())
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: フォルダの一覧を読めません: "
+                f"{path_text} ({error})"
+            ) from None
+        if name == "list_hidden_entries":
+            return sorted(
+                entry.name
+                for entry in entries
+                if entry.name.startswith(".")
+            )
+        if name == "list_symlinks":
+            return sorted(
+                entry.name for entry in entries if entry.is_symlink()
+            )
+        if name == "count_files":
+            return sum(
+                1
+                for entry in entries
+                if entry.is_file() and not entry.is_symlink()
+            )
+        if name == "count_folders":
+            return sum(
+                1
+                for entry in entries
+                if entry.is_dir() and not entry.is_symlink()
+            )
+        counts: dict[str, int] = {}
+        for entry in entries:
+            if entry.is_file() and not entry.is_symlink():
+                extension = entry.suffix.removeprefix(".")
+                counts[extension] = counts.get(extension, 0) + 1
+        return {key: counts[key] for key in sorted(counts)}
 
     # 📁 名前変更と複写（Phase 25）。移動先・複写先にすでに
     # 何かあれば上書きせずエラーで止める（取り返しがつかない

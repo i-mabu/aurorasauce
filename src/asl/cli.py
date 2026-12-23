@@ -244,6 +244,17 @@ def run_repl(
                     "ファイルの選択ができます。"
                 )
                 print(
+                    "is_executable_path / is_broken_symlink / "
+                    "is_same_entry で実行可否とリンクと同一実体の"
+                    "判定、sanitize_file_name / contract_home_path / "
+                    "lower_path_extension / upper_path_extension / "
+                    "unique_path で名前とパスの変換、"
+                    "list_hidden_entries / list_symlinks で隠しものと"
+                    "リンクの一覧、count_files / count_folders / "
+                    "extension_counts で種類別・拡張子別の件数が"
+                    "分かります。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"
