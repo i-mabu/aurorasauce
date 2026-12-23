@@ -628,6 +628,22 @@ EXPECTED = {
         "AURORA: 900.0\n"
         "AURORA: 全体に 0 は渡せません\n"
     ),
+    "arranging.asl": (
+        "AURORA: [100, 250, 80]\n"
+        "AURORA: [1, 2.5]\n"
+        "AURORA: [[1, 1], [2, 3]]\n"
+        'AURORA: [["a", "b"], ["c", "d"]]\n'
+        "AURORA: [[1, 2, 3], [2, 3, 4]]\n"
+        "AURORA: [1, 2, 3, 4, 5]\n"
+        'AURORA: ["a", 1, "b", 2, 3]\n'
+        "AURORA: [[1, 4], [2, 5], [3, 6]]\n"
+        'AURORA: [["a", "b"], [1, 2]]\n'
+        'AURORA: [{"index": 0, "value": "卵"}, '
+        '{"index": 1, "value": "牛乳"}]\n'
+        "AURORA: [10, 30, 60]\n"
+        "AURORA: [15, -5]\n"
+        "AURORA: 位置が範囲外です\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

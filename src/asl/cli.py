@@ -381,6 +381,17 @@ def run_repl(
                     "できます。元のリストは変わりません。"
                 )
                 print(
+                    "map_list(list, \"number\") で要素の変換、"
+                    "filter_list_type(list, \"数値\") で型による"
+                    "絞り込み、partition_value / split_at で分割、"
+                    "windows(list, 大きさ) で窓、concat_lists / "
+                    "interleave で結合、transpose / unzip_lists で"
+                    "転置と対応付けの逆向き、enumerate_list で"
+                    "番号付け、cumulative_sum / differences で"
+                    "累積和と隣との差ができます。"
+                    "元のリストは変わりません。"
+                )
+                print(
                     "map_values(dict, \"text\") で値の変換、"
                     "filter_type / keep_value / drop_value で"
                     "絞り込み、invert_dict(dict) でキーと値の"

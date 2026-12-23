@@ -355,6 +355,22 @@ _BUILTIN_ARITY = {
     "last_index_of": 2,
     "slice_list": 3,
     "repeat_value": 2,
+    # 🧺 リストの拡充 3（Phase 47）。要素の変換と型による
+    # 絞り込み、値による二分・位置での分割、窓、結合と
+    # 交互の結合、転置、対応付けの逆向き、番号付け、累積和と
+    # 隣との差。concat_lists はリストを 2 個以上渡せる。
+    "map_list": 2,
+    "filter_list_type": 2,
+    "partition_value": 2,
+    "split_at": 2,
+    "windows": 2,
+    "concat_lists": "2+",
+    "interleave": 2,
+    "transpose": 1,
+    "unzip_lists": 1,
+    "enumerate_list": 1,
+    "cumulative_sum": 1,
+    "differences": 1,
     "floor": 1,
     "ceil": 1,
     "trunc": 1,
@@ -940,6 +956,18 @@ _COLLECTION_BUILTINS = frozenset(
         "last_index_of",
         "slice_list",
         "repeat_value",
+        "map_list",
+        "filter_list_type",
+        "partition_value",
+        "split_at",
+        "windows",
+        "concat_lists",
+        "interleave",
+        "transpose",
+        "unzip_lists",
+        "enumerate_list",
+        "cumulative_sum",
+        "differences",
     }
 )
 
@@ -2745,6 +2773,21 @@ class Evaluator:
         # 添字で取り出すのと同じく参照で受け渡す。無いキーや
         # 形の違う要素は、黙って飛ばさず行番号付き日本語エラー
         # にする（書き間違いに気付けるようにするため）。
+        if name in (
+            "map_list",
+            "filter_list_type",
+            "partition_value",
+            "split_at",
+            "windows",
+            "concat_lists",
+            "interleave",
+            "transpose",
+            "unzip_lists",
+            "enumerate_list",
+            "cumulative_sum",
+            "differences",
+        ):
+            return self._list_expansion3_builtin(name, values, line)
         if name == "range_list":
             return self._range_list_builtin(values, line)
         if name == "repeat_value":
@@ -2966,6 +3009,241 @@ class Evaluator:
                 )
             plucked.append(item[key])
         return plucked
+
+    # 📌 リストの拡充 3（Phase 47）
+    def _list_expansion3_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🧺 変換・分割・結合まわり。どれも元のリストは変えず、
+        # 新しいリストを返す。中身の値は添字で取り出すのと
+        # 同じく参照で受け渡す。形の違う入力は黙って飛ばさず、
+        # 何番目か分かる行番号付き日本語エラーにする。
+        if name == "concat_lists":
+            result: list[object] = []
+            for index, value in enumerate(values, start=1):
+                if not isinstance(value, list):
+                    raise AslRuntimeError(
+                        f"line {line}: concat_lists の {index} 番目は"
+                        "リストで書いてください"
+                    )
+                result.extend(value)
+                if len(result) > _LIST_RESULT_LIMIT:
+                    raise AslRuntimeError(
+                        f"line {line}: concat_lists の結果は "
+                        f"{_LIST_RESULT_LIMIT} 個までです"
+                    )
+            return result
+        target = self._require_list(values[0], line, name)
+        if name == "map_list":
+            return self._map_list_builtin(target, values[1], line)
+        if name == "filter_list_type":
+            type_name = values[1]
+            if type_name not in (
+                "数値",
+                "文字列",
+                "真偽値",
+                "リスト",
+                "辞書",
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: filter_list_type の型は \"数値\" / "
+                    "\"文字列\" / \"真偽値\" / \"リスト\" / \"辞書\" の"
+                    "どれかで書いてください"
+                )
+            return [
+                item
+                for item in target
+                if self._type_builtin("type_of", item) == type_name
+            ]
+        if name == "partition_value":
+            # 🧺 値の比べ方は == と同じ。合うものと合わないものを
+            # それぞれ元の順のまま、2 つのリストで返す。
+            matched: list[object] = []
+            rest: list[object] = []
+            for item in target:
+                if self._equal(item, values[1], set()):
+                    matched.append(item)
+                else:
+                    rest.append(item)
+            return [matched, rest]
+        if name == "split_at":
+            position = self._require_integer(
+                values[1], line, name, "位置"
+            )
+            if position < 0 or position > len(target):
+                raise AslRuntimeError(
+                    f"line {line}: split_at の位置 {position} は"
+                    f"範囲外です（要素は {len(target)} 個です）"
+                )
+            # 🧺 位置の要素は後ろ側に入る。0 なら前が空、
+            # 要素数と同じなら後ろが空になる。
+            return [list(target[:position]), list(target[position:])]
+        if name == "windows":
+            size = self._require_integer(
+                values[1], line, name, "大きさ"
+            )
+            if size < 1:
+                raise AslRuntimeError(
+                    f"line {line}: windows の大きさは "
+                    "1 以上で書いてください"
+                )
+            # 🧺 1 つずつずらした窓。大きさが要素数より多ければ
+            # 窓は作れないので空のリストになる。
+            return [
+                list(target[start : start + size])
+                for start in range(len(target) - size + 1)
+            ]
+        if name == "interleave":
+            other = self._require_list(values[1], line, name)
+            result = []
+            for index in range(max(len(target), len(other))):
+                if index < len(target):
+                    result.append(target[index])
+                if index < len(other):
+                    result.append(other[index])
+            return result
+        if name == "transpose":
+            rows: list[list] = []
+            width = None
+            for index, item in enumerate(target, start=1):
+                if not isinstance(item, list):
+                    raise AslRuntimeError(
+                        f"line {line}: transpose の {index} 番目は"
+                        "リストで書いてください"
+                    )
+                if width is None:
+                    width = len(item)
+                elif len(item) != width:
+                    raise AslRuntimeError(
+                        f"line {line}: transpose の行の長さは"
+                        f"そろえて書いてください（1 番目は {width} 個、"
+                        f"{index} 番目は {len(item)} 個です）"
+                    )
+                rows.append(item)
+            if not rows or width == 0:
+                return []
+            return [
+                [row[column] for row in rows]
+                for column in range(width)
+            ]
+        if name == "unzip_lists":
+            # 🧺 zip_lists の逆向き。要素は 2 個のリストで、
+            # 1 つ目同士・2 つ目同士をそれぞれ集める。
+            lefts: list[object] = []
+            rights: list[object] = []
+            for index, item in enumerate(target, start=1):
+                if not isinstance(item, list) or len(item) != 2:
+                    raise AslRuntimeError(
+                        f"line {line}: unzip_lists の {index} 番目は"
+                        "2 個のリストで書いてください"
+                    )
+                lefts.append(item[0])
+                rights.append(item[1])
+            return [lefts, rights]
+        if name == "enumerate_list":
+            # 🧺 entries と同じく、組は辞書で表す。番号は
+            # 添字と同じ 0 始まり。
+            return [
+                {"index": index, "value": item}
+                for index, item in enumerate(target)
+            ]
+        # 🧺 ここから先は累積和と隣との差。要素は数値だけ
+        # （真偽値は除く）で、有限でない数値は受け付けない。
+        for item in target:
+            if not _is_number(item):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "数値だけのリストです"
+                )
+            if isinstance(item, float) and not math.isfinite(item):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "有限の数値だけのリストです"
+                )
+        try:
+            if name == "cumulative_sum":
+                totals: list[int | float] = []
+                running: int | float = 0
+                for item in target:
+                    running = running + item
+                    if isinstance(running, float) and not math.isfinite(
+                        running
+                    ):
+                        raise AslRuntimeError(
+                            f"line {line}: 計算結果が大きすぎます"
+                        )
+                    totals.append(running)
+                return totals
+            differences = [
+                target[index + 1] - target[index]
+                for index in range(len(target) - 1)
+            ]
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
+        for difference in differences:
+            if isinstance(difference, float) and not math.isfinite(
+                difference
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+        return differences
+
+    def _map_list_builtin(
+        self, target: list, operation: object, line: int
+    ) -> list[object]:
+        # 🧺 変換は map_values と同じく名前で指定する。text /
+        # number は同名の組み込みと同じ変換、upper / lower /
+        # trim は文字列だけ、abs / negate は数値だけが対象。
+        # 変換できない要素は、何番目か分かる形で知らせる。
+        if operation not in (
+            "text",
+            "number",
+            "upper",
+            "lower",
+            "trim",
+            "abs",
+            "negate",
+        ):
+            raise AslRuntimeError(
+                f"line {line}: map_list の変換は \"text\" / "
+                "\"number\" / \"upper\" / \"lower\" / \"trim\" / "
+                "\"abs\" / \"negate\" のどれかで書いてください"
+            )
+        result: list[object] = []
+        for index, item in enumerate(target, start=1):
+            if operation == "text":
+                result.append(self._display(item))
+            elif operation == "number":
+                try:
+                    result.append(self._to_number(item, line))
+                except AslRuntimeError:
+                    raise AslRuntimeError(
+                        f"line {line}: map_list の {index} 番目を"
+                        "数値に変換できません"
+                    ) from None
+            elif operation in ("upper", "lower", "trim"):
+                if not isinstance(item, str):
+                    raise AslRuntimeError(
+                        f"line {line}: map_list の {index} 番目は"
+                        "文字列で書いてください"
+                    )
+                if operation == "upper":
+                    result.append(item.upper())
+                elif operation == "lower":
+                    result.append(item.lower())
+                else:
+                    result.append(item.strip())
+            else:
+                if not _is_number(item):
+                    raise AslRuntimeError(
+                        f"line {line}: map_list の {index} 番目は"
+                        "数値で書いてください"
+                    )
+                result.append(abs(item) if operation == "abs" else -item)
+        return result
 
     def _range_list_builtin(
         self, values: list[object], line: int
