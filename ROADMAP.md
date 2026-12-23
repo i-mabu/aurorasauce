@@ -814,4 +814,22 @@
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
 
+## 🎲 Phase 56: 乱数の拡充 3
+
+- ✅ `weighted_choices(list, 重み, 個数)`：重み付きの復元抽出。
+  `weighted_sample(list, 重み, 個数)`：重み付きの重複なし
+  抽出（個数は重みのある候補の数まで、引いた順）
+- ✅ `random_partition(list, グループ数)`：並び替えて順番に
+  配るグループ分け（個数の差は最大でも 1）。
+  `random_derangement(list)`：元の位置に残らない並び替え。
+  `random_order(個数)`：位置の順列
+- ✅ `random_lognormal(平均, 標準偏差)` /
+  `random_beta(α, β)` / `random_gamma(形, 尺度)` /
+  `random_weibull(形, 尺度)` / `random_cauchy(位置, 尺度)` /
+  `random_laplace(位置, 尺度)` /
+  `random_negative_binomial(成功回数, 確率)` /
+  `random_hypergeometric(全体, 当たり, 引く個数)`：分布
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
+
 大きな変更は ADR とテストを先に作成します。

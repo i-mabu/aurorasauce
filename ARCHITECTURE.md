@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -547,6 +547,33 @@
   行番号付きの日本語実行エラー（`try` / `rescue` で
   受け止められる）。対話モードでも同じ。同名のレシピを
   定義した場合はそちらが優先される。予約語ではない
+- 組み込みレシピ `weighted_choices(list, 重み, 個数)` /
+  `weighted_sample(list, 重み, 個数)` /
+  `random_partition(list, グループ数)` /
+  `random_derangement(list)` / `random_order(個数)` /
+  `random_lognormal(平均, 標準偏差)` /
+  `random_beta(α, β)` / `random_gamma(形, 尺度)` /
+  `random_weibull(形, 尺度)` /
+  `random_cauchy(位置, 尺度)` /
+  `random_laplace(位置, 尺度)` /
+  `random_negative_binomial(成功回数, 確率)` /
+  `random_hypergeometric(全体, 当たり, 引く個数)`：
+  乱数の拡充 3。重み付きの復元・重複なし抽出、
+  グループ分け、元の位置に残らない並び替え、位置の順列、
+  対数正規・ベータ・ガンマ・ワイブル・コーシー・
+  ラプラス・負の二項・超幾何の分布。重みの決まりは
+  乱数の拡充 2 と同じで、重複なし抽出の個数は重みの
+  ある候補の数まで。グループ数は 1 から 10000 までで
+  個数の差は最大でも 1、要素 1 個の完全順列はエラー。
+  分布の形・α・β は正、尺度・標準偏差は 0 以上、
+  負の二項の成功回数は 1000000 までで確率は 0 より
+  大きく、超幾何の引く個数は 1000000 まで。どれも
+  既存の乱数と同じ生成器の並びを使い、`seed` で種を
+  固定すれば再現できる。元のリストは変えない。
+  形の違う入力や引数の個数違いは行番号付きの日本語
+  実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合は
+  そちらが優先される。予約語ではない
 - 組み込みレシピ `factorial(整数)` / `is_prime(整数)` /
   `divisors(整数)` / `prime_factors(整数)` /
   `digit_sum(整数)` / `digit_count(整数)` /
