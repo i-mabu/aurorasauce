@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.4.0 |
+| バージョン | v1.5.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -44,6 +44,15 @@
   再帰は受け止めず、`serve` は通常の戻りとして素通りする。
   `ask` の入力終了は受け止められる。`try` / `rescue` は予約語
 - `asl run examples/recovery.asl` による実行例
+- 条件繰り返しと中断・継続（Phase 8）：`while 条件 { ... }` は条件が
+  成り立つ間繰り返す（条件は毎回評価し、真偽値必須。最初から
+  成り立たなければ 0 回）。`break;` で繰り返しを抜け、`continue;` で
+  次の回へ進める（既存の `repeat` でも使え、一番内側の繰り返しだけに
+  効く。繰り返しの外では構文エラー）。無限ループへの備えとして
+  `while` 1 回の実行は 100 万回までで、超えると日本語の実行エラーに
+  なる（`try` / `rescue` で受け止められる）。
+  `while` / `break` / `continue` は予約語
+- `asl run examples/simmering.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -63,12 +72,13 @@ asl run examples/basket.asl
 asl run examples/seasoning.asl
 asl run examples/pantry.asl
 asl run examples/recovery.asl
+asl run examples/simmering.asl
 asl repl
 ```
 
 `asl repl` では文を 1 行ずつ入力して実行できます。式だけの入力
 （例: `1 + 2`）は値を表示し、末尾の `;` は省略できます。
-`if` / `repeat` / `recipe` / `try` の複数行ブロックは閉じ括弧が揃うまで
+`if` / `repeat` / `recipe` / `try` / `while` の複数行ブロックは閉じ括弧が揃うまで
 読み続け、エラーが出てもセッションは続きます。`:quit`（または
 入力の終わり）で終了し、`:help` で使い方を表示します。
 
