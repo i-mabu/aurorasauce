@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.11.0 |
+| バージョン | v1.12.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -110,6 +110,16 @@
   リストは変えず、新しいリストや値を返す。同名のレシピを定義した
   場合はそちらが優先される
 - `asl run examples/scores.asl` による実行例
+- コマンドライン引数（Phase 15）：`asl run shopping.asl 卵 牛乳` の
+  ようにファイル名の後ろに書いた引数を、組み込みレシピ `args()` で
+  文字列のリストとして受け取れる（引数が無ければ空のリスト。
+  数として使うときは `number(args()[0])` のように変換する）。
+  `-` で始まる引数もそのまま渡り、先頭の `--` は区切りとして
+  読み飛ばす。対話モードでも `asl repl 卵 牛乳` の形で渡せる。
+  呼び出すたびに新しいリストを返すので、受け取ったリストを
+  書き換えても次に受け取る引数は変わらない。同名のレシピを
+  定義した場合はそちらが優先される
+- `asl run examples/shopping.asl 卵 牛乳` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -136,6 +146,7 @@ asl run examples/calendar.asl
 asl run examples/notebook.asl
 asl run examples/recipe_card.asl
 asl run examples/scores.asl
+asl run examples/shopping.asl 卵 牛乳
 asl repl
 ```
 
