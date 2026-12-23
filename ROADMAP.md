@@ -1407,3 +1407,29 @@
   同じ文字数同士の違う位置の数
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📅 Phase 83: 日付と時刻の拡充 6
+
+- ✅ `is_same_week(日付, 日付)` /
+  `is_same_quarter(日付, 日付)` /
+  `is_same_fiscal_year(日付, 日付)`：
+  同週・同四半期・同年度の判定（時刻は見ない。
+  週は月曜始まり、年度は 4 月始まり）
+- ✅ `start_of_half_year(日付)` /
+  `end_of_half_year(日付)`：半期の初めと終わり
+  （1〜6 月・7〜12 月。日時入力は時刻を保つ）
+- ✅ `days_in_quarter(日付)`：四半期の日数。
+  `days_remaining_in_quarter(日付)` /
+  `days_remaining_in_fiscal_year(日付)`：
+  四半期・年度の残り日数
+  （その日自身は数えず、終わりの日は 0）
+- ✅ `business_days_in_year(年)`：年の営業日の数。
+  `weekend_days_in_month(年, 月)` /
+  `weekend_days_in_year(年)`：土日の日数
+  （祝日は見ない）
+- ✅ `date_from_day_of_year(年, 通日)`：
+  年内の通日からの日付（1 月 1 日が 1）。
+  `time_from_seconds(秒数)`：0 時からの秒数からの
+  時刻（0 から 86399 まで）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
