@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.17.0 |
+| バージョン | v1.18.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -174,6 +174,19 @@
   順のまま。対話モードでも同じで、`:help` に使い方を表示する。
   同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/ranking.asl` による実行例
+- 重複除去と集合演算（Phase 21）：`unique(list)` で重複を
+  取り除いた新しいリストを受け取れる（最初に現れた順のまま）。
+  リスト同士は `union(a, b)`（どちらかにあるもの）、
+  `intersection(a, b)`（両方にあるもの）、
+  `difference(a, b)`（左にだけあるもの）、
+  `symmetric_difference(a, b)`（どちらか一方にだけあるもの）で
+  比べられる。比べ方は `==` と同じ（入れ子は中身で比べ、
+  `1` と `1.0` は同じ、`1` と `true` は別）で、並びは最初に
+  現れた順。元のリストは変えず、リストでない引数や引数の
+  個数違いは行番号付きの日本語エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じで、`:help` に使い方を
+  表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/gathering.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -205,6 +218,8 @@ ASL_CHEF=オーロラ asl run examples/kitchen.asl
 asl run examples/resting.asl
 asl run examples/tasting_types.asl
 asl run examples/plating.asl
+asl run examples/ranking.asl
+asl run examples/gathering.asl
 asl repl
 ```
 
