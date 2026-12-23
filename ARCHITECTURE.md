@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -524,6 +524,28 @@
   行番号付きの日本語実行エラー（`try` / `rescue` で
   受け止められる）。対話モードでも同じ。同名のレシピを
   定義した場合はそちらが優先される。予約語ではない
+- 組み込みレシピ `starts_with(文字列, 部分)` /
+  `ends_with(文字列, 部分)` / `count_text(文字列, 部分)` /
+  `find_text(文字列, 部分)` / `take_text(文字列, 文字数)` /
+  `drop_text(文字列, 文字数)` / `split_words(文字列)` /
+  `wrap_text(文字列, 幅)`：文字列の拡充 2。先頭・末尾の
+  確認は空の部分をどの文字列でも `true` とする。出現回数は
+  重ならないように左から数え、出現位置は 0 始まりで
+  無ければ `-1`。先頭からの切り取りと読み飛ばしは、文字数
+  より多く指定したらある分だけを返す（リストの `take` /
+  `drop` と同じ流儀）。単語分割は空白（半角・全角の空白、
+  タブ、改行）の連続を区切りにし、空の文字列・空白だけの
+  文字列は空のリスト。折り返しは行のリストを返し、幅は
+  表示幅ではなく文字数で数える。元の改行は段落の区切り
+  として保ち（空行は空の行のまま）、段落の中では空白の
+  連続を半角空白 1 つにそろえて単語の境目で折る。幅より
+  長い単語は文字の境目で切り、最後の切れ端には次の単語を
+  続けられる。空の文字列は空のリスト。空の探す文字列、
+  負・整数でない文字数、1 未満・100 万を超える幅、
+  文字列・数値でない引数や引数の個数違いは行番号付きの
+  日本語実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合はそちらが
+  優先される。予約語ではない
 - `ask 質問`：質問を表示して 1 行の入力を文字列で返す式。質問は因子
   （文字列・変数・括弧など）で書き、表示形式で出す。入力は変換しない。
   `ask` は予約語。入力先は評価器へ差し込める（既定は標準入力）
