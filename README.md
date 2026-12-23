@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.6.0 |
+| バージョン | v1.7.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -60,6 +60,16 @@
   固定すると同じ並びを再現できる）、余り演算子 `%`（`10 % 3` は `1`）。
   引数は数値だけを受け付け、真偽値・文字列は日本語エラー
 - `asl run examples/measuring.asl` による実行例
+- ファイル分割（Phase 10）：`import "recipes.asl";` で別ファイルの
+  レシピ定義や変数を取り込む（書いた場所でそのまま実行される）。
+  拡張子 `.asl` は省略でき、相対パスは取り込むファイルのある
+  フォルダを基準に探す。同じファイルの二重取り込みは 1 回だけで、
+  循環取り込みは日本語エラー。取り込んだファイルで起きたエラーは
+  `ファイル名:行番号:` の形で場所が分かる。`import` はプログラムの
+  一番外側だけに書ける予約語。対話モードでも使え、その場合は
+  作業フォルダを基準に探す
+- `asl run examples/sharing.asl` による実行例
+  （`examples/sauce_book.asl` を取り込む）
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -81,6 +91,7 @@ asl run examples/pantry.asl
 asl run examples/recovery.asl
 asl run examples/simmering.asl
 asl run examples/measuring.asl
+asl run examples/sharing.asl
 asl repl
 ```
 
