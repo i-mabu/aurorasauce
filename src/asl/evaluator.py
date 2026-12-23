@@ -595,6 +595,21 @@ _BUILTIN_ARITY = {
     "percentile": 2,
     "minimum": 1,
     "maximum": 1,
+    # 📈 統計の拡充 2（Phase 44）。分布とばらつき、2 つの
+    # リストの関係。共分散も母集団と標本を名前で分ける。
+    "value_range": 1,
+    "interquartile_range": 1,
+    "mean_absolute_deviation": 1,
+    "median_absolute_deviation": 1,
+    "coefficient_of_variation": 1,
+    "geometric_mean": 1,
+    "harmonic_mean": 1,
+    "root_mean_square": 1,
+    "trimmed_mean": 2,
+    "deciles": 1,
+    "covariance": 2,
+    "sample_covariance": 2,
+    "correlation": 2,
     "args": 0,
     "env": (1, 2),
     "has_env": 1,
@@ -649,6 +664,19 @@ _STATISTICS_BUILTINS = frozenset(
         "percentile",
         "minimum",
         "maximum",
+        "value_range",
+        "interquartile_range",
+        "mean_absolute_deviation",
+        "median_absolute_deviation",
+        "coefficient_of_variation",
+        "geometric_mean",
+        "harmonic_mean",
+        "root_mean_square",
+        "trimmed_mean",
+        "deciles",
+        "covariance",
+        "sample_covariance",
+        "correlation",
     }
 )
 
@@ -1384,7 +1412,14 @@ class Evaluator:
         if name in _LIST_BUILTINS:
             return self._list_builtin(name, values, line)
         if name in _STATISTICS_BUILTINS:
-            return self._statistics_builtin(name, values, line)
+            try:
+                return self._statistics_builtin(name, values, line)
+            except OverflowError:
+                # 📈 巨大な値の対数・逆数・2 乗などで生じる
+                # あふれを、行番号付き日本語エラーへそろえる。
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
         if name in _COLLECTION_BUILTINS:
             return self._collection_builtin(name, values, line)
         if name in (
@@ -2333,22 +2368,7 @@ class Evaluator:
         # 空でないリストで、有限でない数値（無限大・NaN）は
         # 並び順や平均を決められないため受け付けない。並び替えは
         # 写しに対して行い、元のリストは変えない。
-        target = self._require_list(values[0], line, name)
-        if not target:
-            raise AslRuntimeError(
-                f"line {line}: 空のリストの{name}は求められません"
-            )
-        for item in target:
-            if not _is_number(item):
-                raise AslRuntimeError(
-                    f"line {line}: {name} できるのは"
-                    "数値だけのリストです"
-                )
-            if isinstance(item, float) and not math.isfinite(item):
-                raise AslRuntimeError(
-                    f"line {line}: {name} できるのは"
-                    "有限の数値だけのリストです"
-                )
+        target = self._require_numeric_list(values[0], line, name)
         if name in ("mode", "modes"):
             # 📈 最頻値。1 と 1.0 は同じ値として数える（== と同じ）。
             # mode は最も多い値のうち一番小さいものを返し、modes は
@@ -2397,6 +2417,118 @@ class Evaluator:
                     "0 から 100 の間で書いてください"
                 )
             return self._percentile_value(ordered, percent, line)
+        if name in (
+            "covariance",
+            "sample_covariance",
+            "correlation",
+        ):
+            return self._paired_statistics(
+                name, target, values[1], line
+            )
+        if name == "value_range":
+            return self._finite_statistic(
+                ordered[-1] - ordered[0], line
+            )
+        if name == "interquartile_range":
+            return self._finite_statistic(
+                self._percentile_value(ordered, 75, line)
+                - self._percentile_value(ordered, 25, line),
+                line,
+            )
+        if name == "deciles":
+            # 📈 10% 刻みの 9 個。percentile と同じ線形補間。
+            return [
+                self._percentile_value(ordered, percent, line)
+                for percent in range(10, 100, 10)
+            ]
+        if name == "trimmed_mean":
+            percent = values[1]
+            if not _is_number(percent) or (
+                isinstance(percent, float)
+                and not math.isfinite(percent)
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: trimmed_mean の割合は"
+                    "有限の数値で書いてください"
+                )
+            if percent < 0 or percent >= 50:
+                raise AslRuntimeError(
+                    f"line {line}: trimmed_mean の割合は "
+                    "0 以上 50 未満で書いてください"
+                )
+            # 📈 両端から切り取る個数は割合から切り捨てで決める。
+            # 50% 未満なので、真ん中が必ず残る。
+            cut = math.floor(len(ordered) * percent / 100)
+            kept = ordered[cut : len(ordered) - cut]
+            return self._finite_statistic(
+                sum(kept) / len(kept), line
+            )
+        if name in ("geometric_mean", "harmonic_mean"):
+            if any(item <= 0 for item in target):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "正の数値だけのリストです"
+                )
+            if name == "geometric_mean":
+                if all(item == target[0] for item in target):
+                    # 📈 すべて同じ値なら幾何平均もその値。
+                    # 対数を経由する丸め誤差を避ける。
+                    return float(target[0])
+                # 📈 積を直接作らず対数の平均から戻し、大きな値
+                # でも途中であふれにくくする。
+                return self._finite_statistic(
+                    math.exp(
+                        sum(math.log(item) for item in target)
+                        / len(target)
+                    ),
+                    line,
+                )
+            return self._finite_statistic(
+                len(target)
+                / sum(1 / item for item in target),
+                line,
+            )
+        if name == "root_mean_square":
+            return self._finite_statistic(
+                math.sqrt(
+                    sum(item * item for item in target)
+                    / len(target)
+                ),
+                line,
+            )
+        if name == "median_absolute_deviation":
+            center = self._percentile_value(ordered, 50, line)
+            deviations = sorted(
+                abs(item - center) for item in target
+            )
+            return self._finite_statistic(
+                self._percentile_value(deviations, 50, line),
+                line,
+            )
+        if name in (
+            "mean_absolute_deviation",
+            "coefficient_of_variation",
+        ):
+            mean = sum(target) / len(target)
+            if name == "mean_absolute_deviation":
+                return self._finite_statistic(
+                    sum(abs(item - mean) for item in target)
+                    / len(target),
+                    line,
+                )
+            if mean == 0:
+                raise AslRuntimeError(
+                    f"line {line}: 平均が 0 のリストの"
+                    "coefficient_of_variation は"
+                    "求められません"
+                )
+            deviation = math.sqrt(
+                sum((item - mean) ** 2 for item in target)
+                / len(target)
+            )
+            return self._finite_statistic(
+                deviation / abs(mean), line
+            )
         # 📈 ここから先は分散と標準偏差。variance /
         # standard_deviation は母集団として要素数で割り、
         # sample_ の付く方は標本として要素数 - 1 で割る
@@ -2423,6 +2555,99 @@ class Evaluator:
         if name.endswith("variance"):
             return variance
         return math.sqrt(variance)
+
+    def _require_numeric_list(
+        self, value: object, line: int, name: str
+    ) -> list[int | float]:
+        # 📈 統計の対象は数値だけ（真偽値は除く）の空でない
+        # リスト。有限でない数値は並び順や平均を決められない。
+        target = self._require_list(value, line, name)
+        if not target:
+            raise AslRuntimeError(
+                f"line {line}: 空のリストの{name}は求められません"
+            )
+        for item in target:
+            if not _is_number(item):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "数値だけのリストです"
+                )
+            if isinstance(item, float) and not math.isfinite(item):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "有限の数値だけのリストです"
+                )
+        return target
+
+    @staticmethod
+    def _finite_statistic(
+        value: int | float, line: int
+    ) -> int | float:
+        # 📈 巨大な整数と小数の混合や 2 乗で生じるあふれを、
+        # 行番号付き日本語エラーへそろえる。
+        if isinstance(value, float) and not math.isfinite(value):
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            )
+        return value
+
+    def _paired_statistics(
+        self,
+        name: str,
+        target: list[int | float],
+        other_value: object,
+        line: int,
+    ) -> int | float:
+        # 📈 共分散と相関。2 つのリストは同じ長さで、位置ごとに
+        # 対応付ける。covariance は母集団として要素数で割り、
+        # sample_covariance は要素数 - 1 で割る。correlation は
+        # -1 から 1 の範囲で、どちらかが一定の値だけなら
+        # ばらつきが無く求められない。
+        other = self._require_numeric_list(other_value, line, name)
+        if len(target) != len(other):
+            raise AslRuntimeError(
+                f"line {line}: {name} の 2 つのリストは"
+                "同じ長さにしてください"
+            )
+        if name == "sample_covariance" and len(target) < 2:
+            raise AslRuntimeError(
+                f"line {line}: {name} には "
+                "2 個以上の数値が必要です"
+            )
+        try:
+            mean = sum(target) / len(target)
+            other_mean = sum(other) / len(other)
+            paired = sum(
+                (item - mean) * (pair - other_mean)
+                for item, pair in zip(target, other, strict=True)
+            )
+            if name != "correlation":
+                divisor = (
+                    len(target) - 1
+                    if name == "sample_covariance"
+                    else len(target)
+                )
+                return self._finite_statistic(
+                    paired / divisor, line
+                )
+            spread = math.sqrt(
+                sum((item - mean) ** 2 for item in target)
+                * sum(
+                    (pair - other_mean) ** 2 for pair in other
+                )
+            )
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
+        if spread == 0:
+            raise AslRuntimeError(
+                f"line {line}: 一定の値だけのリストを含む"
+                "correlation は求められません"
+            )
+        result = self._finite_statistic(paired / spread, line)
+        # 📈 丸め誤差で範囲をわずかに超えたら端へ寄せる。
+        return max(-1.0, min(1.0, result))
 
     @staticmethod
     def _percentile_value(

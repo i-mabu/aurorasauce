@@ -322,6 +322,19 @@ def run_repl(
                     "求められます。"
                 )
                 print(
+                    "value_range / interquartile_range(list) で"
+                    "範囲と四分位範囲、mean_absolute_deviation / "
+                    "median_absolute_deviation(list) で絶対偏差、"
+                    "coefficient_of_variation(list) で変動係数、"
+                    "geometric_mean / harmonic_mean / "
+                    "root_mean_square(list) で幾何・調和・"
+                    "二乗平均、trimmed_mean(list, 割合) で"
+                    "刈り込み平均、deciles(list) で十分位数、"
+                    "covariance / sample_covariance / "
+                    "correlation(list, list) で共分散と相関が"
+                    "求められます。"
+                )
+                print(
                     "divide_trunc(a, b) で 0 の側へ切り捨てる除算、"
                     "sign(数値) で符号、clamp(値, 下限, 上限) で"
                     "範囲への収め、between(値, 下限, 上限) で"

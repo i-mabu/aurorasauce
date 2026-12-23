@@ -543,6 +543,24 @@ EXPECTED = {
         "AURORA: false\n"
         "AURORA: 回数は0以上です\n"
     ),
+    "distribution.asl": (
+        "AURORA: [8, 6, 9, 6, 7, 10, 6, 8]\n"
+        "AURORA: 4\n"
+        "AURORA: 2.25\n"
+        "AURORA: 1.25\n"
+        "AURORA: 1.5\n"
+        "AURORA: 0.1885618083164127\n"
+        "AURORA: 4.0\n"
+        "AURORA: 2.6666666666666665\n"
+        "AURORA: 3.5355339059327378\n"
+        "AURORA: 3.0\n"
+        "AURORA: [10, 20, 30, 40, 50, 60, 70, 80, 90]\n"
+        "AURORA: 2.5\n"
+        "AURORA: 2.857142857142857\n"
+        "AURORA: 0.9205746178983234\n"
+        "AURORA: [8, 6, 9, 6, 7, 10, 6, 8]\n"
+        "AURORA: 相関は求められません\n"
+    ),
     "sealing.asl": (
         "AURORA: 96\n"
         "AURORA: 4243722085\n"
