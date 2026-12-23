@@ -320,6 +320,28 @@ EXPECTED = {
         "AURORA: false\n"
         "AURORA: リンクではありません\n"
     ),
+    "packing.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        'AURORA: {"買い物": {"名前": "卵", "個数": "2"}, '
+        '"メモ": {"店": "市場"}}\n'
+        "AURORA: [買い物]\n名前=卵\n個数=2\n\n"
+        "[メモ]\n店=市場\n\n"
+        "AURORA: true\n"
+        "AURORA: [\n{\n"
+        '"名前": "卵"\n},\n{\n'
+        '"名前": "牛乳"\n}\n]\n'
+        'AURORA: {"名前": "卵"}\n{"名前": "牛乳"}\n\n'
+        "AURORA: | 名前 | 個数 |\n| --- | --- |\n"
+        "| 牛乳 | 1 |\n| 卵 | 2 |\n\n"
+        "AURORA: 名前\t個数\n牛乳\t1\n卵\t2\n\n"
+        "AURORA: 名前,個数\n牛乳,1\n卵,2\n\n"
+        "AURORA: 名前,個数\n卵,2\n牛乳,1\n\n"
+        "AURORA: 3\n"
+        "AURORA: セクションが必要です\n"
+    ),
     "seasons.asl": (
         "AURORA: [[0, 1, 2, 3, 4, 5, 6], "
         "[7, 8, 9, 10, 11, 12, 13], "

@@ -263,6 +263,19 @@ def run_repl(
                     "できます。"
                 )
                 print(
+                    "is_valid_query_string / is_valid_key_values / "
+                    "is_valid_markdown_table / is_valid_ini で"
+                    "検証、parse_ini / to_ini で INI の読み書き、"
+                    "json_lines_to_json / json_to_json_lines で "
+                    "JSON Lines と JSON の変換、"
+                    "csv_to_markdown_table / "
+                    "markdown_table_to_csv で CSV と Markdown 表の"
+                    "変換、format_csv で CSV の整形、"
+                    "sort_csv(文字列, 列) で見出しの列による"
+                    "並び替え、json_depth(値) で入れ子の深さが"
+                    "分かります。"
+                )
+                print(
                     "pattern_matches(文字列, パターン) で正規表現の"
                     "一致確認、pattern_find / pattern_find_all / "
                     "pattern_groups で取り出し、pattern_replace で"

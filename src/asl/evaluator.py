@@ -763,6 +763,22 @@ _BUILTIN_ARITY = {
     "to_key_values": 1,
     "parse_markdown_table": 1,
     "to_markdown_table": 1,
+    # 🧾 データ形式の拡充 3（Phase 63）。既存形式の検証、INI の
+    # 読み書き、形式同士の変換、CSV の整形と並び替え、JSON の
+    # 深さ。整形の幅と CSV の区切り文字は省略できる。
+    "is_valid_query_string": 1,
+    "is_valid_key_values": 1,
+    "is_valid_markdown_table": 1,
+    "parse_ini": 1,
+    "to_ini": 1,
+    "is_valid_ini": 1,
+    "json_lines_to_json": (1, 2),
+    "json_to_json_lines": 1,
+    "csv_to_markdown_table": (1, 2),
+    "markdown_table_to_csv": (1, 2),
+    "format_csv": (1, 2),
+    "sort_csv": (2, 3),
+    "json_depth": 1,
     # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
     # 使う辞書のリスト（records）の 2 形式。Phase 41 で区切り
     # 文字を 2 番目の引数で指定できるようにした（省略時は
@@ -1925,6 +1941,19 @@ class Evaluator:
             "to_key_values",
             "parse_markdown_table",
             "to_markdown_table",
+            "is_valid_query_string",
+            "is_valid_key_values",
+            "is_valid_markdown_table",
+            "parse_ini",
+            "to_ini",
+            "is_valid_ini",
+            "json_lines_to_json",
+            "json_to_json_lines",
+            "csv_to_markdown_table",
+            "markdown_table_to_csv",
+            "format_csv",
+            "sort_csv",
+            "json_depth",
         ):
             return self._data_format_builtin(name, values, line)
         if name in _PATTERN_BUILTINS:
@@ -5778,7 +5807,7 @@ class Evaluator:
             lines.append(delimiter.join(cells))
         return "".join(f"{text}\n" for text in lines)
 
-    # 📌 データ形式の拡充 2（Phase 52）
+    # 📌 データ形式の拡充 2（Phase 52）と拡充 3（Phase 63）
     def _data_format_builtin(
         self, name: str, values: list[object], line: int
     ) -> object:
@@ -5786,6 +5815,71 @@ class Evaluator:
         # Markdown 表を扱う。どれも新しい値の型は作らず、文字列・
         # 辞書・リストで行き来する。重なったキーや列数の違いなど、
         # 黙って捨てると情報が失われる形は日本語エラーにする。
+        # Phase 63 では既存形式の検証、INI の読み書き、形式同士の
+        # 変換、CSV の整形と並び替え、JSON の深さを足した。
+        if name in (
+            "is_valid_query_string",
+            "is_valid_key_values",
+            "is_valid_markdown_table",
+            "is_valid_ini",
+        ):
+            text = self._require_string(values[0], line, name)
+            try:
+                if name == "is_valid_query_string":
+                    self._parse_query_string(text, line)
+                elif name == "is_valid_key_values":
+                    self._parse_key_values(text, line)
+                elif name == "is_valid_markdown_table":
+                    self._parse_markdown_table(text, line)
+                else:
+                    self._parse_ini(text, line)
+            except AslRuntimeError:
+                return False
+            return True
+        if name == "parse_ini":
+            text = self._require_string(values[0], line, name)
+            return self._parse_ini(text, line)
+        if name == "to_ini":
+            target = self._require_dict(values[0], line, name)
+            return self._to_ini(target, line)
+        if name == "json_lines_to_json":
+            text = self._require_string(values[0], line, name)
+            items = self._parse_json_lines_text(text, line)
+            indent = self._json_indent(name, values, line)
+            return self._dump_json(items, line, indent=indent)
+        if name == "json_to_json_lines":
+            text = self._require_string(values[0], line, name)
+            value = self._parse_json_text(text, line)
+            if not isinstance(value, list):
+                raise AslRuntimeError(
+                    f"line {line}: json_to_json_lines に渡せるのは"
+                    "リストの JSON だけです"
+                )
+            lines = [
+                self._dump_json(item, line) for item in value
+            ]
+            return "".join(f"{item}\n" for item in lines)
+        if name == "json_depth":
+            return self._json_depth(values[0], line)
+        if name in (
+            "csv_to_markdown_table",
+            "markdown_table_to_csv",
+            "format_csv",
+        ):
+            delimiter = self._csv_delimiter(name, values, line)
+            text = self._require_string(values[0], line, name)
+            if name == "markdown_table_to_csv":
+                rows = self._parse_markdown_table(text, line)
+                return self._to_csv_text(
+                    rows, line, name, delimiter
+                )
+            parsed = self._parse_csv_rows(text, line, delimiter)
+            rows = [row for row, _ in parsed]
+            if name == "format_csv":
+                return self._csv_text(rows, delimiter)
+            return self._to_markdown_table(rows, line)
+        if name == "sort_csv":
+            return self._sort_csv(values, line)
         if name in ("csv_to_json", "json_to_csv"):
             delimiter = self._csv_delimiter(name, values, line)
             text = self._require_string(values[0], line, name)
@@ -6149,6 +6243,179 @@ class Evaluator:
             line,
             "to_markdown_table",
         )
+
+    def _parse_ini(
+        self, text: str, line: int
+    ) -> dict[str, dict[str, str]]:
+        # 🧾 [セクション] の見出しと「キー=値」の行を読む。空行と
+        # # / ; で始まる行は読み飛ばし、前後の空白は取り除く。
+        # セクションの外のキー、重なったセクションやキーは
+        # 知らせる。値は変換せず文字列のままにする。
+        result: dict[str, dict[str, str]] = {}
+        current: dict[str, str] | None = None
+        for number, row in enumerate(text.splitlines(), start=1):
+            stripped = row.strip()
+            if not stripped or stripped[0] in "#;":
+                continue
+            if stripped.startswith("["):
+                if not stripped.endswith("]") or len(stripped) < 3:
+                    raise AslRuntimeError(
+                        f"line {line}: parse_ini の {number} 行目は"
+                        "「[セクション]」の形で書いてください"
+                    )
+                section = stripped[1:-1].strip()
+                if not self._is_ini_section(section):
+                    raise AslRuntimeError(
+                        f"line {line}: parse_ini のセクション名 "
+                        f"'{section}' は使えません"
+                        f"（{number} 行目）"
+                    )
+                if section in result:
+                    raise AslRuntimeError(
+                        f"line {line}: parse_ini のセクション "
+                        f"'{section}' が重なっています"
+                        f"（{number} 行目）"
+                    )
+                current = {}
+                result[section] = current
+                continue
+            raw_key, separator, raw_value = row.partition("=")
+            key = raw_key.strip()
+            if current is None:
+                raise AslRuntimeError(
+                    f"line {line}: parse_ini の {number} 行目は"
+                    "セクションの外に書けません"
+                )
+            if not separator or not self._is_data_key(key):
+                raise AslRuntimeError(
+                    f"line {line}: parse_ini の {number} 行目は"
+                    "「キー=値」の形で書いてください"
+                )
+            if key in current:
+                raise AslRuntimeError(
+                    f"line {line}: parse_ini のキー '{key}' が"
+                    f"重なっています（{number} 行目）"
+                )
+            current[key] = raw_value.strip()
+        return result
+
+    def _to_ini(self, target: dict, line: int) -> str:
+        # 🧾 セクション名をキー、キーと値の辞書を値とする辞書を
+        # INI 文字列にする。セクションの間には空行を 1 行入れ、
+        # 各行の後ろに改行を付ける。空の辞書は空の文字列。
+        blocks: list[str] = []
+        for section, entries in target.items():
+            if not self._is_ini_section(section):
+                raise AslRuntimeError(
+                    f"line {line}: to_ini のセクション名 "
+                    f"'{section}' は使えません"
+                )
+            if not isinstance(entries, dict):
+                raise AslRuntimeError(
+                    f"line {line}: to_ini のセクション "
+                    f"'{section}' の値は辞書で書いてください"
+                )
+            lines = [f"[{section}]"]
+            for key, value in entries.items():
+                if not self._is_data_key(key):
+                    raise AslRuntimeError(
+                        f"line {line}: to_ini のキー '{key}' は"
+                        "使えません"
+                    )
+                text = self._data_scalar_text(
+                    value,
+                    line,
+                    "to_ini",
+                    f"セクション '{section}' のキー '{key}' の値",
+                )
+                lines.append(f"{key}={text}")
+            blocks.append("\n".join(lines) + "\n")
+        return self._check_data_text_result(
+            "\n".join(blocks), line, "to_ini"
+        )
+
+    @staticmethod
+    def _is_ini_section(section: str) -> bool:
+        # 🧾 セクション名は空でなく、角括弧や書けない文字を
+        # 含まないものにする（空白は中だけならよい）。
+        return (
+            bool(section)
+            and section == section.strip()
+            and not any(
+                char in "[]"
+                or ord(char) < 32
+                or ord(char) == 127
+                for char in section
+            )
+        )
+
+    def _sort_csv(
+        self, values: list[object], line: int
+    ) -> str:
+        # 🧾 1 行目を見出しとして、指定した列の文字列の
+        # 文字コード順に残りの行を並び替える（安定な並び替えで、
+        # 同じ値の行は元の順のまま）。列は見出しの名前か
+        # 0 始まりの位置で書き、区切り文字は 3 つ目の引数で
+        # 省略できる。
+        delimiter = self._csv_delimiter(
+            "sort_csv", [values[0], *values[2:]], line
+        )
+        text = self._require_string(values[0], line, "sort_csv")
+        parsed = self._parse_csv_rows(text, line, delimiter)
+        if not parsed:
+            raise AslRuntimeError(
+                f"line {line}: sort_csv には見出しの行が必要です"
+            )
+        header = parsed[0][0]
+        column = values[1]
+        if isinstance(column, str):
+            if column not in header:
+                raise AslRuntimeError(
+                    f"line {line}: sort_csv の列 '{column}' は"
+                    "見出しにありません"
+                )
+            index = header.index(column)
+        elif _is_number(column) and not isinstance(column, bool) and (
+            not isinstance(column, float) or column.is_integer()
+        ):
+            index = int(column)
+            if not 0 <= index < len(header):
+                raise AslRuntimeError(
+                    f"line {line}: sort_csv の列の位置は 0 から "
+                    f"{len(header) - 1} までです"
+                )
+        else:
+            raise AslRuntimeError(
+                f"line {line}: sort_csv の列は見出しの名前か"
+                "0 始まりの位置で書いてください"
+            )
+        rows = [row for row, _ in parsed[1:]]
+        rows.sort(key=lambda row: row[index])
+        return self._csv_text([header, *rows], delimiter)
+
+    def _json_depth(self, value: object, line: int) -> int:
+        # 🧾 値の入れ子の深さ。数値・文字列・真偽値は 0、空の
+        # リスト・辞書は 1、入れ子は中身の最大の深さに 1 を
+        # 足す。JSON にできない値（None や有限でない数値、
+        # 自分自身を含む値）は知らせる。
+        self._check_json_value(value, line, for_write=True)
+        return self._json_depth_inner(value, line)
+
+    def _json_depth_inner(self, value: object, line: int) -> int:
+        if isinstance(value, dict):
+            if not value:
+                return 1
+            return 1 + max(
+                self._json_depth_inner(item, line)
+                for item in value.values()
+            )
+        if isinstance(value, list):
+            if not value:
+                return 1
+            return 1 + max(
+                self._json_depth_inner(item, line) for item in value
+            )
+        return 0
 
     # 📌 正規表現（Phase 27 / 42 / 53）
     def _pattern_builtin(
