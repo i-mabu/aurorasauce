@@ -2740,3 +2740,36 @@ say stddev_values({"卵": 2, "牛乳": 4, "粉": 6});
   同名のレシピを定義した場合はそちらが優先され、
   予約語ではない
 - サンプルは `examples/stocking.asl`
+
+## 🔤 Phase 71：文字列の拡充 6（実装済み、#71）
+
+```asl
+say pascal_case("egg milk-powder");
+say constant_case("eggMilk HTTPServer");
+say sentence_case("  eGG milk ");
+say initials("egg milk", ".");
+say longest_word("egg milk powder");
+say char_counts("たまごた");
+say edit_distance("kitten", "sitting");
+say contains_all("卵と牛乳", ["卵", "牛乳"]);
+```
+
+- 変換・抽出・判定まわりの 13 件。識別子形式への
+  変換は Phase 60 の単語分けを共有し、単語の抽出は
+  `split_words` と同じ分け方にする
+- 文頭形式は前後の空白を取り除き、先頭だけを
+  大文字に、残りを小文字にそろえる。最長・最短の
+  単語と最頻の文字は同点で先に現れたものを返し、
+  単語が無ければ空の文字列、最頻の文字は空の
+  文字列をエラーにする
+- 編集距離は挿入・削除・置換を 1 手とし、計算量が
+  膨らみすぎないよう長さの積に上限を置く。候補の
+  包含判定は空でない文字列のリストだけを受け付け、
+  空のリストは `contains_any` が `false`、
+  `contains_all` が `true` になる
+- 形の違う入力や引数の個数違いは行番号付きの日本語
+  実行エラーで、`try` / `rescue` で受け止められる。
+  対話モードでも同じで、`:help` にも説明を出す。
+  同名のレシピを定義した場合はそちらが優先され、
+  予約語ではない
+- サンプルは `examples/wording.asl`
