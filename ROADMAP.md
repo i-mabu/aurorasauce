@@ -1121,3 +1121,25 @@
   平ら化（自分自身を含むリストはエラー）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📖 Phase 70: 辞書の拡充 5
+
+- ✅ `reverse_dict(dict)`：並びの逆転。
+  `strip_key_suffix(dict, 接尾辞)`：接尾辞で終わる
+  キーだけを短くする（空になるキーと重なりはエラー）
+- ✅ `take_entries(dict, 個数)` /
+  `drop_entries(dict, 個数)`：先頭からの抽出
+  （個数は 0 以上、要素数より多ければある分だけ）
+- ✅ `filter_key_prefix(dict, 接頭辞)` /
+  `filter_key_suffix(dict, 接尾辞)`：キーの
+  始まり・終わりでの絞り込み
+- ✅ `keys_by_value(dict)`：文字列の値ごとの
+  キー集め。`add_dicts(dict, dict)` /
+  `subtract_dicts(dict, dict)`：数値辞書の加減
+  （片方にしかないキーは 0 として計算）
+- ✅ `normalize_values(dict)`：合計が 1 になる
+  割合化。`range_values(dict)` /
+  `variance_values(dict)` / `stddev_values(dict)`：
+  値の幅・母分散・標準偏差
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
