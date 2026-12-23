@@ -121,6 +121,15 @@ EXPECTED = {
         "AURORA: 200\n"
         "AURORA: こんにちは、オーロラ\n"
     ),
+    "calendar.asl": (
+        "AURORA: 2026年12月23日（水）\n"
+        "AURORA: 水曜日\n"
+        "AURORA: 仕込みは 12/20 から\n"
+        "AURORA: 3\n"
+        "AURORA: 開始は 18:00\n"
+        "AURORA: 終了は 20:00\n"
+        "AURORA: 5400\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

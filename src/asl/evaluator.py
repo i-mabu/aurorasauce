@@ -25,7 +25,11 @@
 # 場所でそのまま実行する。同じファイルの二重取り込みは 1 回だけに
 # し、循環取り込みは日本語エラーにする。取り込んだファイルで
 # 起きたエラーは「ファイル名:行番号:」の形で場所を示す。
+# 日付・時刻（Phase 11）は新しい値の型を作らず、文字列で表す
+# （日付は "2026-12-23"、日時は "2026-12-23 13:05:09"）。
+# 現在時刻の取得先は評価器へ差し込めるので、テストでは固定できる。
 
+import datetime
 import math
 import re
 import secrets
@@ -190,7 +194,68 @@ _BUILTIN_ARITY = {
     "power": 2,
     "random": 2,
     "seed": 1,
+    "today": 0,
+    "now": 0,
+    "date": 3,
+    "datetime": 6,
+    "year": 1,
+    "month": 1,
+    "day": 1,
+    "hour": 1,
+    "minute": 1,
+    "second": 1,
+    "weekday": 1,
+    "add_days": 2,
+    "add_hours": 2,
+    "add_minutes": 2,
+    "add_seconds": 2,
+    "days_between": 2,
+    "seconds_between": 2,
+    "format_date": 2,
 }
+
+# 📅 日付・時刻の組み込み名。_builtin からまとめて振り分ける。
+_DATE_BUILTINS = frozenset(
+    {
+        "today",
+        "now",
+        "date",
+        "datetime",
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second",
+        "weekday",
+        "add_days",
+        "add_hours",
+        "add_minutes",
+        "add_seconds",
+        "days_between",
+        "seconds_between",
+        "format_date",
+    }
+)
+
+# 📅 曜日は日本語で返す（月曜始まり）。datetime.weekday() の
+# 0（月曜）から 6（日曜）に対応する。
+_WEEKDAY_NAMES = (
+    "月曜日",
+    "火曜日",
+    "水曜日",
+    "木曜日",
+    "金曜日",
+    "土曜日",
+    "日曜日",
+)
+
+# 📅 日付・日時の文字列の形。日付は "2026-12-23"、日時は
+# "2026-12-23 13:05:09"（区切りは空白か T）。桁数は固定する。
+_DATE_TEXT = re.compile(
+    r"(\d{4})-(\d{2})-(\d{2})"
+    r"(?:[ T](\d{2}):(\d{2}):(\d{2}))?"
+)
 
 # 🎲 乱数の生成器（SplitMix64）。Python の random に頼らず自前で
 # 持つことで、seed で種を固定した並びが Python のバージョンや
@@ -214,10 +279,14 @@ class Evaluator:
         input_fn: Callable[[str], str] | None = None,
         seed: int | None = None,
         source_path: str | Path | None = None,
+        clock: Callable[[], datetime.datetime] | None = None,
     ) -> None:
         # 💬 ask の入力先。既定は組み込み input で、テストでは
         # 固定の入力を返す関数を差し込める。
         self._input = input if input_fn is None else input_fn
+        # 📅 現在時刻の取得先。既定は実行環境のローカル時刻で、
+        # テストでは固定の時刻を返す関数を差し込める。
+        self._clock = datetime.datetime.now if clock is None else clock
         # 🎲 乱数の状態。種を渡せば並びを固定でき、渡さなければ
         # 実行のたびに違う並びになる。対話モードではセッションの
         # 間ずっと同じ評価器を使うので、並びはそのまま続く。
@@ -589,6 +658,8 @@ class Evaluator:
                     f"line {line}: 空のリストから pop はできません"
                 )
             return target.pop()
+        if name in _DATE_BUILTINS:
+            return self._date_builtin(name, values, line)
         if name in (
             "floor",
             "ceil",
@@ -655,6 +726,150 @@ class Evaluator:
                 f"line {line}: split の区切りは空にできません"
             )
         return text.split(separator)
+
+    def _date_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📅 日付・時刻は文字列で表す。日付は "2026-12-23"、日時は
+        # "2026-12-23 13:05:09"。today / now はローカル時刻を返し、
+        # 取得先（clock）は評価器へ差し込めるのでテストで固定できる。
+        if name == "today":
+            return self._current_moment().date().isoformat()
+        if name == "now":
+            return self._format_moment(self._current_moment())
+        if name in ("date", "datetime"):
+            labels = ("年", "月", "日", "時", "分", "秒")
+            parts = [
+                self._require_integer(value, line, name, label)
+                for value, label in zip(values, labels, strict=False)
+            ]
+            moment = self._make_moment(parts, line, name)
+            if name == "date":
+                return moment.date().isoformat()
+            return self._format_moment(moment)
+        if name in (
+            "year",
+            "month",
+            "day",
+            "hour",
+            "minute",
+            "second",
+            "weekday",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            if name == "weekday":
+                return _WEEKDAY_NAMES[moment.weekday()]
+            return getattr(moment, name)
+        if name in (
+            "add_days",
+            "add_hours",
+            "add_minutes",
+            "add_seconds",
+        ):
+            moment, has_time = self._parse_moment(values[0], line, name)
+            amount = self._require_integer(
+                values[1], line, name, "足す数"
+            )
+            unit = name.removeprefix("add_")
+            try:
+                shifted = moment + datetime.timedelta(**{unit: amount})
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                ) from None
+            # 📅 日付だけの入力へ日を足したら日付のまま返し、時刻を
+            # 足したときや日時入力のときは日時で返す。
+            if has_time or unit != "days":
+                return self._format_moment(shifted)
+            return shifted.date().isoformat()
+        if name in ("days_between", "seconds_between"):
+            start, _ = self._parse_moment(values[0], line, name)
+            end, _ = self._parse_moment(values[1], line, name)
+            difference = end - start
+            if name == "days_between":
+                # 📅 日付部分だけの差（時刻は見ない）。
+                return (end.date() - start.date()).days
+            # 📅 秒の差。日付だけの入力はその日の 0 時として数える。
+            return difference.days * 86400 + difference.seconds
+        # 📅 format_date は見本の文字列で整形する。
+        moment, _ = self._parse_moment(values[0], line, name)
+        pattern = self._require_string(values[1], line, name)
+        return self._format_with_pattern(moment, pattern)
+
+    def _current_moment(self) -> datetime.datetime:
+        moment = self._clock()
+        if isinstance(moment, datetime.datetime):
+            if moment.tzinfo is not None:
+                # 📅 時差付きの時刻はローカル時刻に直してから使う。
+                moment = moment.astimezone().replace(tzinfo=None)
+            return moment.replace(microsecond=0)
+        if isinstance(moment, datetime.date):
+            return datetime.datetime(
+                moment.year, moment.month, moment.day
+            )
+        raise TypeError("clock は datetime を返してください")
+
+    @staticmethod
+    def _format_moment(moment: datetime.datetime) -> str:
+        return moment.strftime("%Y-%m-%d %H:%M:%S")
+
+    @staticmethod
+    def _make_moment(
+        parts: list[int], line: int, name: str
+    ) -> datetime.datetime:
+        padded = parts + [0] * (6 - len(parts))
+        try:
+            return datetime.datetime(*padded)
+        except ValueError:
+            raise AslRuntimeError(
+                f"line {line}: {name} の日付・時刻は"
+                "存在しません（月・日・時・分・秒の範囲を"
+                "確認してください）"
+            ) from None
+
+    @staticmethod
+    def _parse_moment(
+        value: object, line: int, name: str
+    ) -> tuple[datetime.datetime, bool]:
+        if not isinstance(value, str):
+            raise AslRuntimeError(
+                f"line {line}: {name} に渡せるのは日付・日時の"
+                "文字列だけです"
+            )
+        matched = _DATE_TEXT.fullmatch(value.strip())
+        if matched is None:
+            raise AslRuntimeError(
+                f"line {line}: '{value}' は日付・日時の形では"
+                "ありません（例: \"2026-12-23\"、"
+                "\"2026-12-23 13:05:09\"）"
+            )
+        groups = matched.groups()
+        has_time = groups[3] is not None
+        parts = [int(group) for group in groups if group is not None]
+        moment = Evaluator._make_moment(parts, line, name)
+        return moment, has_time
+
+    @staticmethod
+    def _format_with_pattern(
+        moment: datetime.datetime, pattern: str
+    ) -> str:
+        # 📅 見本の文字列の目印を置き換える。YYYY（年）/ MM（月）/
+        # DD（日）/ HH（時）/ mm（分）/ ss（秒）は 0 埋め、W は
+        # 曜日の 1 文字（月・火・…）。目印でない文字はそのまま残る。
+        replacements = {
+            "YYYY": f"{moment.year:04d}",
+            "MM": f"{moment.month:02d}",
+            "DD": f"{moment.day:02d}",
+            "HH": f"{moment.hour:02d}",
+            "mm": f"{moment.minute:02d}",
+            "ss": f"{moment.second:02d}",
+            "W": _WEEKDAY_NAMES[moment.weekday()][0],
+        }
+        result = pattern
+        for token in ("YYYY", "MM", "DD", "HH", "mm", "ss", "W"):
+            result = result.replace(token, replacements[token])
+        return result
 
     @staticmethod
     def _to_number(value: object, line: int) -> int | float:
