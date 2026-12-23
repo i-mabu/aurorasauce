@@ -1,4 +1,4 @@
-# Bytecode / caches
+# 💡 Bytecode / caches
 __pycache__/
 *.py[cod]
 *$py.class
@@ -7,25 +7,25 @@ __pycache__/
 .mypy_cache/
 .pyre/
 
-# Packaging
+# 💡 Packaging
 build/
 dist/
 *.egg-info/
 .eggs/
 
-# Virtual environments
+# 💡 Virtual environments
 .venv/
 venv/
 env/
 ENV/
 
-# Coverage
+# 💡 Coverage
 .coverage
 .coverage.*
 htmlcov/
 coverage.xml
 
-# Editors / OS
+# 💡 Editors / OS
 .vscode/
 .idea/
 *.swp
@@ -33,12 +33,12 @@ coverage.xml
 .DS_Store
 Thumbs.db
 
-# Local environment and secrets
+# 💡 Local environment and secrets
 .env
 .env.*
 !.env.example
 
-# ASL runtime outputs and temporary files
+# 💡 ASL runtime outputs and temporary files
 *.asl.out
 .tmp/
 *.log

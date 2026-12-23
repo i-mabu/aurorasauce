@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# aurorasauce (Aurora Sauce Language) のワンコマンドビルド。
+# 🤖 aurorasauce (Aurora Sauce Language) のワンコマンドビルド。
 # repo 直下の .venv に開発依存関係を入れ、repo 標準の
 # scripts/verify.py（一括検証）までを一気に実行する。
 # 失敗したステップで止まり、どのステップで落ちたかを表示する。

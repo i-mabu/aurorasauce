@@ -52,7 +52,7 @@ def test_float_display_uses_python_str(tmp_path, capsys):
 
 
 def test_comparison_chain_evaluates_left_to_right(tmp_path, capsys):
-    # (1 < 2) == true は真。続く 3 > 2 > 1 は (3 > 2) が true になり、
+    # 💡 (1 < 2) == true は真。続く 3 > 2 > 1 は (3 > 2) が true になり、
     # true > 1 は「比べられるのは数値だけです」エラーになる。
     code, out, err = _run(tmp_path, capsys, "say 1 < 2 == true; say 3 > 2 > 1;")
 

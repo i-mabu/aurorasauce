@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = argument_parser.parse_args(argv)
 
-    # ⌨️ サブコマンドは run のみ。ここに来た時点で実行が確定している。
+    # 🤖 ⌨️ サブコマンドは run のみ。ここに来た時点で実行が確定している。
     try:
         run_source_file(args.file)
     except FileNotFoundError:

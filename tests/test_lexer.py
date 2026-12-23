@@ -51,7 +51,7 @@ def test_float_number_lexeme():
 
 
 def test_trailing_dot_is_not_part_of_number():
-    # 「1.」のドットは小数部に取り込まれない（直後に数字が必要）。
+    # 💡 「1.」のドットは小数部に取り込まれない（直後に数字が必要）。
     # 数値の後の単独の「.」は使えない文字としてエラーになる。
     with pytest.raises(SyntaxError, match="使えない文字 '.'"):
         Lexer("say 1.;").tokenize()

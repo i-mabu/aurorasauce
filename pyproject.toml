@@ -30,7 +30,7 @@ dev = [
     "pytest-cov>=6.0",
     "ruff>=0.6",
     "pip-audit>=2.7",
-    # scripts/verify.py invokes `python -m build`, so the build tool is
+    # 🎨 scripts/verify.py invokes `python -m build`, so the build tool is
     # part of dev: installing ".[dev]" alone makes the full verify run.
     "build>=1.0",
 ]

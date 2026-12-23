@@ -1,6 +1,4 @@
-# ==========================================
 # ✂️ 字句解析（Lexer）
-# ==========================================
 # ソース文字列を先頭から走査し、トークンの列に変換する。
 # 空白とコメント（# から行末まで）は読み飛ばし、改行で
 # 行番号を進める。扱えない文字や閉じられていない文字列は
@@ -13,7 +11,7 @@ from .tokens import Token, TokenType
 # float() で変換できず後段で落ちるため、ここで切り分ける。
 _ASCII_DIGITS = frozenset("0123456789")
 
-# 1 文字で確定する記号。
+# 💡 1 文字で確定する記号。
 _SINGLE = {
     ";": TokenType.SEMICOLON,
     "+": TokenType.PLUS,
@@ -29,7 +27,7 @@ _SINGLE = {
     "}": TokenType.RBRACE,
 }
 
-# 2 文字で 1 トークンになる比較演算子。
+# 🔐 2 文字で 1 トークンになる比較演算子。
 _DOUBLE = {
     "==": TokenType.EQ,
     "!=": TokenType.NEQ,
@@ -37,7 +35,7 @@ _DOUBLE = {
     ">=": TokenType.GTE,
 }
 
-# 予約語。ここに無い単語はすべて識別子（変数名）として扱う。
+# 💡 予約語。ここに無い単語はすべて識別子（変数名）として扱う。
 _KEYWORDS = {
     "say": TokenType.SAY,
     "add": TokenType.ADD,
@@ -72,7 +70,7 @@ class Lexer:
                 continue
 
             if char in "<>=!":
-                # 2 文字演算子を先に試し、無ければ 1 文字として読む。
+                # 💡 2 文字演算子を先に試し、無ければ 1 文字として読む。
                 # '!' は単独では使えないのでエラーにする。
                 pair = self.source[self.pos : self.pos + 2]
                 if pair in _DOUBLE:
@@ -115,7 +113,7 @@ class Lexer:
         return tokens
 
     def _skip_to_line_end(self) -> None:
-        # 改行そのものは消費しない（行番号の加算を空白処理に任せる）。
+        # 🔧 改行そのものは消費しない（行番号の加算を空白処理に任せる）。
         while self.pos < len(self.source) and self.source[self.pos] != "\n":
             self.pos += 1
 
@@ -136,7 +134,7 @@ class Lexer:
         ):
             self.pos += 1
 
-        # 小数部は「.」の直後に数字が続くときだけ取り込む。
+        # 💡 小数部は「.」の直後に数字が続くときだけ取り込む。
         if (
             self.pos + 1 < len(self.source)
             and self.source[self.pos] == "."

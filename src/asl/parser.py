@@ -1,10 +1,8 @@
-# ==========================================
 # 🌳 構文解析（Parser）
-# ==========================================
 # トークン列を再帰下降で読み、AST の文の列に変換する。
 # 式は優先順位の階層ごとにメソッドを分けている：
 #   比較（== != < <= > >=）→ 加減 → 乗除 → 因子（リテラル・変数・括弧・単項マイナス）
-# どれも左結合。構文の誤りは行番号付きの日本語 SyntaxError にする。
+# 💡 どれも左結合。構文の誤りは行番号付きの日本語 SyntaxError にする。
 
 import math
 
@@ -45,7 +43,7 @@ class Parser:
             program.append(self._statement())
         return program
 
-    # ---------- 文 ----------
+    # 📌 文
     def _statement(self) -> object:
         if self._at(TokenType.SAY):
             return self._say()
@@ -113,7 +111,7 @@ class Parser:
         self._expect(TokenType.RBRACE, "'}' が必要です")
         return statements
 
-    # ---------- 式 ----------
+    # 📌 式
     def _expression(self) -> object:
         return self._comparison()
 
@@ -192,7 +190,7 @@ class Parser:
             raise SyntaxError(f"line {token.line}: 数値が大きすぎます")
         return value
 
-    # ---------- トークン操作 ----------
+    # 🔐 トークン操作
     def _expect(self, token_type: TokenType, message: str) -> Token:
         if self._at(token_type):
             return self._take()

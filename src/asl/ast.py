@@ -1,6 +1,4 @@
-# ==========================================
 # 🌳 抽象構文木（AST）のノード
-# ==========================================
 # Parser が組み立てる木の部品。式（値を生むもの）と文（実行される
 # もの）を dataclass で表す。すべて不変（frozen）で、テストでは
 # 値の等しさで木全体を比較できる。
@@ -9,7 +7,7 @@
 from dataclasses import dataclass
 
 
-# ---- 式 ----
+# 📌 式
 @dataclass(frozen=True)
 class StringLiteral:
     value: str
@@ -39,7 +37,7 @@ class BinaryExpr:
     line: int
 
 
-# ---- 文 ----
+# 📌 文
 @dataclass(frozen=True)
 class SayStatement:
     expression: object

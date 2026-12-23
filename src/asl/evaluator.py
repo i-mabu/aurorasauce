@@ -1,6 +1,4 @@
-# ==========================================
 # ⚙️ 評価器（Evaluator）
-# ==========================================
 # AST を実行する。変数は Environment（名前→値の辞書）に保持し、
 # say は「AURORA: 値」の形で標準出力に書く。
 # 値の型は数値（int / float を区別しない）・文字列・真偽値の 3 種。
@@ -50,7 +48,7 @@ class Environment:
 
 
 def _is_number(value: object) -> bool:
-    # bool は数値として数えない（True を 1 として計算させない）。
+    # 🔧 bool は数値として数えない（True を 1 として計算させない）。
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
@@ -197,7 +195,7 @@ class Evaluator:
 
     @staticmethod
     def _display(value: object) -> str:
-        # 真偽値は Python の True / False ではなく言語の綴りで出す。
+        # 💡 真偽値は Python の True / False ではなく言語の綴りで出す。
         if isinstance(value, bool):
             return "true" if value else "false"
         return str(value)
