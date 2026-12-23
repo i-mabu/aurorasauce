@@ -1356,3 +1356,30 @@
   包含判定（空のリストはどこにでも現れる）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📖 Phase 81: 辞書の拡充 6
+
+- ✅ `take_last_entries(dict, 個数)` /
+  `drop_last_entries(dict, 個数)`：末尾からの抽出
+  （個数は 0 以上、要素数より多ければある分だけ）
+- ✅ `first_entry(dict)` / `last_entry(dict)` /
+  `entry_at(dict, 位置)`：先頭・末尾・指定位置の組
+  （位置は 0 始まり。空の辞書と範囲外はエラー）
+- ✅ `filter_key_contains(dict, 部分)`：
+  その部分を含むキーだけへの絞り込み
+  （空の部分は全部残る）。
+  `dict_from_keys(キー, 既定値)`：
+  キー一覧からの辞書の作成（重なりはエラー）
+- ✅ `multiply_dicts(dict, dict)`：
+  両方にあるキーだけの乗算。
+  `clamp_values(dict, 下限, 上限)`：
+  値を範囲の中に収める。
+  `round_values(dict[, 桁数])`：四捨五入
+  （桁数は省略時 0、-100 から 100 まで）
+- ✅ `cumulative_values(dict)`：先頭からの累積。
+  `rank_values(dict)`：大きい値からの順位
+  （同点は同じ順位、次の順位は飛ばす）。
+  `distinct_values(dict)`：重複を除いた値
+  （最初に現れた順、比べ方は `==` と同じ）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
