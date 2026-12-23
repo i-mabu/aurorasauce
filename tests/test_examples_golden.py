@@ -303,6 +303,29 @@ EXPECTED = {
         '"メモ": " 要確認 "}\n'
         "AURORA: 反転できません\n"
     ),
+    "memo.asl": (
+        "AURORA: 3\n"
+        "AURORA: 3\n"
+        "AURORA: 5\n"
+        "AURORA: たまごと牛乳と卵\n"
+        "AURORA: 卵\n"
+        "AURORA: 卵\n"
+        "AURORA: 卵  \n"
+        "AURORA:   卵\n"
+        "AURORA: > 卵\n"
+        "\n"
+        "> 牛乳\n"
+        "AURORA: 卵\n"
+        "  牛乳\n"
+        "小麦粉\n"
+        "AURORA: 1. 卵\n"
+        "2.\n"
+        "3. 牛乳\n"
+        "AURORA: 卵\n"
+        "牛乳\n"
+        "小麦粉\n"
+        "AURORA: 回数が合いません\n"
+    ),
     # 📁 作業フォルダ（一時フォルダ）に棚を作って整理する。
     "shelf.asl": (
         'AURORA: ["egg.txt"]\n'

@@ -273,6 +273,22 @@ _BUILTIN_ARITY = {
     "drop_text": 2,
     "split_words": 1,
     "wrap_text": 2,
+    # 🔤 文字列の拡充 3（Phase 38）。行数・単語数の数え上げ、
+    # 最後の出現位置、回数を指定した置換、先頭・末尾の
+    # 取り除きと空白の除去、行の字下げ・字上げ・番号付けと
+    # 行のリストの結合。
+    "count_lines": 1,
+    "count_words": 1,
+    "find_last_text": 2,
+    "replace_times": 4,
+    "remove_prefix": 2,
+    "remove_suffix": 2,
+    "trim_left": 1,
+    "trim_right": 1,
+    "indent_lines": 2,
+    "dedent_lines": 1,
+    "number_lines": 1,
+    "join_lines": 1,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -1300,6 +1316,30 @@ class Evaluator:
             items = self._require_list(values[0], line, name)
             separator = self._require_string(values[1], line, name)
             return separator.join(self._display(item) for item in items)
+        if name == "join_lines":
+            # 🔤 行のリストを改行でつなぐ（split_lines の逆）。
+            # 最後の行の後ろに改行は付けず、空のリストは空の
+            # 文字列。要素に改行が入っていると行の境目が
+            # 分からなくなるため知らせる。
+            items = self._require_list(values[0], line, name)
+            for index, item in enumerate(items, start=1):
+                if not isinstance(item, str):
+                    raise AslRuntimeError(
+                        f"line {line}: join_lines の {index} 番目は"
+                        "文字列で書いてください"
+                    )
+                if "\n" in item or "\r" in item:
+                    raise AslRuntimeError(
+                        f"line {line}: join_lines の {index} 番目に"
+                        "改行は入れられません"
+                    )
+            result = "\n".join(items)
+            if len(result) > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: join_lines の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            return result
 
         if name == "contains" and isinstance(values[0], list):
             # 🧺 リストの contains は、== と同じ比べ方で要素を探す
@@ -1455,6 +1495,105 @@ class Evaluator:
                     f"{_TEXT_RESULT_LIMIT} までです"
                 )
             return self._wrap_text(text, width)
+        if name == "count_lines":
+            # 🔤 行数は split_lines と同じ分け方で数える
+            # （空の文字列は 0 行、最後の改行の後ろに空の行は
+            # 作らない）。
+            return len(self._split_lines(text))
+        if name == "count_words":
+            # 🔤 単語数は split_words と同じ分け方で数える
+            # （空白だけの文字列は 0 語）。
+            return len(text.split())
+        if name == "find_last_text":
+            part = self._require_string(values[1], line, name)
+            if not part:
+                raise AslRuntimeError(
+                    f"line {line}: find_last_text の探す文字列は"
+                    "空にできません"
+                )
+            # 🔤 最後に見つかった位置（添字と同じ 0 始まり）。
+            # 無ければ find_text と同じく -1 を返す。
+            return text.rfind(part)
+        if name == "replace_times":
+            old = self._require_string(values[1], line, name)
+            new = self._require_string(values[2], line, name)
+            times = self._require_integer(
+                values[3], line, name, "回数"
+            )
+            if not old:
+                raise AslRuntimeError(
+                    f"line {line}: replace_times の探す文字列は"
+                    "空にできません"
+                )
+            if times < 0:
+                raise AslRuntimeError(
+                    f"line {line}: replace_times の回数は "
+                    "0 以上で書いてください"
+                )
+            # 🔤 左から重ならないように、指定した回数まで
+            # 置き換える。0 回はそのまま、見つかった数より
+            # 多い回数はある分だけ置き換える。
+            replaced = min(times, text.count(old))
+            result_length = len(text) + replaced * (
+                len(new) - len(old)
+            )
+            if result_length > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: replace_times の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            return text.replace(old, new, times)
+        if name in ("remove_prefix", "remove_suffix"):
+            part = self._require_string(values[1], line, name)
+            # 🔤 先頭・末尾にその部分があるときだけ取り除く。
+            # 無い場合と空の部分は、そのまま返す。
+            if name == "remove_prefix":
+                return text.removeprefix(part)
+            return text.removesuffix(part)
+        if name == "trim_left":
+            # 🔤 先頭の空白だけを取り除く（trim の片側版）。
+            return text.lstrip()
+        if name == "trim_right":
+            # 🔤 末尾の空白だけを取り除く（trim の片側版）。
+            return text.rstrip()
+        if name == "indent_lines":
+            prefix = self._require_string(values[1], line, name)
+            if "\n" in prefix or "\r" in prefix:
+                raise AslRuntimeError(
+                    f"line {line}: indent_lines の行頭に付ける"
+                    "文字列に改行は入れられません"
+                )
+            # 🔤 空でない行の先頭にだけ付け、空行は空のままに
+            # する。改行は LF にそろえ、最後の改行は付けない
+            # （split_lines と同じ分け方）。空の文字列はそのまま。
+            lines = self._split_lines(text)
+            result = "\n".join(
+                prefix + entry if entry else entry
+                for entry in lines
+            )
+            if len(result) > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: indent_lines の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            return result
+        if name == "dedent_lines":
+            return self._dedent_lines(text)
+        if name == "number_lines":
+            # 🔤 行の先頭に「1. 」のような番号を付ける。空行は
+            # 番号だけ（末尾の空白は付けない）。改行は LF に
+            # そろえ、最後の改行は付けない。空の文字列はそのまま。
+            lines = self._split_lines(text)
+            result = "\n".join(
+                f"{index}. {entry}" if entry else f"{index}."
+                for index, entry in enumerate(lines, start=1)
+            )
+            if len(result) > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: number_lines の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            return result
         # 🔤 split は区切りで分けてリストにする。空の区切りは弾く。
         separator = self._require_string(values[1], line, name)
         if not separator:
@@ -4880,6 +5019,30 @@ class Evaluator:
         if normalized.endswith("\n"):
             lines.pop()
         return lines
+
+    @classmethod
+    def _dedent_lines(cls, text: str) -> str:
+        # 🔤 空でない行に共通する先頭の空白（半角空白・タブ・
+        # 全角空白）を取り除く。空白だけの行は空の行にする。
+        # 改行は LF にそろえ、最後の改行は付けない
+        # （split_lines と同じ分け方）。空の文字列はそのまま。
+        lines = cls._split_lines(text)
+        indents = []
+        for entry in lines:
+            if not entry.strip():
+                continue
+            stripped = entry.lstrip(" \t　")
+            indents.append(entry[: len(entry) - len(stripped)])
+        common = ""
+        if indents:
+            common = indents[0]
+            for indent in indents[1:]:
+                while not indent.startswith(common):
+                    common = common[:-1]
+        return "\n".join(
+            entry[len(common) :] if entry.strip() else ""
+            for entry in lines
+        )
 
     @classmethod
     def _wrap_text(cls, text: str, width: int) -> list[str]:

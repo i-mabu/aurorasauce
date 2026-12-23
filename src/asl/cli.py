@@ -302,6 +302,17 @@ def run_repl(
                     "sort_dict_by_key / sort_dict_by_value で"
                     "並び替えができます。元の辞書は変わりません。"
                 )
+                print(
+                    "count_lines / count_words(文字列) で行数・"
+                    "単語数、find_last_text(文字列, 部分) で最後の"
+                    "出現位置、replace_times(文字列, 探す, 置き換え, "
+                    "回数) で回数を指定した置換、remove_prefix / "
+                    "remove_suffix で先頭・末尾の取り除き、"
+                    "trim_left / trim_right で片側の空白の除去、"
+                    "indent_lines / dedent_lines / number_lines で"
+                    "行の字下げ・字上げ・番号付け、"
+                    "join_lines(行のリスト) で行の結合ができます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
