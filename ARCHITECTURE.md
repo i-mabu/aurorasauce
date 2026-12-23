@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -642,6 +642,30 @@
   `rescue` で受け止められる）。対話モードでも同じ。
   同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
+- 組み込みレシピ `count_lines(文字列)` /
+  `count_words(文字列)` / `find_last_text(文字列, 部分)` /
+  `replace_times(文字列, 探す文字列, 置き換える文字列, 回数)` /
+  `remove_prefix(文字列, 部分)` /
+  `remove_suffix(文字列, 部分)` / `trim_left(文字列)` /
+  `trim_right(文字列)` /
+  `indent_lines(文字列, 行頭に付ける文字列)` /
+  `dedent_lines(文字列)` / `number_lines(文字列)` /
+  `join_lines(行のリスト)`：文字列の拡充 3。行数・単語数は
+  `split_lines` / `split_words` と同じ分け方で数える。
+  最後の出現位置は無ければ `-1`。回数を指定した置換は
+  左から重ならないように数え、0 回はそのまま、見つかった
+  数より多い回数はある分だけ置き換える。先頭・末尾の
+  取り除きは、無い場合と空の部分ではそのまま返す。
+  字下げは空でない行にだけ付け、字上げは空でない行に
+  共通する先頭の空白（半角空白・タブ・全角空白）を
+  取り除き、空白だけの行は空の行にする。行番号付けは
+  空行を番号だけにする。行の結合は `split_lines` の逆で、
+  要素への改行の混入は知らせる。行の整形は改行を LF に
+  そろえ、最後の改行は付けない。結果は 1000000 文字まで。
+  形の違う入力や引数の個数違いは行番号付きの日本語
+  実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合は
+  そちらが優先される。予約語ではない
 - `ask 質問`：質問を表示して 1 行の入力を文字列で返す式。質問は因子
   （文字列・変数・括弧など）で書き、表示形式で出す。入力は変換しない。
   `ask` は予約語。入力先は評価器へ差し込める（既定は標準入力）

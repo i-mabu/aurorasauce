@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.34.0 |
+| バージョン | v1.35.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -497,6 +497,32 @@
   同じで、`:help` に使い方を表示する。同名のレシピを
   定義した場合はそちらが優先される
 - `asl run examples/stockroom.asl` による実行例
+- 文字列の拡充 3（Phase 38）：`count_lines(文字列)` /
+  `count_words(文字列)` で行数・単語数の数え上げ
+  （分け方は `split_lines` / `split_words` と同じ。空の
+  文字列はどちらも 0）、`find_last_text(文字列, 部分)` で
+  最後の出現位置（無ければ `-1`）、
+  `replace_times(文字列, 探す文字列, 置き換える文字列, 回数)`
+  で左から指定した回数までの置換（0 回はそのまま、見つかった
+  数より多い回数はある分だけ）、`remove_prefix(文字列, 部分)` /
+  `remove_suffix(文字列, 部分)` で先頭・末尾の取り除き
+  （無い場合と空の部分はそのまま）、`trim_left(文字列)` /
+  `trim_right(文字列)` で片側だけの空白の除去、
+  `indent_lines(文字列, 行頭に付ける文字列)` で空でない行の
+  字下げ、`dedent_lines(文字列)` で共通する先頭の空白の
+  取り除き（空白だけの行は空の行）、`number_lines(文字列)` で
+  「1. 」のような行番号付け（空行は番号だけ）、
+  `join_lines(行のリスト)` で改行による結合
+  （`split_lines` の逆。最後の行の後ろに改行は付けず、空の
+  リストは空の文字列）ができる。行の整形は改行を LF に
+  そろえ、最後の改行は付けない。空の探す文字列、負・整数で
+  ない回数、行頭に付ける文字列や行の要素への改行の混入、
+  結果が 1000000 文字を超える形、文字列・リストでない引数や
+  引数の個数違いは行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも
+  同じで、`:help` に使い方を表示する。同名のレシピを
+  定義した場合はそちらが優先される
+- `asl run examples/memo.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -545,6 +571,7 @@ asl run examples/journal.asl
 asl run examples/scaling.asl
 asl run examples/lineup.asl
 asl run examples/stockroom.asl
+asl run examples/memo.asl
 asl repl
 ```
 
