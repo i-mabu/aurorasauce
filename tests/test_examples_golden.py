@@ -1232,6 +1232,27 @@ EXPECTED = {
         "AURORA: false\n"
         "AURORA: 何番目かは 1 以上です\n"
     ),
+    "signing.asl": (
+        "AURORA: 56\n"
+        "AURORA: 64\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 64\n"
+        "AURORA: false\n"
+        "AURORA: 128\n"
+        "AURORA: jc-Y\n"
+        "AURORA: 卵\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: e58db5\n"
+        "AURORA: SM6RA===\n"
+        "AURORA: e58db5\n"
+        "AURORA: <&Cu\n"
+        "AURORA: =E5=8D=B5=20=3D\n"
+        "AURORA: 卵 =\n"
+        "AURORA: 鍵が必要です\n"
+    ),
 }
 
 

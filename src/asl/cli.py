@@ -397,6 +397,19 @@ def run_repl(
                     "ハッシュ値の形の検証ができます。"
                 )
                 print(
+                    "hash_sha512_224 / hash_sha512_256 で"
+                    "切り詰めた SHA-512 のハッシュ、"
+                    "encode_ascii85 / decode_ascii85 / "
+                    "is_valid_ascii85 で Ascii85、"
+                    "base32_hex_to_hex / hex_to_base32_hex / "
+                    "base85_to_hex / hex_to_base85 で形の変換、"
+                    "encode_quoted_printable / "
+                    "decode_quoted_printable でメール向けの符号化、"
+                    "hmac_sha256(文字列, 鍵) / "
+                    "hmac_sha512(文字列, 鍵) で鍵付きの"
+                    "ハッシュができます。"
+                )
+                print(
                     "random_decimal() で 0 以上 1 未満の小数、"
                     "random_decimal_between(下限, 上限) で範囲の小数、"
                     "random_choice(list) で 1 つ選択、"
