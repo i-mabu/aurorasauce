@@ -633,6 +633,18 @@ def run_repl(
                     "できます。元の辞書は変わりません。"
                 )
                 print(
+                    "reverse_dict で並びの逆転、take_entries / "
+                    "drop_entries(dict, 個数) で先頭からの抽出、"
+                    "filter_key_prefix / filter_key_suffix で"
+                    "キーの絞り込み、strip_key_suffix で接尾辞"
+                    "外し、keys_by_value で値ごとのキー集め、"
+                    "add_dicts / subtract_dicts で数値辞書の加減、"
+                    "normalize_values で合計 1 の割合化、"
+                    "range_values / variance_values / "
+                    "stddev_values で値の集計ができます。"
+                    "元の辞書は変わりません。"
+                )
+                print(
                     "count_lines / count_words(文字列) で行数・"
                     "単語数、find_last_text(文字列, 部分) で最後の"
                     "出現位置、replace_times(文字列, 探す, 置き換え, "

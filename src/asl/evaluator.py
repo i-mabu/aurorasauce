@@ -411,6 +411,22 @@ _BUILTIN_ARITY = {
     "set_path": 3,
     "remove_path": 2,
     "dict_diff": 2,
+    # 📖 辞書の拡充 5（Phase 70）。並びの逆転・先頭からの
+    # 抽出、キーの接頭辞・接尾辞での絞り込みと接尾辞外し、
+    # 値ごとのキー集め、数値辞書の加減・割合化・集計。
+    "reverse_dict": 1,
+    "take_entries": 2,
+    "drop_entries": 2,
+    "filter_key_prefix": 2,
+    "filter_key_suffix": 2,
+    "strip_key_suffix": 2,
+    "keys_by_value": 1,
+    "add_dicts": 2,
+    "subtract_dicts": 2,
+    "normalize_values": 1,
+    "range_values": 1,
+    "variance_values": 1,
+    "stddev_values": 1,
     "first": 1,
     "last": 1,
     "take": 2,
@@ -1483,6 +1499,19 @@ _COLLECTION_BUILTINS = frozenset(
         "set_path",
         "remove_path",
         "dict_diff",
+        "reverse_dict",
+        "take_entries",
+        "drop_entries",
+        "filter_key_prefix",
+        "filter_key_suffix",
+        "strip_key_suffix",
+        "keys_by_value",
+        "add_dicts",
+        "subtract_dicts",
+        "normalize_values",
+        "range_values",
+        "variance_values",
+        "stddev_values",
         "first",
         "last",
         "take",
@@ -4266,6 +4295,22 @@ class Evaluator:
             "dict_diff",
         ):
             return self._dict_expansion4_builtin(name, values, line)
+        if name in (
+            "reverse_dict",
+            "take_entries",
+            "drop_entries",
+            "filter_key_prefix",
+            "filter_key_suffix",
+            "strip_key_suffix",
+            "keys_by_value",
+            "add_dicts",
+            "subtract_dicts",
+            "normalize_values",
+            "range_values",
+            "variance_values",
+            "stddev_values",
+        ):
+            return self._dict_expansion5_builtin(name, values, line)
         target = self._require_list(values[0], line, name)
         if name in ("first", "last"):
             if not target:
@@ -5667,6 +5712,170 @@ class Evaluator:
                 and not self._equal(value, other[key], set())
             ],
         }
+
+    def _dict_expansion5_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 辞書の拡充 5（Phase 70）。変換・抽出・集計のどれも
+        # 元の辞書は変えず、新しい辞書・リストや値を返す。
+        # 中身の値は参照で受け渡し、形の違う入力は行番号付き
+        # 日本語エラーにする。
+        target = self._require_dict(values[0], line, name)
+        if name == "reverse_dict":
+            return dict(reversed(list(target.items())))
+        if name in ("take_entries", "drop_entries"):
+            # 📖 個数は take / drop / top_entries と同じく、
+            # 要素数より多く指定したらある分だけを返す。
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            if count < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の個数は "
+                    "0 以上で書いてください"
+                )
+            items = list(target.items())
+            if name == "take_entries":
+                return dict(items[:count])
+            return dict(items[count:])
+        if name in (
+            "filter_key_prefix",
+            "filter_key_suffix",
+            "strip_key_suffix",
+        ):
+            affix = values[1]
+            label = (
+                "接頭辞" if name == "filter_key_prefix" else "接尾辞"
+            )
+            if not isinstance(affix, str):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の{label}は"
+                    "文字列で書いてください"
+                )
+            result: dict[str, object] = {}
+            for key, value in target.items():
+                if name == "filter_key_prefix":
+                    if key.startswith(affix):
+                        result[key] = value
+                elif name == "filter_key_suffix":
+                    if key.endswith(affix):
+                        result[key] = value
+                else:
+                    # 📖 strip_key_prefix の対。接尾辞で終わる
+                    # キーだけを短くし、空になるキーと重なりは
+                    # 黙って上書きせず知らせる。
+                    if affix and key.endswith(affix):
+                        new_key = key[: -len(affix)]
+                        if not new_key:
+                            raise AslRuntimeError(
+                                f"line {line}: strip_key_suffix "
+                                f"のキー '{key}' は接尾辞だけの"
+                                "キーです"
+                            )
+                    else:
+                        new_key = key
+                    if new_key in result:
+                        raise AslRuntimeError(
+                            f"line {line}: strip_key_suffix の"
+                            f"新しいキー '{new_key}' が"
+                            "重なっています"
+                        )
+                    result[new_key] = value
+            return result
+        if name == "keys_by_value":
+            # 📖 value_counts のキー版。値は文字列だけが対象で、
+            # 値の並びは最初に現れた順、キーの並びは元の順。
+            grouped: dict[str, list[str]] = {}
+            for key, value in target.items():
+                if not isinstance(value, str):
+                    raise AslRuntimeError(
+                        f"line {line}: keys_by_value のキー "
+                        f"'{key}' の値は文字列で書いてください"
+                    )
+                grouped.setdefault(value, []).append(key)
+            return grouped
+        if name in ("add_dicts", "subtract_dicts"):
+            # 📖 両方とも有限の数値だけの辞書が対象。片方に
+            # しかないキーは、もう片方を 0 として計算する。
+            # 並びは左の順のまま、右だけのキーが後ろに付く。
+            left = self._numeric_dict_values(target, line, name)
+            other = self._require_dict(values[1], line, name)
+            right = self._numeric_dict_values(other, line, name)
+            result = {}
+            for key in [*left, *(k for k in right if k not in left)]:
+                if name == "add_dicts":
+                    total = left.get(key, 0) + right.get(key, 0)
+                else:
+                    total = left.get(key, 0) - right.get(key, 0)
+                if isinstance(total, float) and not math.isfinite(
+                    total
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のキー '{key}' の"
+                        "結果が大きすぎます"
+                    )
+                result[key] = total
+            return result
+        numbers = self._numeric_dict_values(target, line, name)
+        if name == "normalize_values":
+            # 📖 合計が 1 になる割合に直す。負の値と合計 0 は
+            # 割合として読めないため知らせる。
+            if not numbers:
+                raise AslRuntimeError(
+                    f"line {line}: 空の辞書は割合に直せません"
+                )
+            for key, value in numbers.items():
+                if value < 0:
+                    raise AslRuntimeError(
+                        f"line {line}: normalize_values のキー "
+                        f"'{key}' の値は 0 以上で書いてください"
+                    )
+            total = sum(numbers.values())
+            if not math.isfinite(total):
+                raise AslRuntimeError(
+                    f"line {line}: normalize_values の合計が"
+                    "大きすぎます"
+                )
+            if total == 0:
+                raise AslRuntimeError(
+                    f"line {line}: 合計が 0 の辞書は"
+                    "割合に直せません"
+                )
+            return {
+                key: value / total
+                for key, value in numbers.items()
+            }
+        if not numbers:
+            labels = {
+                "range_values": "値の幅",
+                "variance_values": "分散",
+                "stddev_values": "標準偏差",
+            }
+            raise AslRuntimeError(
+                f"line {line}: 空の辞書の{labels[name]}は"
+                "求められません"
+            )
+        if name == "range_values":
+            width = max(numbers.values()) - min(numbers.values())
+            if isinstance(width, float) and not math.isfinite(width):
+                raise AslRuntimeError(
+                    f"line {line}: range_values の結果が"
+                    "大きすぎます"
+                )
+            return width
+        # 📖 分散は母分散（平均との差の二乗の平均）で、
+        # 標準偏差はその平方根。要素が 1 個ならどちらも 0。
+        mean = sum(numbers.values()) / len(numbers)
+        variance = sum(
+            (value - mean) ** 2 for value in numbers.values()
+        ) / len(numbers)
+        if not math.isfinite(variance):
+            raise AslRuntimeError(
+                f"line {line}: {name} の結果が大きすぎます"
+            )
+        if name == "variance_values":
+            return variance
+        return math.sqrt(variance)
 
     def _map_keys_builtin(
         self, target: dict, operation: object, line: int
