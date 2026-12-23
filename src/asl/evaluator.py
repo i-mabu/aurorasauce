@@ -18,9 +18,13 @@
 # 条件繰り返し（Phase 8）の while は条件が成り立つ間繰り返し、
 # break / continue は一番内側の繰り返しだけに効く。無限ループへの
 # 備えとして、while 1 回の実行は上限回数で日本語エラーにする。
+# 数値まわり（Phase 9）の丸め・絶対値・最大最小・平方根・累乗・
+# 乱数も組み込みレシピとして呼ぶ。乱数は種（seed）を固定すれば
+# 同じ並びを再現でき、余りは % 演算子で求める。
 
 import math
 import re
+import secrets
 from collections.abc import Callable
 
 from .ast import (
@@ -167,7 +171,23 @@ _BUILTIN_ARITY = {
     "values": 1,
     "has": 2,
     "remove": 2,
+    "floor": 1,
+    "ceil": 1,
+    "trunc": 1,
+    "round": 1,
+    "abs": 1,
+    "min": 2,
+    "max": 2,
+    "sqrt": 1,
+    "power": 2,
+    "random": 2,
+    "seed": 1,
 }
+
+# 🎲 乱数の生成器（SplitMix64）。Python の random に頼らず自前で
+# 持つことで、seed で種を固定した並びが Python のバージョンや
+# 実行環境によらず同じになる。既定の種は実行のたびに変える。
+_MASK64 = (1 << 64) - 1
 
 # 🔢 number が受け付ける形：符号（任意）＋数字＋小数部（任意）。
 # 空白は前後だけ許し、指数表記・16 進数・下線入りは受け付けない
@@ -182,11 +202,19 @@ def _is_number(value: object) -> bool:
 
 class Evaluator:
     def __init__(
-        self, input_fn: Callable[[str], str] | None = None
+        self,
+        input_fn: Callable[[str], str] | None = None,
+        seed: int | None = None,
     ) -> None:
         # 💬 ask の入力先。既定は組み込み input で、テストでは
         # 固定の入力を返す関数を差し込める。
         self._input = input if input_fn is None else input_fn
+        # 🎲 乱数の状態。種を渡せば並びを固定でき、渡さなければ
+        # 実行のたびに違う並びになる。対話モードではセッションの
+        # 間ずっと同じ評価器を使うので、並びはそのまま続く。
+        self._random_state = (
+            secrets.randbits(64) if seed is None else seed & _MASK64
+        )
         self.env = Environment()
         # 🍳 レシピは変数とは別の名前空間に置く。同名の変数と
         # レシピがあっても、名前だけなら変数、() 付きならレシピ。
@@ -424,6 +452,20 @@ class Evaluator:
                     f"line {line}: 空のリストから pop はできません"
                 )
             return target.pop()
+        if name in (
+            "floor",
+            "ceil",
+            "trunc",
+            "round",
+            "abs",
+            "min",
+            "max",
+            "sqrt",
+            "power",
+            "random",
+            "seed",
+        ):
+            return self._numeric_builtin(name, values, line)
         if name == "number":
             return self._to_number(values[0], line)
         if name == "text":
@@ -504,6 +546,161 @@ class Evaluator:
         if isinstance(result, float) and not math.isfinite(result):
             raise AslRuntimeError(f"line {line}: 数値が大きすぎます")
         return result
+
+    def _numeric_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> int | float:
+        # 🔢 数値まわりの組み込み。引数は数値だけを受け付け
+        # （真偽値・文字列はエラー）、丸めの結果は整数で返す。
+        if name == "seed":
+            seed = self._require_integer(values[0], line, name, "種")
+            self._random_state = seed & _MASK64
+            # 🎲 渡した種をそのまま返す（文としても式としても使える）。
+            return seed
+        if name == "random":
+            low = self._require_integer(values[0], line, name, "下限")
+            high = self._require_integer(values[1], line, name, "上限")
+            if low > high:
+                raise AslRuntimeError(
+                    f"line {line}: random の下限は上限以下で"
+                    "書いてください"
+                )
+            if high - low >= 1 << 64:
+                raise AslRuntimeError(
+                    f"line {line}: random の範囲が大きすぎます"
+                )
+            return low + self._random_below(high - low + 1)
+        if name in ("min", "max"):
+            left = self._require_number(values[0], line, name)
+            right = self._require_number(values[1], line, name)
+            # 🔢 どちらかをそのまま返すので、整数・小数の別は保たれる。
+            if name == "min":
+                return left if left <= right else right
+            return left if left >= right else right
+        if name == "power":
+            base = self._require_number(values[0], line, name)
+            exponent = self._require_number(values[1], line, name)
+            return self._power(base, exponent, line)
+
+        value = self._require_number(values[0], line, name)
+        if name == "abs":
+            return abs(value)
+        if name == "sqrt":
+            if value < 0:
+                raise AslRuntimeError(
+                    f"line {line}: sqrt に負の数は渡せません"
+                )
+            try:
+                return math.sqrt(value)
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 数値が大きすぎます"
+                ) from None
+        # 🔢 floor は小さい側、ceil は大きい側、trunc は 0 の側へ
+        # 寄せる。round は四捨五入（0.5 は 0 から遠い側へ）。
+        if isinstance(value, int):
+            return value
+        if not math.isfinite(value):
+            raise AslRuntimeError(f"line {line}: 数値が大きすぎます")
+        if name == "floor":
+            return math.floor(value)
+        if name == "ceil":
+            return math.ceil(value)
+        if name == "trunc":
+            return math.trunc(value)
+        return (
+            math.floor(value + 0.5)
+            if value >= 0
+            else math.ceil(value - 0.5)
+        )
+
+    @staticmethod
+    def _power(
+        base: int | float, exponent: int | float, line: int
+    ) -> int | float:
+        # 🔢 整数同士で指数が 0 以上なら整数のまま返す。それ以外は
+        # 小数で計算し、負の数の小数乗のような複素数になる形と
+        # 0 の負の累乗は日本語エラーにする。
+        if (
+            isinstance(base, int)
+            and isinstance(exponent, int)
+            and exponent >= 0
+        ):
+            # ⚠️ 巨大な累乗で止まらないよう、桁数の見積もりで弾く。
+            if abs(base) > 1 and exponent * math.log10(abs(base)) > 10000:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return base**exponent
+        if base == 0 and exponent < 0:
+            raise AslRuntimeError(
+                f"line {line}: 0 を負の数で累乗することはできません"
+            )
+        if base < 0 and not (
+            isinstance(exponent, int) or exponent.is_integer()
+        ):
+            raise AslRuntimeError(
+                f"line {line}: 負の数を小数で累乗することはできません"
+            )
+        try:
+            result = float(base) ** float(exponent)
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
+        if not math.isfinite(result):
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            )
+        return result
+
+    def _random_below(self, count: int) -> int:
+        # 🎲 0 以上 count 未満の整数。偏りが出ないよう、範囲に
+        # 収まらない値は捨てて引き直す（棄却サンプリング）。
+        if count == 1:
+            # 🎲 候補が 1 つでも生成器は 1 手進める
+            # （呼び出しの回数と並びの対応をそろえる）。
+            self._next_random()
+            return 0
+        limit = (1 << 64) - ((1 << 64) % count)
+        while True:
+            value = self._next_random()
+            if value < limit:
+                return value % count
+
+    def _next_random(self) -> int:
+        # 🎲 SplitMix64 の 1 手。状態を進めて 64 ビットの値を返す。
+        self._random_state = (
+            self._random_state + 0x9E3779B97F4A7C15
+        ) & _MASK64
+        value = self._random_state
+        value = ((value ^ (value >> 30)) * 0xBF58476D1CE4E5B9) & _MASK64
+        value = ((value ^ (value >> 27)) * 0x94D049BB133111EB) & _MASK64
+        return value ^ (value >> 31)
+
+    @staticmethod
+    def _require_number(
+        value: object, line: int, name: str
+    ) -> int | float:
+        if not _is_number(value):
+            raise AslRuntimeError(
+                f"line {line}: {name} に渡せるのは数値だけです"
+            )
+        return value
+
+    @staticmethod
+    def _require_integer(
+        value: object, line: int, name: str, label: str
+    ) -> int:
+        if not _is_number(value):
+            raise AslRuntimeError(
+                f"line {line}: {name} の{label}は数値で書いてください"
+            )
+        if isinstance(value, float) and not value.is_integer():
+            raise AslRuntimeError(
+                f"line {line}: {name} の{label}は整数で書いてください"
+            )
+        return int(value)
 
     @staticmethod
     def _slice_position(value: object, line: int, label: str) -> int:
@@ -804,6 +1001,14 @@ class Evaluator:
                         f"line {line}: 0 で割ることはできません"
                     )
                 return left / right
+            if operator == "%":
+                # 🔢 余りの符号は割る数の符号に合わせる
+                # （-10 % 3 は 2、10 % -3 は -2）。
+                if right == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: 0 で割った余りは求められません"
+                    )
+                return left % right
         except OverflowError:
             # 🔢 巨大な整数と小数の混合演算など、float 化できない計算。
             raise AslRuntimeError(

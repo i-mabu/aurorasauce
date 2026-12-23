@@ -40,6 +40,7 @@ _CONTINUATION_TAILS = frozenset(
         TokenType.MINUS,
         TokenType.STAR,
         TokenType.SLASH,
+        TokenType.PERCENT,
         TokenType.ASSIGN,
         TokenType.EQ,
         TokenType.NEQ,

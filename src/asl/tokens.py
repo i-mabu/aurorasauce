@@ -33,6 +33,7 @@ class TokenType(Enum):
     MINUS = auto()
     STAR = auto()
     SLASH = auto()
+    PERCENT = auto()
     # 💡 代入と比較
     ASSIGN = auto()
     EQ = auto()

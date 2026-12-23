@@ -144,10 +144,10 @@ def test_division_by_zero_is_rejected():
 
 def test_unknown_operator_is_rejected():
     statements = [
-        SayStatement(BinaryExpr(NumberLiteral(1), "%", NumberLiteral(2), 1))
+        SayStatement(BinaryExpr(NumberLiteral(1), "**", NumberLiteral(2), 1))
     ]
 
-    with pytest.raises(RuntimeError, match="知らない演算子 '%'"):
+    with pytest.raises(RuntimeError, match=r"知らない演算子 '\*\*'"):
         Evaluator().evaluate(statements)
 
 

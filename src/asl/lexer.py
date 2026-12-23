@@ -18,6 +18,7 @@ _SINGLE = {
     "-": TokenType.MINUS,
     "*": TokenType.STAR,
     "/": TokenType.SLASH,
+    "%": TokenType.PERCENT,
     "=": TokenType.ASSIGN,
     "<": TokenType.LT,
     ">": TokenType.GT,

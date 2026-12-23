@@ -1,7 +1,7 @@
 # 🌳 構文解析（Parser）
 # トークン列を再帰下降で読み、AST の文の列に変換する。
 # 式は優先順位の階層ごとにメソッドを分けている：
-#   比較（== != < <= > >=）→ 加減 → 乗除
+#   比較（== != < <= > >=）→ 加減 → 乗除・余り
 #   → 因子（リテラル・変数・呼び出し・添字・括弧・単項マイナス）
 # 💡 どれも左結合。構文の誤りは行番号付きの日本語 SyntaxError にする。
 
@@ -372,7 +372,11 @@ class Parser:
 
     def _multiplicative(self) -> object:
         node = self._factor()
-        while self._at(TokenType.STAR) or self._at(TokenType.SLASH):
+        while (
+            self._at(TokenType.STAR)
+            or self._at(TokenType.SLASH)
+            or self._at(TokenType.PERCENT)
+        ):
             operator = self._take()
             right = self._factor()
             node = BinaryExpr(node, operator.lexeme, right, operator.line)

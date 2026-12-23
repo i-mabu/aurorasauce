@@ -101,6 +101,19 @@ EXPECTED = {
         "AURORA: あと1分煮込む\n"
         "AURORA: 完成です\n"
     ),
+    "measuring.asl": (
+        "AURORA: 238\n"
+        "AURORA: 4\n"
+        "AURORA: 2\n"
+        "AURORA: 5\n"
+        "AURORA: 17\n"
+        "AURORA: 12\n"
+        "AURORA: 5\n"
+        "AURORA: 8\n"
+        "AURORA: 9.0\n"
+        "AURORA: 2\n"
+        "AURORA: 2\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"
