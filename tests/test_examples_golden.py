@@ -387,6 +387,17 @@ EXPECTED = {
         'AURORA: ["今日の献立は", "卵と牛乳を使", "います"]\n'
         "AURORA: 卵 牛乳 / 小麦粉 / 砂糖\n"
     ),
+    # 📁 作業フォルダ（一時フォルダ）に行単位で書いて読み戻す。
+    "journal.asl": (
+        "AURORA: journal/shopping.txt\n"
+        'AURORA: ["卵", "牛乳", "小麦粉", "砂糖", ""]\n'
+        "AURORA: 5\n"
+        "AURORA: shopping.txt\n"
+        "AURORA: journal\n"
+        "AURORA: txt\n"
+        "AURORA: shopping\n"
+        "AURORA: false\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

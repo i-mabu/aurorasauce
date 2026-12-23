@@ -198,6 +198,13 @@ def run_repl(
                     "copy_file / file_size でファイル操作ができます。"
                 )
                 print(
+                    "read_lines(パス) / write_lines(パス, 行のリスト) で"
+                    "行単位の読み書き、append_line / append_lines で"
+                    "行の追記、join_path(フォルダ, 名前) / path_name / "
+                    "path_folder / path_extension / path_stem / "
+                    "is_absolute_path でパス操作ができます。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"

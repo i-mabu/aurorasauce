@@ -372,6 +372,19 @@ _BUILTIN_ARITY = {
     "rename_file": 2,
     "copy_file": 2,
     "file_size": 1,
+    # 📁 ファイル操作の拡充 2（Phase 34）。行単位の読み書き・
+    # 追記と、実在を確かめないパス文字列の操作。join_path は
+    # 2 個以上の部分をつなぐ。
+    "read_lines": 1,
+    "write_lines": 2,
+    "append_line": 2,
+    "append_lines": 2,
+    "join_path": "2+",
+    "path_name": 1,
+    "path_folder": 1,
+    "path_extension": 1,
+    "path_stem": 1,
+    "is_absolute_path": 1,
     "parse_json": 1,
     "to_json": 1,
     # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
@@ -498,6 +511,16 @@ _FILE_BUILTINS = frozenset(
         "rename_file",
         "copy_file",
         "file_size",
+        "read_lines",
+        "write_lines",
+        "append_line",
+        "append_lines",
+        "join_path",
+        "path_name",
+        "path_folder",
+        "path_extension",
+        "path_stem",
+        "is_absolute_path",
     }
 )
 
@@ -1044,12 +1067,15 @@ class Evaluator:
 
     def _builtin(self, call: CallExpr, env: Environment) -> object:
         arity = _BUILTIN_ARITY[call.name]
-        if arity == "1+":
-            # 🧾 format は書式文字列 1 個以上ならいくつでもよい。
-            if not call.arguments:
+        if isinstance(arity, str) and arity.endswith("+"):
+            # 🧾 format は書式文字列 1 個以上、join_path はパスの
+            # 部分 2 個以上ならいくつでもよい。
+            minimum = int(arity[:-1])
+            if len(call.arguments) < minimum:
                 raise AslRuntimeError(
                     f"line {call.line}: {call.name} の引数は "
-                    "1 個以上ですが、0 個渡されています"
+                    f"{minimum} 個以上ですが、"
+                    f"{len(call.arguments)} 個渡されています"
                 )
         else:
             allowed = arity if isinstance(arity, tuple) else (arity,)
@@ -3134,6 +3160,52 @@ class Evaluator:
         # 実行する場所から見た場所で扱う）。絶対パスも書ける。
         # 内容は UTF-8 の文字列で、改行変換はしない（バイト列の
         # まま読み書きするので、書いた内容をそのまま読み戻せる）。
+        # 📁 パス操作（Phase 34）は文字列だけを扱い、ファイルや
+        # フォルダの実在は確かめない。区切りは実行環境の流儀で
+        # 読み、結果もその流儀で返す。
+        if name == "join_path":
+            parts = [
+                self._require_path(value, line, name) for value in values
+            ]
+            for part in parts[1:]:
+                if Path(part).is_absolute():
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の 2 つ目以降のパスは"
+                        "絶対パスにできません"
+                        "（前の部分が消えてしまうためです）"
+                    )
+            return str(Path(parts[0], *parts[1:]))
+        if name in (
+            "path_name",
+            "path_folder",
+            "path_extension",
+            "path_stem",
+            "is_absolute_path",
+        ):
+            target = Path(self._require_path(values[0], line, name))
+            if name == "path_name":
+                return target.name
+            if name == "path_folder":
+                # 📁 フォルダ部分が無い相対パスは空の文字列。
+                # ルート直下はルートそのものを返す。
+                parent = str(target.parent)
+                return "" if parent == "." else parent
+            if name == "path_extension":
+                # 📁 拡張子は点なしで返す。隠しファイルの先頭の
+                # 点や末尾の点は拡張子として扱わない。
+                return target.suffix.removeprefix(".")
+            if name == "path_stem":
+                # 📁 末尾の点だけの名前は点を取り除く
+                # （"memo." は "memo"）。隠しファイルの先頭の
+                # 点は名前の一部として残す。
+                if (
+                    not target.suffix
+                    and target.name.endswith(".")
+                    and target.name not in (".", "..")
+                ):
+                    return target.name[:-1]
+                return target.stem
+            return target.is_absolute()
         # 📁 list_files は引数なしで作業フォルダそのものを指す。
         if name == "list_files" and not values:
             path_text = "."
@@ -3176,7 +3248,7 @@ class Evaluator:
                 ) from None
         if name in ("rename_file", "copy_file"):
             return self._move_or_copy(name, values, path, path_text, line)
-        if name == "read_file":
+        if name in ("read_file", "read_lines"):
             try:
                 data = path.read_bytes()
             except OSError as error:
@@ -3184,12 +3256,20 @@ class Evaluator:
                     f"line {line}: {self._file_error('読めません', path_text, error)}"
                 ) from None
             try:
-                return data.decode("utf-8")
+                text = data.decode("utf-8")
             except UnicodeDecodeError:
                 raise AslRuntimeError(
                     f"line {line}: ファイルの文字コードが "
                     f"UTF-8 ではありません: {path_text}"
                 ) from None
+            # 📁 行単位の読み取りは split_lines と同じ分け方。
+            # 最後の改行の後ろに空の行は作らず、空のファイルは
+            # 0 行、途中の空行は残す。
+            if name == "read_lines":
+                return self._split_lines(text)
+            return text
+        if name in ("write_lines", "append_lines", "append_line"):
+            return self._write_lines(name, values, path, path_text, line)
         # 📁 書き込み・追記。内容の型を確かめてから開くので、
         # 型の誤りで既存の内容を消すことはない。write_file は
         # 上書き（無ければ作る）、append_file は末尾へ足す
@@ -3209,6 +3289,79 @@ class Evaluator:
                 f"line {line}: {self._file_error('書けません', path_text, error)}"
             ) from None
         return text
+
+    # 📁 行単位の書き込み・追記（Phase 34）。1 行は改行を含まない
+    # 文字列で、書くときは各行の後ろに LF を付ける（空のリストは
+    # 空のファイル）。内容を確かめてから開くので、形の誤りで
+    # 既存の内容を消したり足したりすることはない。追記では、
+    # 既存の末尾に改行が無ければ区切りの LF を先に足し、前の
+    # 行とくっつかないようにする。戻り値は write_file /
+    # append_file と同じく書いた値（行のリストは写し）。
+    def _write_lines(
+        self,
+        name: str,
+        values: list[object],
+        path: Path,
+        path_text: str,
+        line: int,
+    ) -> object:
+        if name == "append_line":
+            text = values[1]
+            if not isinstance(text, str):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の行は文字列で書いてください"
+                    "（text(値) で文字列にできます）"
+                )
+            lines = [text]
+        else:
+            raw = values[1]
+            if not isinstance(raw, list):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の行は文字列のリストで"
+                    "書いてください"
+                )
+            lines = []
+            for index, item in enumerate(raw):
+                if not isinstance(item, str):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の {index + 1} 行目は"
+                        "文字列で書いてください"
+                        "（text(値) で文字列にできます）"
+                    )
+                lines.append(item)
+        for index, item in enumerate(lines):
+            if "\n" in item or "\r" in item:
+                where = (
+                    "行"
+                    if name == "append_line"
+                    else f"{index + 1} 行目"
+                )
+                raise AslRuntimeError(
+                    f"line {line}: {name} の{where}に改行は"
+                    "入れられません"
+                    "（行ごとに分けて渡してください）"
+                )
+        body = "".join(f"{item}\n" for item in lines).encode("utf-8")
+        try:
+            if name == "write_lines":
+                with path.open("wb") as file:
+                    file.write(body)
+            else:
+                with path.open("a+b") as file:
+                    if body:
+                        file.seek(0, 2)
+                        if file.tell() > 0:
+                            file.seek(-1, 2)
+                            if file.read(1) not in (b"\n", b"\r"):
+                                file.write(b"\n")
+                        file.write(body)
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: {self._file_error('書けません', path_text, error)}"
+            ) from None
+        if name == "append_line":
+            return lines[0]
+        return list(lines)
 
     # 📁 フォルダの中身の一覧（Phase 25）。直下の名前だけを
     # 文字コード順に並べて返し、入れ子はたどらない。ファイルも
