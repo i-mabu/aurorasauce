@@ -890,6 +890,22 @@ _BUILTIN_ARITY = {
     "encode_url_plus": 1,
     "decode_url_plus": 1,
     "checksum_matches": (2, 3),
+    # 🔐 符号化とハッシュの拡充 3（Phase 65）。SHA3-224 /
+    # SHA3-384 と BLAKE2、Base85、16 進数寄りの Base32、
+    # Base32 と 16 進数の相互変換、ハッシュ値の形の検証。
+    "hash_sha3_224": 1,
+    "hash_sha3_384": 1,
+    "hash_blake2s": 1,
+    "hash_blake2b": 1,
+    "encode_base85": 1,
+    "decode_base85": 1,
+    "is_valid_base85": 1,
+    "encode_base32_hex": 1,
+    "decode_base32_hex": 1,
+    "is_valid_base32_hex": 1,
+    "base32_to_hex": 1,
+    "hex_to_base32": 1,
+    "is_valid_hash": (1, 2),
     "sort": (1, 2),
     "sort_by": (2, 3),
     "unique": 1,
@@ -1276,6 +1292,19 @@ _ENCODING_BUILTINS = frozenset(
         "encode_url_plus",
         "decode_url_plus",
         "checksum_matches",
+        "hash_sha3_224",
+        "hash_sha3_384",
+        "hash_blake2s",
+        "hash_blake2b",
+        "encode_base85",
+        "decode_base85",
+        "is_valid_base85",
+        "encode_base32_hex",
+        "decode_base32_hex",
+        "is_valid_base32_hex",
+        "base32_to_hex",
+        "hex_to_base32",
+        "is_valid_hash",
     }
 )
 
@@ -7473,6 +7502,10 @@ class Evaluator:
             "hash_sha512",
             "hash_sha3_256",
             "hash_sha3_512",
+            "hash_sha3_224",
+            "hash_sha3_384",
+            "hash_blake2s",
+            "hash_blake2b",
         ):
             # 🔐 小文字の 16 進数で返す。同じ文字列からは常に
             # 同じ値になり、少しでも違うと大きく変わる。方式は
@@ -7485,6 +7518,10 @@ class Evaluator:
                 "hash_sha512": hashlib.sha512,
                 "hash_sha3_256": hashlib.sha3_256,
                 "hash_sha3_512": hashlib.sha3_512,
+                "hash_sha3_224": hashlib.sha3_224,
+                "hash_sha3_384": hashlib.sha3_384,
+                "hash_blake2s": hashlib.blake2s,
+                "hash_blake2b": hashlib.blake2b,
             }[name]
             return algorithm(text.encode("utf-8")).hexdigest()
         if name in ("checksum_crc32", "checksum_adler32"):
@@ -7539,6 +7576,10 @@ class Evaluator:
                 "sha512": (hashlib.sha512, 128),
                 "sha3_256": (hashlib.sha3_256, 64),
                 "sha3_512": (hashlib.sha3_512, 128),
+                "sha3_224": (hashlib.sha3_224, 56),
+                "sha3_384": (hashlib.sha3_384, 96),
+                "blake2s": (hashlib.blake2s, 64),
+                "blake2b": (hashlib.blake2b, 128),
             }
             if len(values) == 3:
                 algorithm_name = self._require_string(
@@ -7549,8 +7590,9 @@ class Evaluator:
                     raise AslRuntimeError(
                         f"line {line}: {name} の方式は "
                         '"sha224" / "sha256" / "sha384" / '
-                        '"sha512" / "sha3_256" / "sha3_512" '
-                        "のどれかで書いてください"
+                        '"sha512" / "sha3_224" / "sha3_256" / '
+                        '"sha3_384" / "sha3_512" / "blake2s" / '
+                        '"blake2b" のどれかで書いてください' 
                     )
                 algorithm, digits = chosen
                 if len(stripped) != digits or any(
@@ -7585,6 +7627,8 @@ class Evaluator:
             "is_valid_url_encoded",
             "is_valid_base64_url",
             "is_valid_base32",
+            "is_valid_base85",
+            "is_valid_base32_hex",
         ):
             # 🔐 形として読めるかだけを true / false で返す。
             # 中身が文字列（UTF-8）として読めるかまでは見ない。
@@ -7597,11 +7641,85 @@ class Evaluator:
                     self._base64_url_bytes(text, name, line)
                 elif name == "is_valid_base32":
                     self._base32_bytes(text, name, line)
+                elif name == "is_valid_base85":
+                    self._base85_bytes(text, name, line)
+                elif name == "is_valid_base32_hex":
+                    self._base32_hex_bytes(text, name, line)
                 else:
                     self._url_bytes(text, name, line)
             except AslRuntimeError:
                 return False
             return True
+        if name == "is_valid_hash":
+            # 🔐 ハッシュ値の形だけを見る。方式を書かない場合は
+            # 対応する方式のどれかの桁数（56 / 64 / 96 / 128）の
+            # 16 進数なら true。方式の書き違いは false ではなく
+            # 書き方の誤りとして知らせる。前後の空白は取り除き、
+            # 大文字・小文字は区別しない。
+            digits_by_algorithm = {
+                "sha224": 56,
+                "sha256": 64,
+                "sha384": 96,
+                "sha512": 128,
+                "sha3_224": 56,
+                "sha3_256": 64,
+                "sha3_384": 96,
+                "sha3_512": 128,
+                "blake2s": 64,
+                "blake2b": 128,
+            }
+            if len(values) == 2:
+                algorithm_name = self._require_string(
+                    values[1], line, name
+                )
+                digits = digits_by_algorithm.get(algorithm_name)
+                if digits is None:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の方式は "
+                        '"sha224" / "sha256" / "sha384" / '
+                        '"sha512" / "sha3_224" / "sha3_256" / '
+                        '"sha3_384" / "sha3_512" / "blake2s" / '
+                        '"blake2b" のどれかで書いてください'
+                    )
+                allowed = {digits}
+            else:
+                allowed = set(digits_by_algorithm.values())
+            stripped = text.strip()
+            return len(stripped) in allowed and all(
+                char in "0123456789abcdefABCDEF"
+                for char in stripped
+            )
+        if name == "encode_base85":
+            # 🔐 4 バイトを 5 文字にする符号化で、Base64 より
+            # 短くなる。使う文字は空白を含まない。
+            result = base64.b85encode(
+                text.encode("utf-8")
+            ).decode("ascii")
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_base85":
+            return self._decode_bytes(
+                self._base85_bytes(text, name, line), name, line
+            )
+        if name == "encode_base32_hex":
+            # 🔐 Base32 の文字を 0 から 9 と A から V にした形。
+            # 並び順が元のバイト列の順とそろう。
+            result = base64.b32hexencode(
+                text.encode("utf-8")
+            ).decode("ascii")
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_base32_hex":
+            return self._decode_bytes(
+                self._base32_hex_bytes(text, name, line), name, line
+            )
+        if name in ("base32_to_hex", "hex_to_base32"):
+            # 🔐 文字列に戻さず、バイト列のまま形だけ変える。
+            if name == "base32_to_hex":
+                result = self._base32_bytes(text, name, line).hex()
+            else:
+                result = base64.b32encode(
+                    self._hex_bytes(text, name, line)
+                ).decode("ascii")
+            return self._check_encoding_result(result, name, line)
         if name == "encode_base32":
             # 🔐 大文字と数字 2 から 7 で書き、長さを 8 の倍数に
             # そろえる = の埋めを付ける。
@@ -7832,6 +7950,74 @@ class Evaluator:
             raise AslRuntimeError(
                 f"line {line}: {name} の文字列は"
                 "Base32 の形ではありません"
+            )
+        return data
+
+    @staticmethod
+    def _base85_bytes(text: str, name: str, line: int) -> bytes:
+        # 🔐 前後の空白だけ取り除く。5 文字で 4 バイトに戻し、
+        # 末尾の短い組は 2 文字から 4 文字まで。長さが 5 の
+        # 倍数より 1 多い形、使えない文字、値が大きすぎる組、
+        # 同じバイト列に複数の書き方がある形は受け付けない。
+        stripped = text.strip()
+        if len(stripped) % 5 == 1:
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Base85 の形ではありません"
+            )
+        try:
+            data = base64.b85decode(stripped.encode("ascii"))
+        except (ValueError, UnicodeEncodeError):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Base85 の形ではありません"
+            ) from None
+        if base64.b85encode(data).decode("ascii") != stripped:
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Base85 の形ではありません"
+            )
+        return data
+
+    @staticmethod
+    def _base32_hex_bytes(text: str, name: str, line: int) -> bytes:
+        # 🔐 文字は 0 から 9 と A から V。大文字・小文字の
+        # どちらでもよい。= の埋めは有っても無くてもよいが、
+        # 付ける場合は長さに合った個数だけに限る。末尾の
+        # 余りビットが 0 でない形も受け付けない。
+        stripped = text.strip().upper()
+        core = stripped.rstrip("=")
+        padding = len(stripped) - len(core)
+        expected = (-len(core)) % 8
+        if (
+            "=" in core
+            or len(core) % 8 in (1, 3, 6)
+            or (padding and padding != expected)
+            or any(
+                char not in "0123456789ABCDEFGHIJKLMNOPQRSTUV"
+                for char in core
+            )
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Base32hex の形ではありません"
+            )
+        try:
+            data = base64.b32hexdecode(
+                (core + "=" * expected).encode("ascii")
+            )
+        except (binascii.Error, UnicodeEncodeError):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Base32hex の形ではありません"
+            ) from None
+        if (
+            base64.b32hexencode(data).decode("ascii").rstrip("=")
+            != core
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Base32hex の形ではありません"
             )
         return data
 

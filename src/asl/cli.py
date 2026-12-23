@@ -348,6 +348,17 @@ def run_repl(
                     "できます。"
                 )
                 print(
+                    "hash_sha3_224 / hash_sha3_384 / "
+                    "hash_blake2s / hash_blake2b で別の方式の"
+                    "ハッシュ、encode_base85 / decode_base85 / "
+                    "is_valid_base85 で Base85、"
+                    "encode_base32_hex / decode_base32_hex / "
+                    "is_valid_base32_hex で Base32hex、"
+                    "base32_to_hex / hex_to_base32 で形の変換、"
+                    "is_valid_hash(ハッシュ値[, 方式]) で"
+                    "ハッシュ値の形の検証ができます。"
+                )
+                print(
                     "random_decimal() で 0 以上 1 未満の小数、"
                     "random_decimal_between(下限, 上限) で範囲の小数、"
                     "random_choice(list) で 1 つ選択、"

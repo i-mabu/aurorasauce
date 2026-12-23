@@ -342,6 +342,28 @@ EXPECTED = {
         "AURORA: 3\n"
         "AURORA: セクションが必要です\n"
     ),
+    "binding.asl": (
+        "AURORA: 56\n"
+        "AURORA: 96\n"
+        "AURORA: 64\n"
+        "AURORA: 128\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: false\n"
+        "AURORA: <&Cu\n"
+        "AURORA: 卵\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: SM6RA===\n"
+        "AURORA: 卵\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: e58db5\n"
+        "AURORA: 4WG3K===\n"
+        "AURORA: 方式の名前が違います\n"
+    ),
     "marking.asl": (
         "AURORA: true\n"
         "AURORA: false\n"
