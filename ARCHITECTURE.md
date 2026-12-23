@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -994,6 +994,39 @@
   日本語実行エラー（`try` / `rescue` で受け止められる）。
   対話モードでも同じ。同名のレシピを定義した場合はそちらが
   優先される。予約語ではない
+- 組み込みレシピ `hash_sha224(文字列)` /
+  `hash_sha3_256(文字列)` / `hash_sha3_512(文字列)` /
+  `is_valid_base64_url(文字列)` /
+  `is_valid_base32(文字列)` / `encode_base32(文字列)` /
+  `decode_base32(文字列)` /
+  `base64_to_base64_url(文字列)` /
+  `base64_url_to_base64(文字列)` /
+  `hex_to_base64_url(文字列)` /
+  `base64_url_to_hex(文字列)` /
+  `encode_url_plus(文字列)` / `decode_url_plus(文字列)` /
+  `checksum_matches(文字列, 数[, 種類])`：
+  符号化とハッシュの拡充 2。ハッシュは方式を名前に含め
+  （SHA-224 は 56 桁、SHA3-256 は 64 桁、SHA3-512 は
+  128 桁で、64 桁でも SHA-256 とは別の値）、小文字の
+  16 進数で返す。形の検証は中身が文字列として読めるか
+  までは見ない。Base32 は大文字と数字 2 から 7 で書き
+  `=` の埋めを付け、復号では小文字と埋め無しも受けるが、
+  埋めの個数が合わない形と末尾の余りビットが 0 でない形は
+  受け付けない。Base64 の標準形・URL 用・16 進数の変換は
+  文字列に戻さずバイト列のまま形だけ変える。URL 用は
+  `-` と `_` を使い `=` の埋めを付けない。フォーム形式は
+  空白を `+` にし、`+` そのものは `%2B` にする（既存の
+  `encode_url` / `decode_url` の決まりは変わらない）。
+  チェックサムの照合は種類（`"crc32"` / `"adler32"`、
+  省略時は CRC32）を選び、比べる数は 0 から 4294967295
+  までの整数。`hash_matches` は 3 つ目の引数で方式
+  （`"sha224"` / `"sha256"` / `"sha384"` / `"sha512"` /
+  `"sha3_256"` / `"sha3_512"`）を指定でき、書かない場合は
+  従来どおり長さから SHA-256 / SHA-384 / SHA-512 を決める。
+  形の違う入力や引数の個数違いは行番号付きの日本語
+  実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合は
+  そちらが優先される。予約語ではない
 - `ask 質問`：質問を表示して 1 行の入力を文字列で返す式。質問は因子
   （文字列・変数・括弧など）で書き、表示形式で出す。入力は変換しない。
   `ask` は予約語。入力先は評価器へ差し込める（既定は標準入力）

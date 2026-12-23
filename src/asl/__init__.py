@@ -5,6 +5,6 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("aurora-sauce-language")
 except PackageNotFoundError:  # インストールせずソースから使う場合
-    __version__ = "1.50.0"
+    __version__ = "1.51.0"
 
 __all__ = ["__version__"]
