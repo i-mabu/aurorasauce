@@ -665,6 +665,25 @@ EXPECTED = {
         'AURORA: {"卵": 2, "牛乳": 1, "小麦粉": 3}\n'
         "AURORA: 空の辞書の平均は求められません\n"
     ),
+    "nameplates.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: Milk\n"
+        "AURORA: Egg And Milk\n"
+        "AURORA: eGG\n"
+        "AURORA: 乳牛と卵\n"
+        "AURORA: 卵 と 牛乳\n"
+        "AURORA: 小麦粉と砂…\n"
+        "AURORA: 卵\n"
+        "AURORA: 材料: 卵\n"
+        "AURORA: 材料: 卵\n"
+        "AURORA: 卵です\n"
+        "AURORA: 省略記号より短くはできません\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

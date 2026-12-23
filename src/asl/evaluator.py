@@ -114,6 +114,7 @@ import os
 import re
 import secrets
 import time
+import unicodedata
 import zlib
 from collections.abc import Callable, Iterable, Mapping
 from decimal import ROUND_HALF_UP, Decimal, localcontext
@@ -299,6 +300,21 @@ _BUILTIN_ARITY = {
     "dedent_lines": 1,
     "number_lines": 1,
     "join_lines": 1,
+    # 🔤 文字列の拡充 4（Phase 49）。判定・大文字小文字の変換・
+    # 空白の整形・切り詰め・先頭と末尾の保証。truncate_text の
+    # 省略記号は省略できる。
+    "is_blank": 1,
+    "is_digits": 1,
+    "is_letters": 1,
+    "is_palindrome": 1,
+    "capitalize_text": 1,
+    "title_case": 1,
+    "swap_case": 1,
+    "reverse_text": 1,
+    "collapse_spaces": 1,
+    "truncate_text": (2, 3),
+    "ensure_prefix": 2,
+    "ensure_suffix": 2,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -1886,6 +1902,91 @@ class Evaluator:
             if len(result) > _TEXT_RESULT_LIMIT:
                 raise AslRuntimeError(
                     f"line {line}: number_lines の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            return result
+        if name in ("is_blank", "is_digits", "is_letters", "is_palindrome"):
+            # 🔤 空白だけか、数字だけか、文字だけか、回文かの判定。
+            # 数字は全角を含む十進数字、文字は仮名・漢字・
+            # アルファベットなどの文字カテゴリで見る。空の文字列は
+            # is_blank と is_palindrome だけ true で、数字だけ・
+            # 文字だけとは言わない。回文は大小・空白も含めて
+            # そのまま比べる。
+            if name == "is_blank":
+                return not text.strip()
+            if name == "is_digits":
+                return bool(text) and all(
+                    unicodedata.category(char) == "Nd" for char in text
+                )
+            if name == "is_letters":
+                return bool(text) and all(
+                    unicodedata.category(char).startswith("L")
+                    for char in text
+                )
+            return text == text[::-1]
+        if name == "capitalize_text":
+            # 🔤 先頭の 1 文字だけを大文字にし、残りは変えない
+            # （空の文字列はそのまま）。
+            return text[:1].upper() + text[1:]
+        if name == "title_case":
+            # 🔤 空白で区切られた単語ごとに、先頭を大文字・残りを
+            # 小文字にする。区切りの空白はそのまま保つ。
+            return "".join(
+                part
+                if part.isspace()
+                else part[:1].upper() + part[1:].lower()
+                for part in re.split(r"(\s+)", text)
+            )
+        if name == "swap_case":
+            # 🔤 大文字と小文字を入れ替える。
+            return text.swapcase()
+        if name == "reverse_text":
+            # 🔤 文字の並びを逆にする（文字単位。結合文字や
+            # 絵文字のつながりは分けられることがある）。
+            return text[::-1]
+        if name == "collapse_spaces":
+            # 🔤 空白（改行や全角空白を含む）の連続を半角空白
+            # 1 つにそろえ、前後の空白は取り除く。
+            return " ".join(text.split())
+        if name == "truncate_text":
+            length = self._require_integer(
+                values[1], line, name, "文字数"
+            )
+            if length < 0:
+                raise AslRuntimeError(
+                    f"line {line}: truncate_text の文字数は "
+                    "0 以上で書いてください"
+                )
+            if length > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: truncate_text の文字数は "
+                    f"{_TEXT_RESULT_LIMIT} までです"
+                )
+            marker = "…"
+            if len(values) == 3:
+                marker = self._require_string(values[2], line, name)
+            # 🔤 収まる場合はそのまま返し、超える場合だけ省略
+            # 記号を含めて指定の文字数に切り詰める。
+            if len(text) <= length:
+                return text
+            if length < len(marker):
+                raise AslRuntimeError(
+                    f"line {line}: truncate_text の文字数は省略記号の"
+                    "長さ以上で書いてください"
+                )
+            return text[: length - len(marker)] + marker
+        if name in ("ensure_prefix", "ensure_suffix"):
+            part = self._require_string(values[1], line, name)
+            # 🔤 先頭・末尾にその部分が無ければ付け、あれば
+            # そのまま返す（remove_prefix / remove_suffix の逆）。
+            # 空の部分は何もしない。
+            if name == "ensure_prefix":
+                result = text if text.startswith(part) else part + text
+            else:
+                result = text if text.endswith(part) else text + part
+            if len(result) > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
                     f"{_TEXT_RESULT_LIMIT} 文字までです"
                 )
             return result

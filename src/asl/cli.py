@@ -423,6 +423,15 @@ def run_repl(
                     "行の字下げ・字上げ・番号付け、"
                     "join_lines(行のリスト) で行の結合ができます。"
                 )
+                print(
+                    "is_blank / is_digits / is_letters / "
+                    "is_palindrome(文字列) で判定、"
+                    "capitalize_text / title_case / swap_case / "
+                    "reverse_text で変換、collapse_spaces で空白の"
+                    "整形、truncate_text(文字列, 文字数) で切り詰め、"
+                    "ensure_prefix / ensure_suffix で先頭・末尾の"
+                    "保証ができます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
