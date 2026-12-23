@@ -1345,6 +1345,22 @@ EXPECTED = {
         "AURORA: 1\n"
         "AURORA: その番目の単語はありません\n"
     ),
+    "daybook.asl": (
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 2026-07-01\n"
+        "AURORA: 2026-12-31\n"
+        "AURORA: 92\n"
+        "AURORA: 8\n"
+        "AURORA: 98\n"
+        "AURORA: 261\n"
+        "AURORA: 8\n"
+        "AURORA: 104\n"
+        "AURORA: 2024-02-29\n"
+        "AURORA: 13:05:09\n"
+        "AURORA: その秒数は時刻にできません\n"
+    ),
     "tidying.asl": (
         'AURORA: [["卵", "牛乳", "小麦粉"], ["牛乳", "小麦粉"], '
         '["小麦粉"], []]\n'

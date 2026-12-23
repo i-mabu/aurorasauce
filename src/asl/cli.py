@@ -852,6 +852,22 @@ def run_repl(
                     "days_remaining_in_year で残り日数、"
                     "iso_week_text で ISO 週表記が求められます。"
                 )
+                print(
+                    "is_same_week / is_same_quarter / "
+                    "is_same_fiscal_year で同週・同四半期・"
+                    "同年度の判定、start_of_half_year / "
+                    "end_of_half_year で半期の初めと終わり、"
+                    "days_in_quarter / "
+                    "days_remaining_in_quarter / "
+                    "days_remaining_in_fiscal_year で四半期と"
+                    "年度の日数・残り日数、"
+                    "business_days_in_year / "
+                    "weekend_days_in_month / "
+                    "weekend_days_in_year で営業日と週末の日数、"
+                    "date_from_day_of_year(年, 通日) で日付、"
+                    "time_from_seconds(秒数) で時刻が"
+                    "求められます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
