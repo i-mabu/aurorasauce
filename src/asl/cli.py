@@ -570,6 +570,17 @@ def run_repl(
                     "end_of_quarter で四半期の初めと終わり、"
                     "age_on(誕生日, 対象日) で満年齢が求められます。"
                 )
+                print(
+                    "month_calendar(年, 月) で月カレンダー、"
+                    "days_in_year / next_weekday / prev_weekday で"
+                    "年の日数と前後の曜日、fiscal_year / "
+                    "fiscal_quarter で年度、japanese_era / eto / "
+                    "zodiac_sign / season で元号・干支・星座・"
+                    "季節、relative_day_text(日付, 基準日) で"
+                    "相対的な日の言い方、overlap_days で期間の"
+                    "重なり、month_range で月の並びが"
+                    "求められます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

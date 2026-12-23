@@ -642,6 +642,23 @@ _BUILTIN_ARITY = {
     "start_of_quarter": 1,
     "end_of_quarter": 1,
     "age_on": 2,
+    # 📅 日付と時刻の拡充 4（Phase 61）。月カレンダー・
+    # 年の日数・前後の曜日、年度と年度の四半期、元号・
+    # 干支・星座・季節の表示、相対的な日の言い方、
+    # 期間の重なりと月の並び。
+    "month_calendar": 2,
+    "days_in_year": 1,
+    "next_weekday": 2,
+    "prev_weekday": 2,
+    "fiscal_year": 1,
+    "fiscal_quarter": 1,
+    "japanese_era": 1,
+    "eto": 1,
+    "zodiac_sign": 1,
+    "season": 1,
+    "relative_day_text": 2,
+    "overlap_days": 4,
+    "month_range": 2,
     "read_file": 1,
     "write_file": 2,
     "append_file": 2,
@@ -1073,6 +1090,19 @@ _DATE_BUILTINS = frozenset(
         "start_of_quarter",
         "end_of_quarter",
         "age_on",
+        "month_calendar",
+        "days_in_year",
+        "next_weekday",
+        "prev_weekday",
+        "fiscal_year",
+        "fiscal_quarter",
+        "japanese_era",
+        "eto",
+        "zodiac_sign",
+        "season",
+        "relative_day_text",
+        "overlap_days",
+        "month_range",
     }
 )
 
@@ -8580,6 +8610,176 @@ class Evaluator:
             if (on.month, on.day) < (birth.month, birth.day):
                 age -= 1
             return age
+        if name == "month_calendar":
+            year = self._require_integer(values[0], line, name, "年")
+            month = self._require_integer(
+                values[1], line, name, "月"
+            )
+            # 📅 年・月の範囲は date と同じ決まりで確かめる。
+            first = self._make_moment(
+                [year, month, 1], line, name
+            ).date()
+            # 📅 週は月曜始まり・日曜終わり（weekday_number と
+            # 同じ流儀）。月の外の日は 0 で埋める。
+            cells = [0] * first.weekday() + list(
+                range(1, self._days_in_month(year, month) + 1)
+            )
+            while len(cells) % 7:
+                cells.append(0)
+            return [
+                cells[index : index + 7]
+                for index in range(0, len(cells), 7)
+            ]
+        if name == "days_in_year":
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 うるう年は 366 日、それ以外は 365 日。
+            return 366 if self._is_leap_year(moment.year) else 365
+        if name in ("next_weekday", "prev_weekday"):
+            moment, has_time = self._parse_moment(
+                values[0], line, name
+            )
+            weekday = self._require_integer(
+                values[1], line, name, "曜日番号"
+            )
+            if not 1 <= weekday <= 7:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の曜日番号は"
+                    "月曜が 1、日曜が 7 の範囲で書いてください"
+                )
+            # 📅 その日自身は含めない（同じ曜日なら 7 日先・
+            # 7 日前）。日付だけの入力は日付のまま、日時入力は
+            # 時刻を保ったまま日時で返す。
+            if name == "next_weekday":
+                offset = (weekday - moment.isoweekday()) % 7 or 7
+            else:
+                offset = -((moment.isoweekday() - weekday) % 7 or 7)
+            try:
+                shifted = moment + datetime.timedelta(days=offset)
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                ) from None
+            if has_time:
+                return self._format_moment(shifted)
+            return shifted.date().isoformat()
+        if name in ("fiscal_year", "fiscal_quarter"):
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 年度は 4 月始まり・翌年 3 月終わり。年度の
+            # 四半期は 4〜6 月が 1、1〜3 月が 4。
+            if name == "fiscal_year":
+                return (
+                    moment.year
+                    if moment.month >= 4
+                    else moment.year - 1
+                )
+            return (moment.month - 4) % 12 // 3 + 1
+        if name == "japanese_era":
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 元号は改元の日から切り替える。1 年目は元年と
+            # 書く。明治より前は知らせて止める。
+            day = moment.date()
+            for era, start in (
+                ("令和", datetime.date(2019, 5, 1)),
+                ("平成", datetime.date(1989, 1, 8)),
+                ("昭和", datetime.date(1926, 12, 25)),
+                ("大正", datetime.date(1912, 7, 30)),
+                ("明治", datetime.date(1868, 9, 8)),
+            ):
+                if day >= start:
+                    era_year = day.year - start.year + 1
+                    label = "元" if era_year == 1 else str(era_year)
+                    return f"{era}{label}年"
+            raise AslRuntimeError(
+                f"line {line}: japanese_era は明治"
+                "（1868-09-08）以降の日付で書いてください"
+            )
+        if name == "eto":
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 干支は年の初めで切り替える（立春は見ない）。
+            index = (moment.year - 4) % 60
+            return (
+                "甲乙丙丁戊己庚辛壬癸"[index % 10]
+                + "子丑寅卯辰巳午未申酉戌亥"[index % 12]
+            )
+        if name == "zodiac_sign":
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 星座は月日の境目で切り替える（一般的な区切り）。
+            bounds = (
+                (1, 20, "水瓶座"),
+                (2, 19, "魚座"),
+                (3, 21, "牡羊座"),
+                (4, 20, "牡牛座"),
+                (5, 21, "双子座"),
+                (6, 22, "蟹座"),
+                (7, 23, "獅子座"),
+                (8, 23, "乙女座"),
+                (9, 23, "天秤座"),
+                (10, 24, "蠍座"),
+                (11, 23, "射手座"),
+                (12, 22, "山羊座"),
+            )
+            sign = "山羊座"
+            for month, day, label in bounds:
+                if (moment.month, moment.day) >= (month, day):
+                    sign = label
+            return sign
+        if name == "season":
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 季節は月で分ける（3〜5 月が春、12〜2 月が冬）。
+            return ("冬", "春", "夏", "秋")[
+                moment.month % 12 // 3
+            ]
+        if name == "relative_day_text":
+            moment, _ = self._parse_moment(values[0], line, name)
+            base, _ = self._parse_moment(values[1], line, name)
+            # 📅 基準日からの日付部分の差で言い分ける
+            # （時刻は見ない）。
+            difference = (moment.date() - base.date()).days
+            labels = {
+                -2: "一昨日",
+                -1: "昨日",
+                0: "今日",
+                1: "明日",
+                2: "明後日",
+            }
+            if difference in labels:
+                return labels[difference]
+            if difference > 0:
+                return f"{difference}日後"
+            return f"{-difference}日前"
+        if name == "overlap_days":
+            moments = [
+                self._parse_moment(value, line, name)[0].date()
+                for value in values
+            ]
+            first_start, first_end, second_start, second_end = (
+                moments
+            )
+            if first_start > first_end or second_start > second_end:
+                raise AslRuntimeError(
+                    f"line {line}: overlap_days の開始は終了以下で"
+                    "書いてください"
+                )
+            # 📅 両端を含む期間同士の重なりを日数で返す
+            # （時刻は見ない。重ならなければ 0）。
+            overlap_start = max(first_start, second_start)
+            overlap_end = min(first_end, second_end)
+            if overlap_start > overlap_end:
+                return 0
+            return (overlap_end - overlap_start).days + 1
+        if name == "month_range":
+            start, _ = self._parse_moment(values[0], line, name)
+            end, _ = self._parse_moment(values[1], line, name)
+            # 📅 両端の月を含む「年-月」の並びを返す
+            # （日と時刻は見ない）。開始の月が終了の月より
+            # 後なら空のリスト。
+            first_index = start.year * 12 + start.month - 1
+            last_index = end.year * 12 + end.month - 1
+            return [
+                f"{index // 12:04d}-{index % 12 + 1:02d}"
+                for index in range(first_index, last_index + 1)
+            ]
         if name in ("days_between", "seconds_between"):
             start, _ = self._parse_moment(values[0], line, name)
             end, _ = self._parse_moment(values[1], line, name)

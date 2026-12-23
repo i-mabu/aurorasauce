@@ -305,6 +305,30 @@ EXPECTED = {
         '"changed": ["牛乳"]}\n'
         "AURORA: 変換後のキーが重なっています\n"
     ),
+    "seasons.asl": (
+        "AURORA: [[0, 1, 2, 3, 4, 5, 6], "
+        "[7, 8, 9, 10, 11, 12, 13], "
+        "[14, 15, 16, 17, 18, 19, 20], "
+        "[21, 22, 23, 24, 25, 26, 27], "
+        "[28, 29, 30, 31, 0, 0, 0]]\n"
+        "AURORA: 366\n"
+        "AURORA: 365\n"
+        "AURORA: 2026-12-28\n"
+        "AURORA: 2026-12-18\n"
+        "AURORA: 2026\n"
+        "AURORA: 2026\n"
+        "AURORA: 4\n"
+        "AURORA: 令和8年\n"
+        "AURORA: 令和元年\n"
+        "AURORA: 丙午\n"
+        "AURORA: 山羊座\n"
+        "AURORA: 冬\n"
+        "AURORA: 明日\n"
+        "AURORA: 3日前\n"
+        "AURORA: 3\n"
+        'AURORA: ["2026-11", "2026-12", "2027-01", "2027-02"]\n'
+        "AURORA: 明治より前は元号で書けません\n"
+    ),
     "naming.asl": (
         "AURORA: egg_milk_http_server\n"
         "AURORA: eggMilkPowder\n"
