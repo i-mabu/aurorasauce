@@ -390,6 +390,20 @@ def run_repl(
                     "random_negative_binomial(成功回数, 確率) / "
                     "random_hypergeometric(全体, 当たり, 引く個数) "
                     "で分布ができます。"
+                    "random_student_t(自由度) / "
+                    "random_chi_squared(自由度) / "
+                    "random_f_distribution(自由度, 自由度) / "
+                    "random_pareto(形, 尺度) / "
+                    "random_rayleigh(尺度) / "
+                    "random_gumbel(位置, 尺度) / "
+                    "random_logistic(位置, 尺度) で分布、"
+                    "random_multinomial(回数, 確率) で候補ごとの"
+                    "回数、random_dirichlet(α) で合計が 1 の"
+                    "割合、weighted_order(list, 重み) で重み付きの"
+                    "順列、random_pairs(list) で 2 つずつの組、"
+                    "random_rotation(list) で開始位置の回転、"
+                    "random_interleave(list, list) で順序を保った"
+                    "混ぜ合わせができます。"
                     'seed(42) や seed("言葉") で種を固定できます。'
                 )
                 print(
