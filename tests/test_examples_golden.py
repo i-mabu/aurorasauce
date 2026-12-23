@@ -382,6 +382,22 @@ EXPECTED = {
         "AURORA: [6, 8, 7, 9, 8, 10]\n"
         "AURORA: 傾きは求められません\n"
     ),
+    "tallying.asl": (
+        "AURORA: true\n"
+        "AURORA: 55\n"
+        "AURORA: 120\n"
+        "AURORA: 720\n"
+        "AURORA: 4\n"
+        "AURORA: 6\n"
+        "AURORA: 28\n"
+        "AURORA: true\n"
+        "AURORA: 2\n"
+        "AURORA: 21\n"
+        "AURORA: true\n"
+        "AURORA: 12.5\n"
+        "AURORA: 22.22222222222222\n"
+        "AURORA: 選ぶ個数が多すぎます\n"
+    ),
     "pairing.asl": (
         'AURORA: ["ほし", "そら", "うみ", "かぜ", "あお"]\n'
         'AURORA: [["あお", "かぜ"], ["ほし", "そら"], ["うみ"]]\n'

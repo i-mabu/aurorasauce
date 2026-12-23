@@ -520,6 +520,20 @@ _BUILTIN_ARITY = {
     "simplify_fraction": 2,
     "percent_to_fraction": 1,
     "compound_percent": 3,
+    # 🔢 整数と割合の拡充 3（Phase 68）。判定・変換・計算。
+    "is_triangular_number": 1,
+    "triangular_number": 1,
+    "combinations": 2,
+    "permutations": 2,
+    "totient": 1,
+    "divisor_count": 1,
+    "divisor_sum": 1,
+    "is_perfect_number": 1,
+    "digital_root": 1,
+    "reverse_digits": 1,
+    "is_palindrome_number": 1,
+    "fraction_to_percent": 2,
+    "percent_difference": 2,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -2123,6 +2137,19 @@ class Evaluator:
             "simplify_fraction",
             "percent_to_fraction",
             "compound_percent",
+            "is_triangular_number",
+            "triangular_number",
+            "combinations",
+            "permutations",
+            "totient",
+            "divisor_count",
+            "divisor_sum",
+            "is_perfect_number",
+            "digital_root",
+            "reverse_digits",
+            "is_palindrome_number",
+            "fraction_to_percent",
+            "percent_difference",
             "pi",
             "e",
             "tau",
@@ -11347,6 +11374,19 @@ class Evaluator:
             "simplify_fraction",
             "percent_to_fraction",
             "compound_percent",
+            "is_triangular_number",
+            "triangular_number",
+            "combinations",
+            "permutations",
+            "totient",
+            "divisor_count",
+            "divisor_sum",
+            "is_perfect_number",
+            "digital_root",
+            "reverse_digits",
+            "is_palindrome_number",
+            "fraction_to_percent",
+            "percent_difference",
         ):
             return self._integer_percent_builtin(name, values, line)
         if name in (
@@ -11375,6 +11415,19 @@ class Evaluator:
             "simplify_fraction",
             "percent_to_fraction",
             "compound_percent",
+            "is_triangular_number",
+            "triangular_number",
+            "combinations",
+            "permutations",
+            "totient",
+            "divisor_count",
+            "divisor_sum",
+            "is_perfect_number",
+            "digital_root",
+            "reverse_digits",
+            "is_palindrome_number",
+            "fraction_to_percent",
+            "percent_difference",
         ):
             return self._number_expansion3_builtin(name, values, line)
         if name in ("min", "max"):
@@ -11680,6 +11733,22 @@ class Evaluator:
     ) -> object:
         # 🔢 整数と割合の拡充 2（Phase 57）。整数まわりは整数値の
         # 小数も受け付け、割合まわりは有限の数値だけを扱う。
+        if name in (
+            "is_triangular_number",
+            "triangular_number",
+            "combinations",
+            "permutations",
+            "totient",
+            "divisor_count",
+            "divisor_sum",
+            "is_perfect_number",
+            "digital_root",
+            "reverse_digits",
+            "is_palindrome_number",
+            "fraction_to_percent",
+            "percent_difference",
+        ):
+            return self._integer_percent3_builtin(name, values, line)
         if name == "compound_percent":
             value = self._finite_number(values[0], line, name)
             percent = self._finite_number(values[1], line, name)
@@ -11805,6 +11874,135 @@ class Evaluator:
         while candidate >= 2 and not self._is_prime(candidate):
             candidate -= 1
         return candidate if candidate >= 2 else None
+
+    def _integer_percent3_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 整数と割合の拡充 3（Phase 68）。判定・変換・計算。
+        # 整数まわりは整数値の小数も受け付け、割合まわりは
+        # 有限の数値だけを扱う決まりは Phase 46 / 57 と同じ。
+        if name in ("fraction_to_percent", "percent_difference"):
+            left = self._finite_number(values[0], line, name)
+            right = self._finite_number(values[1], line, name)
+            if name == "fraction_to_percent":
+                if right == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: fraction_to_percent の分母に "
+                        "0 は渡せません"
+                    )
+                result = left / right * 100
+            else:
+                # 🔢 割合の差は、2 つの値の絶対値の平均で割る
+                # （どちらを基準にしても同じ値になる）。
+                average = (abs(left) + abs(right)) / 2
+                if average == 0:
+                    return 0.0
+                result = abs(left - right) / average * 100
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name in ("combinations", "permutations"):
+            total = self._require_integer(values[0], line, name, "全体")
+            chosen = self._require_integer(
+                values[1], line, name, "選ぶ個数"
+            )
+            if not 0 <= chosen <= total <= 1000:
+                raise AslRuntimeError(
+                    f"line {line}: {name} は全体を 0 から 1000 まで、"
+                    "選ぶ個数を 0 から全体までで書いてください"
+                )
+            if name == "combinations":
+                return math.comb(total, chosen)
+            return math.perm(total, chosen)
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "is_triangular_number":
+            if value < 0:
+                return False
+            # 🔢 8n+1 が平方数かどうかで判定する（大きな整数
+            # でも溢れない）。
+            root = math.isqrt(8 * value + 1)
+            return root * root == 8 * value + 1
+        if name == "triangular_number":
+            if not 0 <= value <= 1000000:
+                raise AslRuntimeError(
+                    f"line {line}: triangular_number の値は 0 から "
+                    "1000000 までで書いてください"
+                )
+            return value * (value + 1) // 2
+        if name == "digital_root":
+            digits = str(abs(value))
+            while len(digits) > 1:
+                digits = str(sum(int(digit) for digit in digits))
+            return int(digits)
+        if name == "reverse_digits":
+            reversed_text = str(abs(value))[::-1]
+            result = int(reversed_text)
+            return -result if value < 0 else result
+        if name == "is_palindrome_number":
+            if value < 0:
+                return False
+            text = str(value)
+            return text == text[::-1]
+        # 🔢 約数・完全数・互いに素な数の個数は、試し割りが
+        # 終わる範囲に限る（divisors / prime_factors と同じ）。
+        if name == "is_perfect_number":
+            if value <= 0:
+                return False
+            if value > 10**12:
+                raise AslRuntimeError(
+                    f"line {line}: is_perfect_number の値は "
+                    "1000000000000 以下で書いてください"
+                )
+            return self._divisor_sum(value) == 2 * value
+        if name in ("divisor_count", "divisor_sum"):
+            if value == 0 or abs(value) > 10**12:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の値は 0 でない "
+                    "1000000000000 以下の整数で書いてください"
+                )
+            target = abs(value)
+            if name == "divisor_sum":
+                return self._divisor_sum(target)
+            count = 0
+            divisor = 1
+            while divisor * divisor <= target:
+                if target % divisor == 0:
+                    count += 1 if divisor * divisor == target else 2
+                divisor += 1
+            return count
+        # 🔢 totient は 1 からその数までで互いに素な数の個数。
+        if not 1 <= value <= 10**12:
+            raise AslRuntimeError(
+                f"line {line}: totient の値は 1 から "
+                "1000000000000 までで書いてください"
+            )
+        result = value
+        rest = value
+        divisor = 2
+        while divisor * divisor <= rest:
+            if rest % divisor == 0:
+                while rest % divisor == 0:
+                    rest //= divisor
+                result -= result // divisor
+            divisor += 1 if divisor == 2 else 2
+        if rest > 1:
+            result -= result // rest
+        return result
+
+    @staticmethod
+    def _divisor_sum(target: int) -> int:
+        # 🔢 正の約数の合計（その数自身も含む）。
+        total = 0
+        divisor = 1
+        while divisor * divisor <= target:
+            if target % divisor == 0:
+                total += divisor
+                if divisor * divisor != target:
+                    total += target // divisor
+            divisor += 1
+        return total
 
     def _require_base(self, value: object, line: int, name: str) -> int:
         # 🔢 進数は 2 から 36 まで（数字と英小文字で書ける範囲）。

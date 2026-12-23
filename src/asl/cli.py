@@ -538,6 +538,19 @@ def run_repl(
                     "繰り返した値が求められます。"
                 )
                 print(
+                    "is_triangular_number / triangular_number(整数) で"
+                    "三角数の判定と計算、combinations / "
+                    "permutations(全体, 選ぶ個数) で組み合わせと順列、"
+                    "totient(整数) で互いに素な数の個数、"
+                    "divisor_count / divisor_sum(整数) で約数の個数と"
+                    "合計、is_perfect_number(整数) で完全数の判定、"
+                    "digital_root / reverse_digits(整数) で桁の和の"
+                    "繰り返しと桁の逆転、is_palindrome_number(整数) で"
+                    "回文数の判定、fraction_to_percent(分子, 分母) で"
+                    "分数から割合への変換、percent_difference(a, b) で"
+                    "2 つの値の割合の差が求められます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "
