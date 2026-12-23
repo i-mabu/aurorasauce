@@ -307,6 +307,20 @@ def run_repl(
                     "pattern_mask で伏せ字への置換ができます。"
                 )
                 print(
+                    "pattern_matches_at で位置を指定した一致、"
+                    "pattern_any_line_matches / "
+                    "pattern_all_lines_match で行ごとの判定、"
+                    "pattern_group_count / pattern_group_names で"
+                    "グループの個数と名前、pattern_before / "
+                    "pattern_after で一致の前後、"
+                    "pattern_group_all でグループの全件、"
+                    "pattern_find_nth で n 番目の一致、"
+                    "pattern_replace_nth で n 番目の置換、"
+                    "pattern_remove_first / pattern_remove_last で"
+                    "最初・最後の取り除き、pattern_wrap_matches で"
+                    "一致を囲む置換ができます。"
+                )
+                print(
                     "hash_sha256(文字列) / hash_sha512(文字列) で"
                     "ハッシュ、encode_base64 / decode_base64、"
                     "encode_hex / decode_hex、encode_url / "

@@ -342,6 +342,23 @@ EXPECTED = {
         "AURORA: 3\n"
         "AURORA: セクションが必要です\n"
     ),
+    "marking.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 2\n"
+        'AURORA: ["year", "month"]\n'
+        "AURORA: 卵\n"
+        "AURORA: 個、牛乳3本、卵2個\n"
+        'AURORA: ["12", "01"]\n'
+        "AURORA: 3\n"
+        "AURORA: 卵12個、牛乳○本、卵2個\n"
+        "AURORA: 12個、牛乳3本、卵2個\n"
+        "AURORA: 卵12個、牛乳3本、2個\n"
+        "AURORA: 卵【12】個、牛乳【3】本、卵【2】個\n"
+        "AURORA: 何番目かは 1 以上です\n"
+    ),
     "seasons.asl": (
         "AURORA: [[0, 1, 2, 3, 4, 5, 6], "
         "[7, 8, 9, 10, 11, 12, 13], "

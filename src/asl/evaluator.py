@@ -831,6 +831,23 @@ _BUILTIN_ARITY = {
     "pattern_replace_last": (3, 4),
     "pattern_replace_group": (4, 5),
     "pattern_mask": (2, 3, 4),
+    # 🔎 正規表現の拡充 3（Phase 64）。位置を指定した一致、行ごと
+    # の判定、グループの個数と名前、一致の前後の抽出、n 番目の
+    # 一致の抽出と置換、最初・最後の一致の取り除き、一致を
+    # 囲む置換。指定は最後の引数に書く。
+    "pattern_matches_at": (3, 4),
+    "pattern_any_line_matches": (2, 3),
+    "pattern_all_lines_match": (2, 3),
+    "pattern_group_count": (1, 2),
+    "pattern_group_names": (1, 2),
+    "pattern_before": (2, 3),
+    "pattern_after": (2, 3),
+    "pattern_group_all": (3, 4),
+    "pattern_find_nth": (3, 4),
+    "pattern_replace_nth": (4, 5),
+    "pattern_remove_first": (2, 3),
+    "pattern_remove_last": (2, 3),
+    "pattern_wrap_matches": (4, 5),
     # 🔐 ハッシュと符号化（Phase 28）。文字列を UTF-8 として扱う。
     "hash_sha256": 1,
     "hash_sha512": 1,
@@ -1204,6 +1221,19 @@ _PATTERN_BUILTINS = frozenset(
         "pattern_replace_last",
         "pattern_replace_group",
         "pattern_mask",
+        "pattern_matches_at",
+        "pattern_any_line_matches",
+        "pattern_all_lines_match",
+        "pattern_group_count",
+        "pattern_group_names",
+        "pattern_before",
+        "pattern_after",
+        "pattern_group_all",
+        "pattern_find_nth",
+        "pattern_replace_nth",
+        "pattern_remove_first",
+        "pattern_remove_last",
+        "pattern_wrap_matches",
     }
 )
 
@@ -6459,6 +6489,20 @@ class Evaluator:
             except AslRuntimeError:
                 return False
             return True
+        if name in ("pattern_group_count", "pattern_group_names"):
+            # 🔎 パターン自体のグループの個数（全体は数えない）と、
+            # 名前付きグループの名前を番号の順に返す。
+            pattern = self._compile_pattern(
+                name, values[0], values[1:], line
+            )
+            if name == "pattern_group_count":
+                return pattern.groups
+            return [
+                group_name
+                for group_name, _ in sorted(
+                    pattern.groupindex.items(), key=lambda item: item[1]
+                )
+            ]
         if name == "pattern_matches_empty":
             # 🔎 空の文字列に一致するかを返す。形の誤りや重すぎる
             # パターンは、検証ではなく通常のエラーにする。
@@ -6486,6 +6530,7 @@ class Evaluator:
             "pattern_replace_first",
             "pattern_replace_last",
             "pattern_replace_times",
+            "pattern_replace_nth",
         ):
             if not isinstance(values[2], str):
                 raise AslRuntimeError(
@@ -6497,6 +6542,12 @@ class Evaluator:
                 # 🔎 置き換える回数は 0 以上の整数（0 はそのまま）。
                 limit = self._pattern_limit(
                     name, values[3], "置き換える回数", 0, line
+                )
+                flag_values = values[4:]
+            elif name == "pattern_replace_nth":
+                # 🔎 置き換えるのは n 番目（1 始まり）の一致だけ。
+                limit = self._pattern_limit(
+                    name, values[3], "何番目か", 1, line
                 )
                 flag_values = values[4:]
             else:
@@ -6519,6 +6570,38 @@ class Evaluator:
                 name, values[2], "分ける件数", 1, line
             )
             flag_values = values[3:]
+        elif name in ("pattern_matches_at", "pattern_find_nth"):
+            if name == "pattern_matches_at":
+                # 🔎 一致を確かめる位置は 0 始まりで、文字列の
+                # 長さと同じ位置（末尾）まで書ける。
+                position = self._pattern_limit(
+                    name, values[2], "位置", 0, line
+                )
+                if position > len(text):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の位置は "
+                        f"0 から {len(text)} までの整数で"
+                        "書いてください"
+                    )
+            else:
+                # 🔎 取り出すのは n 番目（1 始まり）の一致。
+                limit = self._pattern_limit(
+                    name, values[2], "何番目か", 1, line
+                )
+            flag_values = values[3:]
+        elif name == "pattern_wrap_matches":
+            # 🔎 一致の前後に付ける文字列は、どちらも文字列で
+            # 書く（空の文字列でもよい）。
+            for label, value in (
+                ("前に付ける文字列", values[2]),
+                ("後ろに付ける文字列", values[3]),
+            ):
+                if not isinstance(value, str):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の{label}は"
+                        "文字列で書いてください"
+                    )
+            flag_values = values[4:]
         elif name == "pattern_find_from":
             # 🔎 探し始める位置は 0 始まりで、文字列の長さと同じ
             # 位置（末尾）まで書ける。
@@ -6532,7 +6615,7 @@ class Evaluator:
                     "書いてください"
                 )
             flag_values = values[3:]
-        elif name == "pattern_group":
+        elif name in ("pattern_group", "pattern_group_all"):
             group_value = values[2]
             self._check_pattern_group_shape(name, group_value, line)
             flag_values = values[3:]
@@ -6653,6 +6736,59 @@ class Evaluator:
                 + ["" if group is None else group for group in found.groups()]
                 for found in matches
             ]
+        if name == "pattern_matches_at":
+            # 🔎 指定した位置から始まる一致があるかを返す。
+            return pattern.match(text, position) is not None
+        if name in (
+            "pattern_any_line_matches",
+            "pattern_all_lines_match",
+        ):
+            # 🔎 行の分け方は split_lines と同じ。行が無い文字列
+            # （空の文字列）は、どちらも false にする。
+            lines = self._split_lines(text)
+            if not lines:
+                return False
+            if name == "pattern_any_line_matches":
+                return any(
+                    pattern.search(line_text) is not None
+                    for line_text in lines
+                )
+            return all(
+                pattern.search(line_text) is not None
+                for line_text in lines
+            )
+        if name in ("pattern_before", "pattern_after"):
+            # 🔎 最初の一致より前・後ろを取り出す。一致が無ければ
+            # 前は文字列全体、後ろは空の文字列（partition と同じ）。
+            found = pattern.search(text)
+            if found is None:
+                return text if name == "pattern_before" else ""
+            if name == "pattern_before":
+                return text[: found.start()]
+            return text[found.end() :]
+        if name == "pattern_group_all":
+            # 🔎 すべての一致から、指定したグループだけを順に
+            # 取り出す。一致しなかった任意のグループは空の文字列。
+            group_number = self._pattern_group_number(
+                pattern, group_value, name, line
+            )
+            result = [
+                found.group(group_number) or ""
+                for found in pattern.finditer(text)
+            ]
+            if len(result) > _PATTERN_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_PATTERN_RESULT_LIMIT} 件までです"
+                )
+            return result
+        if name == "pattern_find_nth":
+            # 🔎 n 番目（1 始まり）の一致。無ければ空の文字列。
+            assert limit is not None
+            for index, found in enumerate(pattern.finditer(text), 1):
+                if index == limit:
+                    return found.group()
+            return ""
         if name == "pattern_named_groups":
             # 🔎 最初の一致の名前付きグループを辞書で返す。一致
             # しなければ空の辞書、一致しなかったグループは空の
@@ -6731,6 +6867,48 @@ class Evaluator:
                     f"{_PATTERN_RESULT_LIMIT} 件までです"
                 )
             return result
+        if name in ("pattern_remove_first", "pattern_remove_last"):
+            # 🔎 最初・最後の一致だけを取り除く。
+            return self._pattern_replace(
+                pattern,
+                text,
+                "",
+                name,
+                line,
+                1 if name == "pattern_remove_first" else None,
+                last=name == "pattern_remove_last",
+            )
+        if name == "pattern_wrap_matches":
+            # 🔎 一致した部分を、指定した文字列で前後から囲む。
+            # 空の部分への一致も囲む。結果は文字列の上限まで。
+            left, right = values[2], values[3]
+            assert isinstance(left, str) and isinstance(right, str)
+            result = []
+            total = 0
+            last = 0
+            for found in pattern.finditer(text):
+                chunk = (
+                    text[last : found.start()]
+                    + left
+                    + found.group()
+                    + right
+                )
+                total += len(chunk)
+                if total > _TEXT_RESULT_LIMIT:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果は "
+                        f"{_TEXT_RESULT_LIMIT} 文字までです"
+                    )
+                result.append(chunk)
+                last = found.end()
+            tail = text[last:]
+            if total + len(tail) > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            result.append(tail)
+            return "".join(result)
         if name == "pattern_remove":
             # 🔎 一致した部分をすべて取り除く。
             return self._pattern_replace(pattern, text, "", name, line)
@@ -6768,6 +6946,7 @@ class Evaluator:
             line,
             times,
             last=name == "pattern_replace_last",
+            nth=limit if name == "pattern_replace_nth" else None,
         )
 
     @staticmethod
@@ -7096,13 +7275,15 @@ class Evaluator:
         line: int,
         times: int | None = None,
         last: bool = False,
+        nth: int | None = None,
     ) -> str:
         # 🔎 置き換える文字列では $0 が一致全体、$1 / ${1} が
         # グループ、${名前} が名前付きグループ、$$ が $ そのもの。
         # それ以外の $ は書き間違いとして止める（一致が無くても
         # 先に確かめる）。結果は文字列の上限までにする。times が
         # あれば左からその回数までだけ置き換える（0 はそのまま）。
-        # last の場合は最後の一致だけを置き換える。
+        # last の場合は最後の一致だけ、nth の場合は n 番目の
+        # 一致だけを置き換える。
         pieces = self._replacement_pieces(pattern, replacement, name, line)
         if last:
             found_last: re.Match[str] | None = None
@@ -7130,7 +7311,9 @@ class Evaluator:
                 break
             done += 1
             chunk = text[last : found.start()] + (
-                self._expanded_replacement(found, pieces)
+                found.group()
+                if nth is not None and done != nth
+                else self._expanded_replacement(found, pieces)
             )
             total += len(chunk)
             if total > _TEXT_RESULT_LIMIT:
