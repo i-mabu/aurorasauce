@@ -29,6 +29,8 @@
 - `asl run examples/stirring.asl` による実行例
 - レシピ（Phase 2d）：`recipe 名前(引数) { ... }` による関数定義、`名前(値)` による呼び出し（式・文のどちらでも可）、`serve 値;` による戻り値。引数とレシピ内で `add` した変数はローカルで、外の変数は読めるが書き換えられない。再帰も可能
 - `asl run examples/pancake.asl` による実行例
+- 対話（Phase 3）：`ask "質問"` で入力を文字列として受け取る式と、1 行ずつ実行できる対話モード `asl repl`（変数・レシピを保持、複数行ブロック可、`:quit` で終了）
+- `asl run examples/chat.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -43,7 +45,15 @@ asl run examples/ingredients.asl
 asl run examples/tasting.asl
 asl run examples/stirring.asl
 asl run examples/pancake.asl
+asl run examples/chat.asl
+asl repl
 ```
+
+`asl repl` では文を 1 行ずつ入力して実行できます。式だけの入力
+（例: `1 + 2`）は値を表示し、末尾の `;` は省略できます。
+`if` / `repeat` / `recipe` の複数行ブロックは閉じ括弧が揃うまで
+読み続け、エラーが出てもセッションは続きます。`:quit`（または
+入力の終わり）で終了し、`:help` で使い方を表示します。
 
 ## 🚀 セットアップ
 
