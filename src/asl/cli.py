@@ -517,6 +517,17 @@ def run_repl(
                     "元の辞書は変わりません。"
                 )
                 print(
+                    "map_keys(dict, 変換) でキーの変換、"
+                    "suffix_keys / strip_key_prefix で接尾辞付けと"
+                    "接頭辞外し、unflatten_dict で平ら化の逆向き、"
+                    "value_counts / median_values / "
+                    "product_values で値の集計、top_entries / "
+                    "bottom_entries(dict, 個数) で上位・下位の組、"
+                    "has_path / set_path / remove_path で入れ子の"
+                    "パス操作、dict_diff で辞書同士の差分が"
+                    "できます。元の辞書は変わりません。"
+                )
+                print(
                     "count_lines / count_words(文字列) で行数・"
                     "単語数、find_last_text(文字列, 部分) で最後の"
                     "出現位置、replace_times(文字列, 探す, 置き換え, "

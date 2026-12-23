@@ -283,6 +283,28 @@ EXPECTED = {
         'AURORA: [["a", "b"], ["c", "d"], ["e"]]\n'
         "AURORA: 並んでいないリストには挿入できません\n"
     ),
+    "cabinet.asl": (
+        'AURORA: {"egg": 12, "milk": 4}\n'
+        'AURORA: {"卵個": 12, "牛乳個": 4, "小麦粉個": 9, '
+        '"砂糖個": 4}\n'
+        'AURORA: {"卵": 12, "牛乳": 4}\n'
+        'AURORA: {"材料": {"卵": 12, "牛乳": 4}, '
+        '"名前": "ケーキ"}\n'
+        'AURORA: {"卵": 2, "牛乳": 1}\n'
+        "AURORA: 6.5\n"
+        "AURORA: 12\n"
+        'AURORA: [{"key": "卵", "value": 12}, '
+        '{"key": "小麦粉", "value": 9}]\n'
+        'AURORA: [{"key": "牛乳", "value": 4}, '
+        '{"key": "砂糖", "value": 4}]\n'
+        "AURORA: true\n"
+        'AURORA: {"材料": {"卵": 2, "牛乳": 1}}\n'
+        'AURORA: {"材料": {}}\n'
+        'AURORA: {"材料": {"卵": 2}}\n'
+        'AURORA: {"added": ["砂糖"], "removed": ["卵"], '
+        '"changed": ["牛乳"]}\n'
+        "AURORA: 変換後のキーが重なっています\n"
+    ),
     "lineup.asl": (
         "AURORA: [1, 2, 3, 4, 5]\n"
         "AURORA: [10, 7, 4, 1]\n"

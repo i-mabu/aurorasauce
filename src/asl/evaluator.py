@@ -378,6 +378,22 @@ _BUILTIN_ARITY = {
     "flatten_dict": (1, 2),
     "prefix_keys": 2,
     "scale_values": 2,
+    # 📖 辞書の拡充 4（Phase 59）。キーの変換、平ら化の
+    # 逆向き、値の集計、上位・下位の組、入れ子のパス操作、
+    # 辞書同士の差分。unflatten_dict の区切りは省略できる。
+    "map_keys": 2,
+    "suffix_keys": 2,
+    "strip_key_prefix": 2,
+    "unflatten_dict": (1, 2),
+    "value_counts": 1,
+    "median_values": 1,
+    "product_values": 1,
+    "top_entries": 2,
+    "bottom_entries": 2,
+    "has_path": 2,
+    "set_path": 3,
+    "remove_path": 2,
+    "dict_diff": 2,
     "first": 1,
     "last": 1,
     "take": 2,
@@ -1214,6 +1230,19 @@ _COLLECTION_BUILTINS = frozenset(
         "flatten_dict",
         "prefix_keys",
         "scale_values",
+        "map_keys",
+        "suffix_keys",
+        "strip_key_prefix",
+        "unflatten_dict",
+        "value_counts",
+        "median_values",
+        "product_values",
+        "top_entries",
+        "bottom_entries",
+        "has_path",
+        "set_path",
+        "remove_path",
+        "dict_diff",
         "first",
         "last",
         "take",
@@ -3477,6 +3506,22 @@ class Evaluator:
             "scale_values",
         ):
             return self._dict_expansion3_builtin(name, values, line)
+        if name in (
+            "map_keys",
+            "suffix_keys",
+            "strip_key_prefix",
+            "unflatten_dict",
+            "value_counts",
+            "median_values",
+            "product_values",
+            "top_entries",
+            "bottom_entries",
+            "has_path",
+            "set_path",
+            "remove_path",
+            "dict_diff",
+        ):
+            return self._dict_expansion4_builtin(name, values, line)
         target = self._require_list(values[0], line, name)
         if name in ("first", "last"):
             if not target:
@@ -4569,6 +4614,308 @@ class Evaluator:
         return {
             prefix + key: value for key, value in target.items()
         }
+
+    def _dict_expansion4_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 辞書の拡充 4（Phase 59）。変換・集計・検索のどれも
+        # 元の辞書は変えず、新しい辞書・リストや値を返す。
+        # 中身の値は参照で受け渡し、形の違う入力は行番号付き
+        # 日本語エラーにする。
+        target = self._require_dict(values[0], line, name)
+        if name == "map_keys":
+            return self._map_keys_builtin(target, values[1], line)
+        if name in ("suffix_keys", "strip_key_prefix"):
+            affix = values[1]
+            label = "接尾辞" if name == "suffix_keys" else "接頭辞"
+            if not isinstance(affix, str):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の{label}は"
+                    "文字列で書いてください"
+                )
+            result: dict[str, object] = {}
+            for key, value in target.items():
+                if name == "suffix_keys":
+                    new_key = key + affix
+                elif affix and key.startswith(affix):
+                    new_key = key[len(affix):]
+                    if not new_key:
+                        raise AslRuntimeError(
+                            f"line {line}: strip_key_prefix のキー "
+                            f"'{key}' は接頭辞だけのキーです"
+                        )
+                else:
+                    new_key = key
+                if new_key in result:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の新しいキー "
+                        f"'{new_key}' が重なっています"
+                    )
+                result[new_key] = value
+            return result
+        if name == "unflatten_dict":
+            separator = values[1] if len(values) == 2 else "."
+            if not isinstance(separator, str) or not separator:
+                raise AslRuntimeError(
+                    f"line {line}: unflatten_dict の区切りは"
+                    "空でない文字列で書いてください"
+                )
+            return self._unflatten_dict(target, separator, line)
+        if name == "value_counts":
+            counts: dict[str, int] = {}
+            for key, value in target.items():
+                if not isinstance(value, str):
+                    raise AslRuntimeError(
+                        f"line {line}: value_counts のキー "
+                        f"'{key}' の値は文字列で書いてください"
+                    )
+                counts[value] = counts.get(value, 0) + 1
+            return counts
+        if name in ("median_values", "product_values"):
+            numbers = self._numeric_dict_values(target, line, name)
+            if name == "product_values":
+                product: int | float = 1
+                for value in numbers.values():
+                    product *= value
+                if isinstance(product, float) and not math.isfinite(
+                    product
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: product_values の結果が"
+                        "大きすぎます"
+                    )
+                return product
+            if not numbers:
+                raise AslRuntimeError(
+                    f"line {line}: 空の辞書の中央値は"
+                    "求められません"
+                )
+            ordered = sorted(numbers.values())
+            middle = len(ordered) // 2
+            if len(ordered) % 2:
+                return ordered[middle]
+            return (ordered[middle - 1] + ordered[middle]) / 2
+        if name in ("top_entries", "bottom_entries"):
+            return self._ranked_entries_builtin(
+                name, target, values[1], line
+            )
+        if name in ("has_path", "set_path", "remove_path"):
+            path = self._require_path_keys(name, values[1], line)
+            if name == "has_path":
+                current: object = target
+                for key in path:
+                    if not isinstance(current, dict) or (
+                        key not in current
+                    ):
+                        return False
+                    current = current[key]
+                return True
+            if name == "set_path":
+                return self._set_path_dict(
+                    target, path, values[2], line
+                )
+            return self._remove_path_dict(target, path, line)
+        other = self._require_dict(values[1], line, name)
+        return {
+            "added": [key for key in other if key not in target],
+            "removed": [key for key in target if key not in other],
+            "changed": [
+                key
+                for key, value in target.items()
+                if key in other
+                and not self._equal(value, other[key], set())
+            ],
+        }
+
+    def _map_keys_builtin(
+        self, target: dict, operation: object, line: int
+    ) -> dict[str, object]:
+        # 📖 キーの変換は map_values と同じく名前で指定する。
+        # 変換後のキーが空になったり重なったりしたら、黙って
+        # 上書きせず知らせる。並びは元の位置のまま。
+        if operation not in ("upper", "lower", "trim"):
+            raise AslRuntimeError(
+                f"line {line}: map_keys の変換は \"upper\" / "
+                "\"lower\" / \"trim\" のどれかで書いてください"
+            )
+        result: dict[str, object] = {}
+        for key, value in target.items():
+            if operation == "upper":
+                new_key = key.upper()
+            elif operation == "lower":
+                new_key = key.lower()
+            else:
+                new_key = key.strip()
+            if not new_key:
+                raise AslRuntimeError(
+                    f"line {line}: map_keys のキー '{key}' は"
+                    "変換すると空になります"
+                )
+            if new_key in result:
+                raise AslRuntimeError(
+                    f"line {line}: map_keys の新しいキー "
+                    f"'{new_key}' が重なっています"
+                )
+            result[new_key] = value
+        return result
+
+    @staticmethod
+    def _unflatten_dict(
+        target: dict, separator: str, line: int
+    ) -> dict[str, object]:
+        # 📖 flatten_dict の逆向き。区切りでキーを分けて入れ子
+        # に戻す。空の部分、値と入れ子の衝突、重なりは知らせる。
+        result: dict[str, object] = {}
+        created: set[int] = set()
+        for key, value in target.items():
+            parts = key.split(separator)
+            if any(not part for part in parts):
+                raise AslRuntimeError(
+                    f"line {line}: unflatten_dict のキー "
+                    f"'{key}' に空の部分があります"
+                )
+            current = result
+            for part in parts[:-1]:
+                existing = current.get(part)
+                if part not in current:
+                    nested: dict[str, object] = {}
+                    current[part] = nested
+                    created.add(id(nested))
+                    current = nested
+                elif isinstance(existing, dict) and (
+                    id(existing) in created
+                ):
+                    current = existing
+                else:
+                    raise AslRuntimeError(
+                        f"line {line}: unflatten_dict のキー "
+                        f"'{key}' が他のキーと衝突しています"
+                    )
+            last = parts[-1]
+            if last in current:
+                raise AslRuntimeError(
+                    f"line {line}: unflatten_dict のキー "
+                    f"'{key}' が他のキーと衝突しています"
+                )
+            current[last] = value
+        return result
+
+    def _ranked_entries_builtin(
+        self, name: str, target: dict, count_value: object, line: int
+    ) -> list[dict[str, object]]:
+        # 📖 上位・下位の組は min_entry / max_entry と同じく、
+        # 数値だけ・文字列だけの辞書が対象。同点は元の順の
+        # まま、個数が要素数より多ければある分だけ返す。
+        count = self._require_integer(count_value, line, name, "個数")
+        if count < 0:
+            raise AslRuntimeError(
+                f"line {line}: {name} の個数は "
+                "0 以上で書いてください"
+            )
+        if count == 0 or not target:
+            return []
+        kinds = {
+            "数値" if _is_number(value) else "文字列"
+            for value in target.values()
+            if _is_number(value) or isinstance(value, str)
+        }
+        if len(kinds) != 1 or any(
+            not (_is_number(value) or isinstance(value, str))
+            for value in target.values()
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} できるのは"
+                "値が数値だけ・文字列だけの辞書です"
+            )
+        if kinds == {"数値"} and any(
+            not math.isfinite(value)
+            for value in target.values()
+            if _is_number(value)
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は"
+                "有限の数値で書いてください"
+            )
+        ordered = sorted(
+            target.items(),
+            key=lambda item: item[1],
+            reverse=name == "top_entries",
+        )
+        return [
+            {"key": key, "value": value}
+            for key, value in ordered[:count]
+        ]
+
+    @staticmethod
+    def _require_path_keys(
+        name: str, path: object, line: int
+    ) -> list[str]:
+        # 📖 パスの形は get_path と同じ決まりで確かめる。
+        if not isinstance(path, list) or not path:
+            raise AslRuntimeError(
+                f"line {line}: {name} のパスは空でない文字列の"
+                "リストで書いてください"
+            )
+        for index, key in enumerate(path, start=1):
+            if not isinstance(key, str):
+                raise AslRuntimeError(
+                    f"line {line}: {name} のパスの {index} 番目は"
+                    "文字列で書いてください"
+                )
+        return list(path)
+
+    def _set_path_dict(
+        self,
+        target: dict,
+        path: list[str],
+        value: object,
+        line: int,
+    ) -> dict[str, object]:
+        # 📖 パスの途中が無ければ辞書を作りながら進む。途中が
+        # 辞書でない値なら黙って上書きせず知らせる。元の辞書は
+        # 変えず、たどった場所だけを写し替える。
+        result = dict(target)
+        key = path[0]
+        if len(path) == 1:
+            result[key] = value
+            return result
+        existing = target.get(key)
+        if key not in target:
+            existing = {}
+        elif not isinstance(existing, dict):
+            raise AslRuntimeError(
+                f"line {line}: set_path のキー '{key}' の"
+                "手前は辞書ではありません"
+            )
+        result[key] = self._set_path_dict(
+            existing, path[1:], value, line
+        )
+        return result
+
+    def _remove_path_dict(
+        self, target: dict, path: list[str], line: int
+    ) -> dict[str, object]:
+        # 📖 パスの先のキーを取り除いた新しい辞書を返す。無い
+        # キー・辞書でない途中は知らせ、空になった親は残す。
+        key = path[0]
+        if key not in target:
+            raise AslRuntimeError(
+                f"line {line}: キー '{key}' は辞書にありません"
+            )
+        result = dict(target)
+        if len(path) == 1:
+            del result[key]
+            return result
+        existing = target[key]
+        if not isinstance(existing, dict):
+            raise AslRuntimeError(
+                f"line {line}: remove_path のキー '{path[1]}' の"
+                "手前は辞書ではありません"
+            )
+        result[key] = self._remove_path_dict(
+            existing, path[1:], line
+        )
+        return result
 
     @staticmethod
     def _numeric_dict_values(
