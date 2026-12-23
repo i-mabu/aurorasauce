@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -789,6 +789,29 @@
   行番号付きの日本語実行エラー（`try` / `rescue` で
   受け止められる）。対話モードでも同じ。同名のレシピを
   定義した場合はそちらが優先される。予約語ではない
+- 組み込みレシピ `is_valid_date(文字列)` /
+  `is_valid_datetime(文字列)` / `is_before(a, b)` /
+  `is_after(a, b)` / `is_same_day(a, b)` /
+  `is_between_dates(値, 下限, 上限)` /
+  `clamp_date(値, 下限, 上限)` / `date_range(開始, 終了)` /
+  `nth_weekday_of_month(年, 月, 曜日番号, 何番目か)` /
+  `start_of_quarter(日付)` / `end_of_quarter(日付)` /
+  `age_on(誕生日, 対象日)`：日付と時刻の拡充 3。形の判定は
+  日付だけの形と時刻つきの形を区別し、存在しない日付・時刻は
+  false（文字列でない引数はエラー）。前後は時刻まで比べ
+  （日付だけの入力は 0 時）、同日は日付部分だけを見る。
+  範囲の判定は両端を含み、寄せは選ばれた側の形のまま返す。
+  下限が上限より後はエラー。日付の並びは日付部分だけを見て
+  両端を含み、逆向きは空のリストで 1000000 個まで。第何曜日は
+  曜日番号が月曜 1・日曜 7、何番目かは 1 から 5 または末尾から
+  数える -1 から -5 で、その月にない曜日はエラー。四半期の
+  初めと終わりは日付だけの入力は日付のまま、日時入力は時刻を
+  保つ。満年齢は日付部分だけを見て、対象日が誕生日より前は
+  エラー。2 月 29 日生まれはうるう年でない年は 3 月 1 日に
+  年を取る。形の違う入力や引数の個数違いは行番号付きの
+  日本語実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合はそちらが
+  優先される。予約語ではない
 - 組み込みレシピ `count_lines(文字列)` /
   `count_words(文字列)` / `find_last_text(文字列, 部分)` /
   `replace_times(文字列, 探す文字列, 置き換える文字列, 回数)` /
