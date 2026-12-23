@@ -1027,3 +1027,26 @@
   文字列に戻さない形同士の変換
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📈 Phase 66: 統計の拡充 4
+
+- ✅ `moving_average(list, 窓の大きさ)`：移動平均
+  （個数は要素数 - 窓の大きさ + 1）。
+  `exponential_moving_average(list, 重み)`：指数移動平均
+  （重みは 0 より大きく 1 以下）
+- ✅ `linear_slope(list, list)` /
+  `linear_intercept(list, list)`：回帰直線の傾きと切片。
+  `r_squared(list, list)`：当てはまりの割合
+  （縦軸が一定なら 1）
+- ✅ `spearman_correlation(list, list)`：順位相関
+  （同点は占める順位の平均）
+- ✅ `gini_coefficient(list)`：分布の偏り。
+  `shannon_entropy(list)`：散らばり（ビット）。
+  `standard_error(list)`：平均の標準誤差
+- ✅ `pooled_standard_deviation(list, list)` /
+  `cohens_d(list, list)`：まとめた標準偏差と平均の差の
+  効果量（長さは違っていてもよい）
+- ✅ `dense_ranks(list)` / `competition_ranks(list)`：
+  同点の順位（1、2、2、3 と 1、2、2、4）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

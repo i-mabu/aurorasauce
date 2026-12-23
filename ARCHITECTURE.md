@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -1190,6 +1190,43 @@
   文字列に戻さずバイト列のまま形だけ変える。形の検証は
   中身が文字列として読めるかまでは見ない。形の違う入力や
   引数の個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも
+  同じ。同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
+- 組み込みレシピ `moving_average(list, 窓の大きさ)` /
+  `exponential_moving_average(list, 重み)` /
+  `linear_slope(list, list)` /
+  `linear_intercept(list, list)` /
+  `r_squared(list, list)` /
+  `spearman_correlation(list, list)` /
+  `gini_coefficient(list)` / `shannon_entropy(list)` /
+  `standard_error(list)` /
+  `pooled_standard_deviation(list, list)` /
+  `cohens_d(list, list)` / `dense_ranks(list)` /
+  `competition_ranks(list)`：統計の拡充 4。移動平均は
+  窓を 1 つずつずらした平均のリスト（個数は要素数 -
+  窓の大きさ + 1。窓は 1 以上で要素数以下）、指数移動
+  平均は最初の値をそのまま使い、重みは 0 より大きく
+  1 以下（1 なら元の並び）。回帰は 1 つ目を横軸、
+  2 つ目を縦軸とした最小二乗法の直線で、横軸が一定の
+  値だけならエラー。当てはまりの割合は 0 から 1 で、
+  縦軸が一定なら直線がぴったり重なるため 1。順位相関は
+  同点を占める順位の平均に直してから相関を求め、
+  どちらかが一定の値だけならエラー。ジニ係数と
+  エントロピーは 0 以上の数値だけが対象で、ジニ係数は
+  全部同じ・全部 0 なら 0、エントロピーはビット単位で
+  0 の要素を数えず、合計が 0 ならエラー。標準誤差は
+  標本の標準偏差を要素数の平方根で割り、2 個以上が
+  必要（一定の値だけなら 0）。プールした標準偏差と
+  効果量は長さの違う 2 つの集まりも比べられ、どちらも
+  2 個以上が必要。効果量は 1 つ目の平均が大きいと正で、
+  どちらも一定で平均が同じなら 0、違うならエラー。
+  順位は小さい順に 1 から数えて元の順で返し、
+  `dense_ranks` は同点の次も 1 つだけ進み（1、2、2、3）、
+  `competition_ranks` は同点の人数分だけ次が飛ぶ
+  （1、2、2、4）。対象は数値だけの空でないリストで、
+  元のリストは並び替わらない。形の違う入力や引数の
+  個数違いは行番号付きの日本語実行エラー
   （`try` / `rescue` で受け止められる）。対話モードでも
   同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
