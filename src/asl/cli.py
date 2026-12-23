@@ -455,6 +455,20 @@ def run_repl(
                     "random_rotation(list) で開始位置の回転、"
                     "random_interleave(list, list) で順序を保った"
                     "混ぜ合わせができます。"
+                    "random_beta_prime(α, β) / "
+                    "random_burr(形, 指数) / "
+                    "random_frechet(形, 尺度) / "
+                    "random_gompertz(形, 尺度) / "
+                    "random_power(形) / "
+                    "random_von_mises(平均の角度, 集中度) / "
+                    "random_inverse_gaussian(平均, 形) で分布、"
+                    "random_bernoulli(確率) で成功 1・失敗 0、"
+                    "random_rademacher() で -1 / 1、"
+                    "random_subset(list[, 確率]) で各要素を残すか"
+                    "決めた部分集合、random_cut(list) で前後への"
+                    "切り分け、random_adjacent_swap(list) で隣り合う"
+                    "1 組の入れ替え、random_reverse_segment(list) で"
+                    "連続した部分の逆順ができます。"
                     'seed(42) や seed("言葉") で種を固定できます。'
                 )
                 print(

@@ -655,6 +655,20 @@ _BUILTIN_ARITY = {
     "random_pairs": 1,
     "random_rotation": 1,
     "random_interleave": 2,
+    # 🎲 乱数の拡充 5（Phase 78）。分布・抽選・並び替え。
+    "random_beta_prime": 2,
+    "random_burr": 2,
+    "random_frechet": 2,
+    "random_gompertz": 2,
+    "random_power": 1,
+    "random_von_mises": 2,
+    "random_inverse_gaussian": 2,
+    "random_bernoulli": 1,
+    "random_rademacher": 0,
+    "random_subset": (1, 2),
+    "random_cut": 1,
+    "random_adjacent_swap": 1,
+    "random_reverse_segment": 1,
     "today": 0,
     "now": 0,
     "date": 3,
@@ -1628,6 +1642,19 @@ _RANDOM_BUILTINS = frozenset(
         "random_pairs",
         "random_rotation",
         "random_interleave",
+        "random_beta_prime",
+        "random_burr",
+        "random_frechet",
+        "random_gompertz",
+        "random_power",
+        "random_von_mises",
+        "random_inverse_gaussian",
+        "random_bernoulli",
+        "random_rademacher",
+        "random_subset",
+        "random_cut",
+        "random_adjacent_swap",
+        "random_reverse_segment",
     }
 )
 
@@ -12289,6 +12316,15 @@ class Evaluator:
             "random_logistic",
             "random_multinomial",
             "random_dirichlet",
+            "random_beta_prime",
+            "random_burr",
+            "random_frechet",
+            "random_gompertz",
+            "random_power",
+            "random_von_mises",
+            "random_inverse_gaussian",
+            "random_bernoulli",
+            "random_rademacher",
         ):
             return self._random_distribution_builtin(name, values, line)
         if name == "random_order":
@@ -12427,6 +12463,48 @@ class Evaluator:
             merged.extend(items[first_index:])
             merged.extend(others[second_index:])
             return merged
+        if name == "random_subset":
+            # 🎲 各要素を独立に確率で残す部分集合。確率は
+            # 省略時 0.5 で、元の順序とリストは変えない。
+            probability = (
+                self._probability(values[1], line, name)
+                if len(values) == 2
+                else 0.5
+            )
+            return [
+                item
+                for item in items
+                if self._random_unit() < probability
+            ]
+        if name == "random_cut":
+            # 🎲 切る位置を 0 から要素数までで選び、前半と
+            # 後半の 2 つのリストにする（どちらかが空でもよい）。
+            offset = self._random_below(len(items) + 1)
+            return [items[:offset], items[offset:]]
+        if name == "random_adjacent_swap":
+            # 🎲 隣り合う 1 組だけを入れ替える。要素が
+            # 2 個未満なら写しをそのまま返す。
+            swapped = list(items)
+            if len(swapped) >= 2:
+                index = self._random_below(len(swapped) - 1)
+                swapped[index], swapped[index + 1] = (
+                    swapped[index + 1],
+                    swapped[index],
+                )
+            return swapped
+        if name == "random_reverse_segment":
+            # 🎲 連続した部分を 1 か所選び、その中だけを
+            # 逆順にする。要素が 2 個未満なら写しを返す。
+            reversed_items = list(items)
+            if len(reversed_items) >= 2:
+                start = self._random_below(len(reversed_items))
+                end = start + self._random_below(
+                    len(reversed_items) - start
+                )
+                reversed_items[start : end + 1] = reversed(
+                    reversed_items[start : end + 1]
+                )
+            return reversed_items
         if name == "random_partition":
             groups = self._require_integer(
                 values[1], line, name, "グループ数"
@@ -13121,6 +13199,190 @@ class Evaluator:
                     f"line {line}: {name} の結果が大きすぎます"
                 )
             return result
+        if name == "random_beta_prime":
+            alpha = self._finite_bound(values[0], line, name, "α")
+            beta = self._finite_bound(values[1], line, name, "β")
+            if alpha <= 0 or beta <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の α と β は"
+                    "正の数値で書いてください"
+                )
+            # 🎲 ベータ分布の比の形で、0 以上で上限はない。
+            # ガンマ分布同士の比で作る。
+            first = self._random_gamma_shape(alpha)
+            second = self._random_gamma_shape(beta)
+            if second <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            result = first / second
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_burr":
+            shape = self._finite_bound(values[0], line, name, "形")
+            exponent = self._finite_bound(
+                values[1], line, name, "指数"
+            )
+            if shape <= 0 or exponent <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の形と指数は"
+                    "正の数値で書いてください"
+                )
+            # 🎲 0 以上で、まれに大きな値が出る分布。
+            result = (
+                (1.0 - self._random_unit()) ** (-1.0 / exponent)
+                - 1.0
+            ) ** (1.0 / shape)
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_frechet":
+            shape = self._finite_bound(values[0], line, name, "形")
+            scale = self._finite_bound(
+                values[1], line, name, "尺度"
+            )
+            if shape <= 0 or scale < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の形は正、尺度は "
+                    "0 以上で書いてください"
+                )
+            # 🎲 0 の乱数は対数を取れないため引き直す
+            # （尺度 0 でも生成器は進める）。
+            unit = self._random_unit()
+            while unit == 0:
+                unit = self._random_unit()
+            result = scale / (-math.log(unit)) ** (1.0 / shape)
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_gompertz":
+            shape = self._finite_bound(values[0], line, name, "形")
+            scale = self._finite_bound(
+                values[1], line, name, "尺度"
+            )
+            if shape <= 0 or scale <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の形と尺度は"
+                    "正の数値で書いてください"
+                )
+            # 🎲 0 以上で、時間がたつほど起こりやすくなる
+            # 待ち時間の分布。
+            result = math.log1p(
+                -shape / scale * math.log(1.0 - self._random_unit())
+            ) / shape
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_power":
+            shape = self._finite_bound(values[0], line, name, "形")
+            if shape <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の形は"
+                    "正の数値で書いてください"
+                )
+            # 🎲 0 以上 1 未満で、形が大きいほど 1 に寄る。
+            return self._random_unit() ** (1.0 / shape)
+        if name == "random_von_mises":
+            mean_angle = self._finite_bound(
+                values[0], line, name, "平均の角度"
+            )
+            concentration = self._finite_bound(
+                values[1], line, name, "集中度"
+            )
+            if concentration < 0 or concentration > 1000000:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の集中度は 0 から "
+                    "1000000 までで書いてください"
+                )
+            # 🎲 円の上の角度の分布。結果は -π より大きく
+            # π 以下にそろえ、集中度 0 は一様な角度になる。
+            if concentration == 0:
+                angle = mean_angle + (
+                    2.0 * self._random_unit() - 1.0
+                ) * math.pi
+            else:
+                # 🎲 Best-Fisher 法で平均からのずれを作る。
+                adjusted = 1.0 + math.sqrt(
+                    1.0 + 4.0 * concentration**2
+                )
+                ratio = (
+                    adjusted - math.sqrt(2.0 * adjusted)
+                ) / (2.0 * concentration)
+                radius = (1.0 + ratio**2) / (2.0 * ratio)
+                while True:
+                    cosine = math.cos(
+                        math.pi * self._random_unit()
+                    )
+                    fraction = (1.0 + radius * cosine) / (
+                        radius + cosine
+                    )
+                    check = concentration * (radius - fraction)
+                    unit = self._random_unit()
+                    if check * (2.0 - check) > unit or (
+                        unit > 0
+                        and math.log(check / unit) + 1.0 - check >= 0
+                    ):
+                        break
+                sign = (
+                    -1.0 if self._random_unit() < 0.5 else 1.0
+                )
+                angle = mean_angle + sign * math.acos(
+                    max(-1.0, min(1.0, fraction))
+                )
+            result = math.atan2(math.sin(angle), math.cos(angle))
+            if result == -math.pi:
+                result = math.pi
+            return result
+        if name == "random_inverse_gaussian":
+            mean = self._finite_bound(values[0], line, name, "平均")
+            shape = self._finite_bound(values[1], line, name, "形")
+            if mean <= 0 or shape <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の平均と形は"
+                    "正の数値で書いてください"
+                )
+            # 🎲 0 より大きい待ち時間の分布（Wald 分布）。
+            standard = self._random_standard_normal()
+            squared = standard**2
+            candidate = (
+                mean
+                + mean**2 * squared / (2.0 * shape)
+                - mean
+                / (2.0 * shape)
+                * math.sqrt(
+                    4.0 * mean * shape * squared
+                    + mean**2 * squared**2
+                )
+            )
+            if candidate <= 0 or not math.isfinite(candidate):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            if self._random_unit() <= mean / (mean + candidate):
+                return candidate
+            result = mean**2 / candidate
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_bernoulli":
+            probability = self._probability(values[0], line, name)
+            # 🎲 成功なら 1、失敗なら 0。確率 0 / 1 でも
+            # 生成器は 1 手進める。
+            return 1 if self._random_unit() < probability else 0
+        if name == "random_rademacher":
+            # 🎲 -1 と 1 を同じ確率で返す。
+            return -1 if self._random_unit() < 0.5 else 1
         if name == "random_multinomial":
             trials = self._require_integer(
                 values[0], line, name, "回数"
