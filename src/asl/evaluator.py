@@ -520,6 +520,23 @@ _BUILTIN_ARITY = {
     "all_equal": 1,
     "prefixes": 1,
     "flatten_deep": 1,
+    # 🧺 リストの拡充 6（Phase 80）。末尾からの部分リストと
+    # 抽出、値の手前・その場所からの抽出、リストの繰り返しと
+    # 範囲の置き換え、種類数・最頻の値・最も少ない値・割合、
+    # 回文の判定、連続した部分の包含判定。
+    "suffixes": 1,
+    "take_last": 2,
+    "drop_last": 2,
+    "take_until_value": 2,
+    "drop_until_value": 2,
+    "repeat_list": 2,
+    "replace_range": 4,
+    "count_distinct": 1,
+    "mode_value": 1,
+    "least_common_value": 1,
+    "value_ratio": 2,
+    "is_palindrome_list": 1,
+    "contains_sublist": 2,
     "floor": 1,
     "ceil": 1,
     "trunc": 1,
@@ -1792,6 +1809,19 @@ _COLLECTION_BUILTINS = frozenset(
         "all_equal",
         "prefixes",
         "flatten_deep",
+        "suffixes",
+        "take_last",
+        "drop_last",
+        "take_until_value",
+        "drop_until_value",
+        "repeat_list",
+        "replace_range",
+        "count_distinct",
+        "mode_value",
+        "least_common_value",
+        "value_ratio",
+        "is_palindrome_list",
+        "contains_sublist",
     }
 )
 
@@ -4871,6 +4901,22 @@ class Evaluator:
             "flatten_deep",
         ):
             return self._list_expansion5_builtin(name, values, line)
+        if name in (
+            "suffixes",
+            "take_last",
+            "drop_last",
+            "take_until_value",
+            "drop_until_value",
+            "repeat_list",
+            "replace_range",
+            "count_distinct",
+            "mode_value",
+            "least_common_value",
+            "value_ratio",
+            "is_palindrome_list",
+            "contains_sublist",
+        ):
+            return self._list_expansion6_builtin(name, values, line)
         if name == "range_list":
             return self._range_list_builtin(values, line)
         if name == "repeat_value":
@@ -5724,6 +5770,183 @@ class Evaluator:
 
         visit(target, set())
         return flattened
+
+    # 📌 リストの拡充 6（Phase 80）
+    def _list_expansion6_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🧺 変換・抽出・集計まわり。元のリストは変えず、
+        # 新しいリストや値を返す。値の比べ方は == と同じ
+        # （入れ子は中身で比べ、1 と 1.0 は同じ、1 と true は別）。
+        target = self._require_list(values[0], line, name)
+        if name == "suffixes":
+            # 🧺 全体から空のリストまで、末尾からの部分リストを
+            # 長い順に返す（prefixes の末尾版）。要素の合計が
+            # 上限を超える形は、作り始める前に知らせる。
+            total = len(target) * (len(target) + 1) // 2
+            if total > _LIST_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: suffixes の結果は "
+                    f"{_LIST_RESULT_LIMIT} 個までです"
+                )
+            return [
+                list(target[start:])
+                for start in range(len(target) + 1)
+            ]
+        if name in ("take_last", "drop_last"):
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            if count < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の個数は "
+                    "0 以上で書いてください"
+                )
+            # 🧺 要素数より多く指定したら、ある分だけを返す
+            # （take_last は全部、drop_last は空のリスト。
+            # take / drop と同じ流儀）。
+            if name == "take_last":
+                return list(target[max(0, len(target) - count) :])
+            return list(target[: max(0, len(target) - count)])
+        if name in ("take_until_value", "drop_until_value"):
+            # 🧺 最初にその値が現れる場所で分ける。手前は値自体を
+            # 含めず、その場所からは値自体を含める。値が無ければ
+            # 手前は全部、その場所からは空のリストになる。
+            position = len(target)
+            for index, item in enumerate(target):
+                if self._equal(item, values[1], set()):
+                    position = index
+                    break
+            if name == "take_until_value":
+                return list(target[:position])
+            return list(target[position:])
+        if name == "repeat_list":
+            count = self._require_integer(
+                values[1], line, name, "回数"
+            )
+            if count < 0:
+                raise AslRuntimeError(
+                    f"line {line}: repeat_list の回数は "
+                    "0 以上で書いてください"
+                )
+            if len(target) * count > _LIST_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: repeat_list の結果は "
+                    f"{_LIST_RESULT_LIMIT} 個までです"
+                )
+            # 🧺 リスト全体を繰り返す。中身の要素は添字で
+            # 取り出すのと同じく参照で受け渡す。
+            return list(target) * count
+        if name == "replace_range":
+            start = self._require_integer(
+                values[1], line, name, "開始位置"
+            )
+            end = self._require_integer(
+                values[2], line, name, "終了位置"
+            )
+            if start < 0:
+                raise AslRuntimeError(
+                    f"line {line}: replace_range の開始位置は "
+                    "0 以上で書いてください"
+                )
+            if start > end:
+                raise AslRuntimeError(
+                    f"line {line}: replace_range の開始位置は"
+                    "終了位置以下で書いてください"
+                )
+            if end > len(target):
+                raise AslRuntimeError(
+                    f"line {line}: replace_range の終了位置 {end} は"
+                    f"範囲外です（要素は {len(target)} 個です）"
+                )
+            other = self._require_list(values[3], line, name)
+            result_length = len(target) - (end - start) + len(other)
+            if result_length > _LIST_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: replace_range の結果は "
+                    f"{_LIST_RESULT_LIMIT} 個までです"
+                )
+            # 🧺 終了位置の要素は残る（remove_range と同じ流儀）。
+            # 開始と終了が同じなら、その場所への挿入になる。
+            return (
+                list(target[:start])
+                + list(other)
+                + list(target[end:])
+            )
+        if name in (
+            "count_distinct",
+            "mode_value",
+            "least_common_value",
+        ):
+            # 🧺 種類ごとに、最初に現れた値と個数を現れた順に
+            # 数える。入れ子のリスト・辞書も中身で比べるので、
+            # キーにできない値でも数えられる。
+            kinds: list[list[object]] = []
+            for item in target:
+                for kind in kinds:
+                    if self._equal(kind[0], item, set()):
+                        kind[1] = int(kind[1]) + 1
+                        break
+                else:
+                    kinds.append([item, 1])
+            if name == "count_distinct":
+                return len(kinds)
+            if not kinds:
+                raise AslRuntimeError(
+                    f"line {line}: 空のリストの{name}は"
+                    "求められません"
+                )
+            # 🧺 同点のときは、先に現れた値を返す（数値専用の
+            # mode が一番小さい値を返すのとは違う）。
+            best = kinds[0]
+            for kind in kinds[1:]:
+                if name == "mode_value":
+                    better = int(kind[1]) > int(best[1])
+                else:
+                    better = int(kind[1]) < int(best[1])
+                if better:
+                    best = kind
+            return best[0]
+        if name == "value_ratio":
+            if not target:
+                raise AslRuntimeError(
+                    f"line {line}: 空のリストのvalue_ratioは"
+                    "求められません"
+                )
+            # 🧺 その値が全体に占める割合（0 から 1）。
+            # 無ければ 0.0 になる。
+            matched = sum(
+                1
+                for item in target
+                if self._equal(item, values[1], set())
+            )
+            return matched / len(target)
+        if name == "is_palindrome_list":
+            # 🧺 前から読んでも後ろから読んでも同じ並びか。
+            # 空のリストと要素 1 個は回文とみなす。
+            return all(
+                self._equal(
+                    target[index],
+                    target[len(target) - 1 - index],
+                    set(),
+                )
+                for index in range(len(target) // 2)
+            )
+        # 🧺 contains_sublist は、相手の並びが連続した部分として
+        # 現れるか。空のリストはどこにでも現れるとみなし、
+        # 相手の方が長ければ現れない。
+        other = self._require_list(values[1], line, name)
+        if len(other) > len(target):
+            return False
+        return any(
+            all(
+                self._equal(
+                    target[start + offset], other[offset], set()
+                )
+                for offset in range(len(other))
+            )
+            for start in range(len(target) - len(other) + 1)
+        )
 
     @staticmethod
     def _require_orderable(

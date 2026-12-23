@@ -694,6 +694,21 @@ def run_repl(
                     "元のリストは変わりません。"
                 )
                 print(
+                    "suffixes(list) で末尾からの部分リスト、"
+                    "take_last / drop_last(list, 個数) で末尾の"
+                    "取り出しと落とし、take_until_value / "
+                    "drop_until_value(list, 値) で値の手前と"
+                    "その場所からの抽出、repeat_list(list, 回数) で"
+                    "リストの繰り返し、replace_range(list, 開始, "
+                    "終了, list) で範囲の置き換え、"
+                    "count_distinct(list) で種類数、mode_value / "
+                    "least_common_value(list) で最頻・最も少ない値、"
+                    "value_ratio(list, 値) で割合、"
+                    "is_palindrome_list(list) で回文の判定、"
+                    "contains_sublist(list, list) で連続した部分の"
+                    "包含判定ができます。元のリストは変わりません。"
+                )
+                print(
                     "map_values(dict, \"text\") で値の変換、"
                     "filter_type / keep_value / drop_value で"
                     "絞り込み、invert_dict(dict) でキーと値の"

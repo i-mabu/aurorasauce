@@ -1309,6 +1309,23 @@ EXPECTED = {
         "AURORA: 85.0\n"
         "AURORA: 0 は渡せません\n"
     ),
+    "tidying.asl": (
+        'AURORA: [["卵", "牛乳", "小麦粉"], ["牛乳", "小麦粉"], '
+        '["小麦粉"], []]\n'
+        'AURORA: ["小麦粉", "卵"]\n'
+        'AURORA: ["卵", "牛乳", "卵"]\n'
+        'AURORA: ["卵"]\n'
+        'AURORA: ["牛乳", "卵", "小麦粉", "卵"]\n'
+        'AURORA: ["塩", "胡椒", "塩", "胡椒"]\n'
+        'AURORA: ["卵", "豆乳", "小麦粉", "卵"]\n'
+        "AURORA: 3\n"
+        "AURORA: 卵\n"
+        "AURORA: 牛乳\n"
+        "AURORA: 0.6\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 空のリストでは求められません\n"
+    ),
 }
 
 
