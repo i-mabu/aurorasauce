@@ -57,7 +57,7 @@ def test_assignment_without_equals_is_rejected():
 
 def test_unknown_statement_start_is_rejected():
     with pytest.raises(
-        SyntaxError, match="say / add / 代入 / if / repeat から始めてください"
+        SyntaxError, match="文は say / add / 代入 / 呼び出し"
     ):
         _parse("123;")
 
@@ -227,7 +227,7 @@ def test_repeat_without_lbrace_is_rejected():
 
 def test_else_without_if_is_rejected():
     with pytest.raises(
-        SyntaxError, match="say / add / 代入 / if / repeat から始めてください"
+        SyntaxError, match="文は say / add / 代入 / 呼び出し"
     ):
         _parse('else { say "a"; }')
 

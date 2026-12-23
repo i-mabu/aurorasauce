@@ -1,7 +1,8 @@
 # 🌳 構文解析（Parser）
 # トークン列を再帰下降で読み、AST の文の列に変換する。
 # 式は優先順位の階層ごとにメソッドを分けている：
-#   比較（== != < <= > >=）→ 加減 → 乗除 → 因子（リテラル・変数・括弧・単項マイナス）
+#   比較（== != < <= > >=）→ 加減 → 乗除
+#   → 因子（リテラル・変数・呼び出し・括弧・単項マイナス）
 # 💡 どれも左結合。構文の誤りは行番号付きの日本語 SyntaxError にする。
 
 import math
@@ -11,11 +12,15 @@ from .ast import (
     AssignStatement,
     BinaryExpr,
     BoolLiteral,
+    CallExpr,
+    CallStatement,
     Identifier,
     IfStatement,
     NumberLiteral,
+    RecipeDef,
     RepeatStatement,
     SayStatement,
+    ServeStatement,
     StringLiteral,
 )
 from .tokens import Token, TokenType
@@ -36,6 +41,10 @@ class Parser:
     def __init__(self, tokens: list[Token]):
         self.tokens = tokens
         self.index = 0
+        # 🍳 recipe は一番外側だけ、serve はレシピの中だけで使える。
+        # その判定のため、ブロックの深さとレシピ内かどうかを持つ。
+        self.block_depth = 0
+        self.in_recipe = False
 
     def parse(self) -> list[object]:
         program: list[object] = []
@@ -50,15 +59,23 @@ class Parser:
         if self._at(TokenType.ADD):
             return self._add()
         if self._at(TokenType.IDENT):
+            # 🍳 名前の直後が '(' なら呼び出し文、そうでなければ代入。
+            if self._peek_type() is TokenType.LPAREN:
+                return self._call_statement()
             return self._assign()
         if self._at(TokenType.IF):
             return self._if()
         if self._at(TokenType.REPEAT):
             return self._repeat()
+        if self._at(TokenType.RECIPE):
+            return self._recipe()
+        if self._at(TokenType.SERVE):
+            return self._serve()
 
         token = self.tokens[self.index]
         raise SyntaxError(
-            f"line {token.line}: 文は say / add / 代入 / if / repeat から始めてください"
+            f"line {token.line}: 文は say / add / 代入 / 呼び出し / if / "
+            "repeat / recipe / serve から始めてください"
         )
 
     def _say(self) -> SayStatement:
@@ -101,13 +118,84 @@ class Parser:
         body = self._block()
         return RepeatStatement(count, body, keyword.line)
 
+    def _recipe(self) -> RecipeDef:
+        keyword = self._expect(TokenType.RECIPE, "recipe の後に名前が必要です")
+        if self.block_depth > 0:
+            # 🍳 レシピの入れ子定義はしない。定義は一番外側に並べる。
+            raise SyntaxError(
+                f"line {keyword.line}: "
+                "recipe はプログラムの一番外側で定義してください"
+            )
+        name = self._expect(TokenType.IDENT, "recipe の後に名前が必要です")
+        self._expect(TokenType.LPAREN, "レシピ名の後に '(' が必要です")
+        parameters = self._parameters()
+        self._expect(TokenType.RPAREN, "')' が必要です")
+        self._expect(TokenType.LBRACE, "引数の後に '{' が必要です")
+        self.in_recipe = True
+        try:
+            body = self._block()
+        finally:
+            self.in_recipe = False
+        return RecipeDef(name.lexeme, parameters, body, keyword.line)
+
+    def _parameters(self) -> list[str]:
+        parameters: list[str] = []
+        if self._at(TokenType.RPAREN):
+            return parameters
+        while True:
+            parameter = self._expect(
+                TokenType.IDENT, "引数には名前が必要です"
+            )
+            if parameter.lexeme in parameters:
+                raise SyntaxError(
+                    f"line {parameter.line}: "
+                    f"引数 '{parameter.lexeme}' が重なっています"
+                )
+            parameters.append(parameter.lexeme)
+            if not self._at(TokenType.COMMA):
+                return parameters
+            self._take()
+
+    def _serve(self) -> ServeStatement:
+        keyword = self._expect(TokenType.SERVE, "serve の後に式が必要です")
+        if not self.in_recipe:
+            raise SyntaxError(
+                f"line {keyword.line}: serve はレシピの中で使ってください"
+            )
+        value = self._expression()
+        self._expect(TokenType.SEMICOLON, "';' が必要です")
+        return ServeStatement(value, keyword.line)
+
+    def _call_statement(self) -> CallStatement:
+        # 🍳 戻り値を使わない呼び出しも文として書ける。
+        call = self._call()
+        self._expect(TokenType.SEMICOLON, "';' が必要です")
+        return CallStatement(call)
+
+    def _call(self) -> CallExpr:
+        name = self._expect(TokenType.IDENT, "呼び出しにはレシピ名が必要です")
+        self._expect(TokenType.LPAREN, "レシピ名の後に '(' が必要です")
+        arguments: list[object] = []
+        if not self._at(TokenType.RPAREN):
+            while True:
+                arguments.append(self._expression())
+                if not self._at(TokenType.COMMA):
+                    break
+                self._take()
+        self._expect(TokenType.RPAREN, "')' が必要です")
+        return CallExpr(name.lexeme, arguments, name.line)
+
     def _block(self) -> list[object]:
         statements: list[object] = []
-        while not self._at(TokenType.RBRACE):
-            if self._at(TokenType.EOF):
-                token = self.tokens[self.index]
-                raise SyntaxError(f"line {token.line}: '}}' が必要です")
-            statements.append(self._statement())
+        self.block_depth += 1
+        try:
+            while not self._at(TokenType.RBRACE):
+                if self._at(TokenType.EOF):
+                    token = self.tokens[self.index]
+                    raise SyntaxError(f"line {token.line}: '}}' が必要です")
+                statements.append(self._statement())
+        finally:
+            self.block_depth -= 1
         self._expect(TokenType.RBRACE, "'}' が必要です")
         return statements
 
@@ -162,6 +250,8 @@ class Parser:
             return BoolLiteral(False)
 
         if self._at(TokenType.IDENT):
+            if self._peek_type() is TokenType.LPAREN:
+                return self._call()
             token = self._take()
             return Identifier(token.lexeme, token.line)
 
@@ -204,3 +294,8 @@ class Parser:
 
     def _at(self, token_type: TokenType) -> bool:
         return self.tokens[self.index].type is token_type
+
+    def _peek_type(self) -> TokenType:
+        # 💡 次のトークンの種別。末尾では EOF を返す。
+        following = min(self.index + 1, len(self.tokens) - 1)
+        return self.tokens[following].type

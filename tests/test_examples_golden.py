@@ -26,6 +26,14 @@ EXPECTED = {
     "tasting.asl": (
         "AURORA: 甘い！\n" "AURORA: ぴったり\n" "AURORA: true\n" "AURORA: true\n"
     ),
+    "pancake.asl": (
+        "AURORA: 生地たっぷり！\n"
+        "AURORA: かき混ぜる\n"
+        "AURORA: かき混ぜる\n"
+        "AURORA: かき混ぜる\n"
+        "AURORA: 300\n"
+        "AURORA: こんにちは、オーロラ\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

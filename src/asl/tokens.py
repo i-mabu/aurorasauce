@@ -14,6 +14,8 @@ class TokenType(Enum):
     IF = auto()
     ELSE = auto()
     REPEAT = auto()
+    RECIPE = auto()
+    SERVE = auto()
     TRUE = auto()
     FALSE = auto()
     # 💡 リテラルと名前
@@ -38,6 +40,7 @@ class TokenType(Enum):
     RPAREN = auto()
     LBRACE = auto()
     RBRACE = auto()
+    COMMA = auto()
     SEMICOLON = auto()
     # 💡 入力の終わり
     EOF = auto()

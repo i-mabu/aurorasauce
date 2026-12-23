@@ -25,6 +25,7 @@ _SINGLE = {
     ")": TokenType.RPAREN,
     "{": TokenType.LBRACE,
     "}": TokenType.RBRACE,
+    ",": TokenType.COMMA,
 }
 
 # 🔐 2 文字で 1 トークンになる比較演算子。
@@ -42,6 +43,8 @@ _KEYWORDS = {
     "if": TokenType.IF,
     "else": TokenType.ELSE,
     "repeat": TokenType.REPEAT,
+    "recipe": TokenType.RECIPE,
+    "serve": TokenType.SERVE,
     "true": TokenType.TRUE,
     "false": TokenType.FALSE,
 }

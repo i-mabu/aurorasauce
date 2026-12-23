@@ -70,3 +70,31 @@ class RepeatStatement:
     count: object
     body: list[object]
     line: int
+
+
+# 🍳 レシピ（関数）の呼び出し。式として値を生むことも、
+# 呼び出し文として戻り値を使わずに実行することもできる。
+@dataclass(frozen=True)
+class CallExpr:
+    name: str
+    arguments: list[object]
+    line: int
+
+
+@dataclass(frozen=True)
+class CallStatement:
+    call: CallExpr
+
+
+@dataclass(frozen=True)
+class RecipeDef:
+    name: str
+    parameters: list[str]
+    body: list[object]
+    line: int
+
+
+@dataclass(frozen=True)
+class ServeStatement:
+    expression: object
+    line: int

@@ -1,6 +1,9 @@
 # ⚙️ 評価器（Evaluator）
 # AST を実行する。変数は Environment（名前→値の辞書）に保持し、
 # say は「AURORA: 値」の形で標準出力に書く。
+# レシピ（関数）は名前→定義の辞書に保持し、呼び出しのたびに
+# ローカルの Environment を作る。ローカルからグローバルは読めるが、
+# レシピ内の add / 代入はローカルに閉じる（外は書き換えない）。
 # 値の型は数値（int / float を区別しない）・文字列・真偽値の 3 種。
 # Python の bool は int のサブクラスなので、数値として扱う箇所では
 # 必ず先に bool を弾く。誤りは行番号付きの日本語 RuntimeError。
@@ -10,22 +13,34 @@ from .ast import (
     AssignStatement,
     BinaryExpr,
     BoolLiteral,
+    CallExpr,
+    CallStatement,
     Identifier,
     IfStatement,
     NumberLiteral,
+    RecipeDef,
     RepeatStatement,
     SayStatement,
+    ServeStatement,
     StringLiteral,
 )
 
 
 class Environment:
-    """変数の置き場。定義・代入・参照のたびに存在チェックを行う。"""
+    """変数の置き場。定義・代入・参照のたびに存在チェックを行う。
 
-    def __init__(self) -> None:
+    parent がある場合はレシピのローカルスコープで、参照だけが
+    親（グローバル）へ抜ける。add と代入は常にこのスコープに
+    閉じるので、レシピの中から外の変数は書き換えられない。
+    """
+
+    def __init__(self, parent: "Environment | None" = None) -> None:
         self.bindings: dict[str, object] = {}
+        self.parent = parent
 
     def define(self, name: str, value: object, line: int) -> None:
+        # 🍳 同じスコープでの再宣言だけを弾く。レシピ内で外と同名の
+        # 材料を用意するのは、ローカルで隠す形として認める。
         if name in self.bindings:
             raise RuntimeError(
                 f"line {line}: 変数 '{name}' はすでに定義されています"
@@ -33,18 +48,39 @@ class Environment:
         self.bindings[name] = value
 
     def assign(self, name: str, value: object, line: int) -> None:
-        if name not in self.bindings:
-            raise RuntimeError(
-                f"line {line}: 変数 '{name}' は定義されていません"
-            )
-        self.bindings[name] = value
+        if name in self.bindings:
+            self.bindings[name] = value
+            return
+        if self.parent is not None and name in self.parent.bindings:
+            # 🍳 外にある変数への代入は、ローカルに写しを作って
+            # そちらを書き換える。外の値は変わらない。
+            self.bindings[name] = value
+            return
+        raise RuntimeError(
+            f"line {line}: 変数 '{name}' は定義されていません"
+        )
 
     def lookup(self, name: str, line: int) -> object:
-        if name not in self.bindings:
-            raise RuntimeError(
-                f"line {line}: 変数 '{name}' は定義されていません"
-            )
-        return self.bindings[name]
+        if name in self.bindings:
+            return self.bindings[name]
+        if self.parent is not None:
+            return self.parent.lookup(name, line)
+        raise RuntimeError(
+            f"line {line}: 変数 '{name}' は定義されていません"
+        )
+
+
+class _ServeSignal(Exception):
+    """serve でレシピの実行を終え、値を呼び出し元へ運ぶ合図。"""
+
+    def __init__(self, value: object, line: int) -> None:
+        super().__init__()
+        self.value = value
+        self.line = line
+
+
+# 🍳 serve のないレシピが「値を返さなかった」ことを表す目印。
+_NO_VALUE = object()
 
 
 def _is_number(value: object) -> bool:
@@ -55,53 +91,114 @@ def _is_number(value: object) -> bool:
 class Evaluator:
     def __init__(self) -> None:
         self.env = Environment()
+        # 🍳 レシピは変数とは別の名前空間に置く。同名の変数と
+        # レシピがあっても、名前だけなら変数、() 付きならレシピ。
+        self.recipes: dict[str, RecipeDef] = {}
 
     def evaluate(self, statements: list[object]) -> None:
-        for statement in statements:
-            self._execute(statement)
+        try:
+            self._execute_all(statements, self.env)
+        except _ServeSignal as signal:
+            # 🍳 Parser が弾く形だが、AST を直接渡された場合も
+            # 日本語の実行エラーにする。
+            raise RuntimeError(
+                f"line {signal.line}: serve はレシピの中で使ってください"
+            ) from None
 
-    def _execute(self, statement: object) -> None:
+    def _execute_all(
+        self, statements: list[object], env: Environment
+    ) -> None:
+        for statement in statements:
+            self._execute(statement, env)
+
+    def _execute(self, statement: object, env: Environment) -> None:
         if isinstance(statement, SayStatement):
-            print(f"AURORA: {self._display(self._value(statement.expression))}")
+            value = self._value(statement.expression, env)
+            print(f"AURORA: {self._display(value)}")
             return
         if isinstance(statement, AddStatement):
-            self.env.define(
+            env.define(
                 statement.name,
-                self._value(statement.expression),
+                self._value(statement.expression, env),
                 statement.line,
             )
             return
         if isinstance(statement, AssignStatement):
-            self.env.assign(
+            env.assign(
                 statement.name,
-                self._value(statement.expression),
+                self._value(statement.expression, env),
                 statement.line,
             )
             return
         if isinstance(statement, IfStatement):
-            self._execute_if(statement)
+            self._execute_if(statement, env)
             return
         if isinstance(statement, RepeatStatement):
-            self._execute_repeat(statement)
+            self._execute_repeat(statement, env)
             return
+        if isinstance(statement, RecipeDef):
+            self._define_recipe(statement)
+            return
+        if isinstance(statement, CallStatement):
+            # 🍳 呼び出し文では戻り値を使わない（serve が無くてもよい）。
+            self._call(statement.call, env)
+            return
+        if isinstance(statement, ServeStatement):
+            raise _ServeSignal(
+                self._value(statement.expression, env), statement.line
+            )
 
         raise RuntimeError("unknown AST node")
 
-    def _execute_if(self, statement: IfStatement) -> None:
-        condition = self._value(statement.condition)
+    def _define_recipe(self, statement: RecipeDef) -> None:
+        if statement.name in self.recipes:
+            raise RuntimeError(
+                f"line {statement.line}: "
+                f"レシピ '{statement.name}' はすでに定義されています"
+            )
+        self.recipes[statement.name] = statement
+
+    def _call(self, call: CallExpr, env: Environment) -> object:
+        recipe = self.recipes.get(call.name)
+        if recipe is None:
+            raise RuntimeError(
+                f"line {call.line}: "
+                f"レシピ '{call.name}' は定義されていません"
+            )
+        if len(call.arguments) != len(recipe.parameters):
+            raise RuntimeError(
+                f"line {call.line}: レシピ '{call.name}' の引数は "
+                f"{len(recipe.parameters)} 個ですが、"
+                f"{len(call.arguments)} 個渡されています"
+            )
+        # 🍳 引数は呼び出し側のスコープで評価してから渡す。
+        values = [self._value(argument, env) for argument in call.arguments]
+        local = Environment(parent=self.env)
+        for parameter, value in zip(recipe.parameters, values, strict=True):
+            local.bindings[parameter] = value
+        try:
+            self._execute_all(recipe.body, local)
+        except _ServeSignal as signal:
+            return signal.value
+        return _NO_VALUE
+
+    def _execute_if(self, statement: IfStatement, env: Environment) -> None:
+        condition = self._value(statement.condition, env)
         if not isinstance(condition, bool):
             raise RuntimeError(
                 f"line {statement.line}: "
                 "if の条件は true か false で書いてください"
             )
         if condition:
-            self.evaluate(statement.then_branch)
+            self._execute_all(statement.then_branch, env)
         elif statement.else_branch is not None:
-            self.evaluate(statement.else_branch)
+            self._execute_all(statement.else_branch, env)
 
-    def _execute_repeat(self, statement: RepeatStatement) -> None:
+    def _execute_repeat(
+        self, statement: RepeatStatement, env: Environment
+    ) -> None:
         line = statement.line
-        count = self._value(statement.count)
+        count = self._value(statement.count, env)
         if not _is_number(count):
             raise RuntimeError(
                 f"line {line}: repeat の回数は数値で書いてください"
@@ -118,9 +215,9 @@ class Evaluator:
                 f"line {line}: repeat の回数は 0 以上で書いてください"
             )
         for _ in range(int(count)):
-            self.evaluate(statement.body)
+            self._execute_all(statement.body, env)
 
-    def _value(self, expression: object) -> object:
+    def _value(self, expression: object, env: Environment) -> object:
         if isinstance(expression, StringLiteral):
             return expression.value
         if isinstance(expression, NumberLiteral):
@@ -128,15 +225,26 @@ class Evaluator:
         if isinstance(expression, BoolLiteral):
             return expression.value
         if isinstance(expression, Identifier):
-            return self.env.lookup(expression.name, expression.line)
+            return env.lookup(expression.name, expression.line)
+        if isinstance(expression, CallExpr):
+            value = self._call(expression, env)
+            if value is _NO_VALUE:
+                raise RuntimeError(
+                    f"line {expression.line}: "
+                    f"レシピ '{expression.name}' は値を返しません"
+                    "（serve がありません）"
+                )
+            return value
         if isinstance(expression, BinaryExpr):
-            return self._binary(expression)
+            return self._binary(expression, env)
 
         raise RuntimeError("unknown AST node")
 
-    def _binary(self, expression: BinaryExpr) -> object:
-        left = self._value(expression.left)
-        right = self._value(expression.right)
+    def _binary(
+        self, expression: BinaryExpr, env: Environment
+    ) -> object:
+        left = self._value(expression.left, env)
+        right = self._value(expression.right, env)
         operator = expression.operator
         line = expression.line
 

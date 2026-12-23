@@ -148,3 +148,27 @@ def test_e2e_no_command_exits_with_usage():
 
     assert result.returncode == 2
     assert "usage:" in result.stderr
+
+
+def test_e2e_runs_pancake_example():
+    result = run_cli("run", "examples/pancake.asl")
+
+    assert result.returncode == 0
+    assert result.stdout == (
+        "AURORA: 生地たっぷり！\n"
+        "AURORA: かき混ぜる\n"
+        "AURORA: かき混ぜる\n"
+        "AURORA: かき混ぜる\n"
+        "AURORA: 300\n"
+        "AURORA: こんにちは、オーロラ\n"
+    )
+    assert result.stderr == ""
+
+
+def test_e2e_undefined_recipe_has_no_traceback(tmp_path):
+    result = run_cli("run", _write(tmp_path, "say missing();\n"))
+
+    assert result.returncode == 1
+    assert "実行エラー" in result.stderr
+    assert "レシピ 'missing' は定義されていません" in result.stderr
+    assert "Traceback" not in result.stderr
