@@ -287,6 +287,18 @@ def run_repl(
                     "分かります。"
                 )
                 print(
+                    "parse_toml / to_toml で TOML の読み書き、"
+                    "is_valid_toml で検証、ini_to_json / "
+                    "json_to_ini で INI と JSON の変換、"
+                    "key_values_to_json / json_to_key_values で"
+                    "キーと値の行と JSON の変換、format_ini / "
+                    "sort_ini / sort_key_values / "
+                    "format_query_string で整形と並び替え、"
+                    "csv_column(文字列, 列) で CSV の列の"
+                    "取り出し、markdown_table_shape で "
+                    "Markdown 表の形が分かります。"
+                )
+                print(
                     "pattern_matches(文字列, パターン) で正規表現の"
                     "一致確認、pattern_find / pattern_find_all / "
                     "pattern_groups で取り出し、pattern_replace で"

@@ -129,6 +129,7 @@ import os
 import re
 import secrets
 import time
+import tomllib
 import unicodedata
 import zlib
 from collections.abc import Callable, Iterable, Mapping
@@ -891,6 +892,23 @@ _BUILTIN_ARITY = {
     "format_csv": (1, 2),
     "sort_csv": (2, 3),
     "json_depth": 1,
+    # 🧾 データ形式の拡充 4（Phase 74）。TOML の読み書きと検証、
+    # INI・キーと値の行と JSON の変換、整形と並び替え、CSV の
+    # 列の取り出し、Markdown 表の形。整形の幅と CSV の区切り
+    # 文字は省略できる。
+    "parse_toml": 1,
+    "to_toml": 1,
+    "is_valid_toml": 1,
+    "ini_to_json": (1, 2),
+    "json_to_ini": 1,
+    "key_values_to_json": (1, 2),
+    "json_to_key_values": 1,
+    "format_ini": 1,
+    "sort_ini": 1,
+    "sort_key_values": 1,
+    "format_query_string": 1,
+    "csv_column": (2, 3),
+    "markdown_table_shape": 1,
     # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
     # 使う辞書のリスト（records）の 2 形式。Phase 41 で区切り
     # 文字を 2 番目の引数で指定できるようにした（省略時は
@@ -2222,6 +2240,19 @@ class Evaluator:
             "format_csv",
             "sort_csv",
             "json_depth",
+            "parse_toml",
+            "to_toml",
+            "is_valid_toml",
+            "ini_to_json",
+            "json_to_ini",
+            "key_values_to_json",
+            "json_to_key_values",
+            "format_ini",
+            "sort_ini",
+            "sort_key_values",
+            "format_query_string",
+            "csv_column",
+            "markdown_table_shape",
         ):
             return self._data_format_builtin(name, values, line)
         if name in _PATTERN_BUILTINS:
@@ -6884,7 +6915,7 @@ class Evaluator:
             lines.append(delimiter.join(cells))
         return "".join(f"{text}\n" for text in lines)
 
-    # 📌 データ形式の拡充 2（Phase 52）と拡充 3（Phase 63）
+    # 📌 データ形式の拡充 2（Phase 52）と拡充 3（Phase 63）と拡充 4（Phase 74）
     def _data_format_builtin(
         self, name: str, values: list[object], line: int
     ) -> object:
@@ -6894,6 +6925,69 @@ class Evaluator:
         # 黙って捨てると情報が失われる形は日本語エラーにする。
         # Phase 63 では既存形式の検証、INI の読み書き、形式同士の
         # 変換、CSV の整形と並び替え、JSON の深さを足した。
+        # 🧾 Phase 74 では TOML の読み書きと検証、INI・キーと値の
+        # 行と JSON の変換、整形と並び替え、CSV の列の取り出し、
+        # Markdown 表の形を足した。
+        if name == "is_valid_toml":
+            text = self._require_string(values[0], line, name)
+            try:
+                self._parse_toml(text, line)
+            except AslRuntimeError:
+                return False
+            return True
+        if name == "parse_toml":
+            text = self._require_string(values[0], line, name)
+            return self._parse_toml(text, line)
+        if name == "to_toml":
+            target = self._require_dict(values[0], line, name)
+            return self._to_toml(target, line)
+        if name in ("ini_to_json", "key_values_to_json"):
+            text = self._require_string(values[0], line, name)
+            indent = self._json_indent(name, values, line)
+            parsed = (
+                self._parse_ini(text, line)
+                if name == "ini_to_json"
+                else self._parse_key_values(text, line)
+            )
+            return self._dump_json(parsed, line, indent=indent)
+        if name in ("json_to_ini", "json_to_key_values"):
+            text = self._require_string(values[0], line, name)
+            value = self._parse_json_text(text, line)
+            if not isinstance(value, dict):
+                raise AslRuntimeError(
+                    f"line {line}: {name} に渡せるのは"
+                    "辞書の JSON だけです"
+                )
+            if name == "json_to_ini":
+                return self._to_ini(value, line)
+            return self._to_key_values(value, line)
+        if name in ("format_ini", "sort_ini"):
+            text = self._require_string(values[0], line, name)
+            parsed_ini = self._parse_ini(text, line)
+            if name == "sort_ini":
+                parsed_ini = {
+                    section: dict(sorted(entries.items()))
+                    for section, entries in sorted(parsed_ini.items())
+                }
+            return self._to_ini(parsed_ini, line)
+        if name == "sort_key_values":
+            text = self._require_string(values[0], line, name)
+            parsed_kv = self._parse_key_values(text, line)
+            return self._to_key_values(
+                dict(sorted(parsed_kv.items())), line
+            )
+        if name == "format_query_string":
+            text = self._require_string(values[0], line, name)
+            parsed_qs = self._parse_query_string(text, line)
+            return self._to_query_string(
+                dict(sorted(parsed_qs.items())), line
+            )
+        if name == "csv_column":
+            return self._csv_column(values, line)
+        if name == "markdown_table_shape":
+            text = self._require_string(values[0], line, name)
+            rows = self._parse_markdown_table(text, line)
+            return {"rows": len(rows), "columns": len(rows[0])}
         if name in (
             "is_valid_query_string",
             "is_valid_key_values",
@@ -7425,6 +7519,225 @@ class Evaluator:
                 for char in section
             )
         )
+
+    def _parse_toml(self, text: str, line: int) -> dict:
+        # 🧾 TOML を辞書にする。日付・時刻は ISO 形式の文字列に
+        # 直し、有限でない数値は知らせる（新しい値の型は作らない）。
+        try:
+            value = tomllib.loads(text)
+        except tomllib.TOMLDecodeError as error:
+            detail = str(error)
+            match = re.search(
+                r"\(at line (\d+), column (\d+)\)", detail
+            )
+            place = (
+                f"（TOML の {match.group(1)} 行目 "
+                f"{match.group(2)} 列目付近）"
+                if match
+                else ""
+            )
+            raise AslRuntimeError(
+                f"line {line}: TOML として読めません{place}"
+            ) from None
+        except RecursionError:
+            raise AslRuntimeError(
+                f"line {line}: TOML の入れ子が深すぎます"
+            ) from None
+        converted = self._toml_value(value, line)
+        self._check_json_value(converted, line)
+        assert isinstance(converted, dict)
+        return converted
+
+    def _toml_value(self, value: object, line: int) -> object:
+        # 🧾 日時・日付・時刻は文字列にし、入れ子も同じ決まりで
+        # 直す。有限でない数値は _check_json_value が知らせる。
+        if isinstance(value, dict):
+            return {
+                key: self._toml_value(item, line)
+                for key, item in value.items()
+            }
+        if isinstance(value, list):
+            return [self._toml_value(item, line) for item in value]
+        if isinstance(
+            value, (datetime.datetime, datetime.date, datetime.time)
+        ):
+            return value.isoformat()
+        return value
+
+    def _to_toml(self, target: dict, line: int) -> str:
+        # 🧾 辞書を TOML 文字列にする。値だけの組を先に書き、
+        # 辞書は [表]、辞書のリストは [[表]] の見出しで書く。
+        # 空の辞書は空の文字列。
+        lines: list[str] = []
+        self._toml_table(target, [], lines, line, set())
+        if not lines:
+            return ""
+        return self._check_data_text_result(
+            "\n".join(lines) + "\n", line, "to_toml"
+        )
+
+    def _toml_table(
+        self,
+        table: dict,
+        path: list[str],
+        lines: list[str],
+        line: int,
+        seen: set[int],
+    ) -> None:
+        # 🧾 1 つの表を書く。自分自身を含む辞書は知らせる。
+        if id(table) in seen:
+            raise AslRuntimeError(
+                f"line {line}: 自分自身を含む値は TOML に"
+                "できません"
+            )
+        seen.add(id(table))
+        try:
+            deferred: list[tuple[str, object]] = []
+            for key, value in table.items():
+                if isinstance(value, dict) or (
+                    isinstance(value, list)
+                    and value
+                    and all(isinstance(item, dict) for item in value)
+                ):
+                    deferred.append((key, value))
+                else:
+                    lines.append(
+                        f"{self._toml_key(key)} = "
+                        f"{self._toml_inline(value, line, seen)}"
+                    )
+            for key, value in deferred:
+                if lines and lines[-1]:
+                    lines.append("")
+                if isinstance(value, dict):
+                    lines.append(
+                        f"[{self._toml_path([*path, key])}]"
+                    )
+                    self._toml_table(
+                        value, [*path, key], lines, line, seen
+                    )
+                else:
+                    assert isinstance(value, list)
+                    for item in value:
+                        if lines and lines[-1]:
+                            lines.append("")
+                        lines.append(
+                            f"[[{self._toml_path([*path, key])}]]"
+                        )
+                        self._toml_table(
+                            item, [*path, key], lines, line, seen
+                        )
+        finally:
+            seen.discard(id(table))
+
+    def _toml_inline(
+        self, value: object, line: int, seen: set[int]
+    ) -> str:
+        # 🧾 1 行の中に書く値。文字列は引用符で囲んで逃がし、
+        # リストは [ ]、辞書は { } の中に入れる。
+        if isinstance(value, str):
+            return self._toml_string(value)
+        if isinstance(value, bool):
+            return "true" if value else "false"
+        if _is_number(value):
+            if isinstance(value, float) and not math.isfinite(value):
+                raise AslRuntimeError(
+                    f"line {line}: 大きすぎる数値は TOML に"
+                    "できません"
+                )
+            try:
+                return repr(value)
+            except ValueError:
+                raise AslRuntimeError(
+                    f"line {line}: 数値が大きすぎて TOML に"
+                    "できません"
+                ) from None
+        if isinstance(value, (list, dict)):
+            if id(value) in seen:
+                raise AslRuntimeError(
+                    f"line {line}: 自分自身を含む値は TOML に"
+                    "できません"
+                )
+            seen.add(id(value))
+            try:
+                if isinstance(value, list):
+                    inner = ", ".join(
+                        self._toml_inline(item, line, seen)
+                        for item in value
+                    )
+                    return f"[{inner}]"
+                inner = ", ".join(
+                    f"{self._toml_key(key)} = "
+                    f"{self._toml_inline(item, line, seen)}"
+                    for key, item in value.items()
+                )
+                return "{" + inner + "}"
+            finally:
+                seen.discard(id(value))
+        raise AslRuntimeError(
+            f"line {line}: to_toml に書けるのは文字列か数値か"
+            "真偽値かリストか辞書だけです"
+        )
+
+    @staticmethod
+    def _toml_string(text: str) -> str:
+        # 🧾 JSON と同じ逃がし方で引用符に囲む（TOML の基本
+        # 文字列でも同じ形が使える）。DEL は \u 形式に直す。
+        return json.dumps(text, ensure_ascii=False).replace(
+            "\x7f", "\\u007F"
+        )
+
+    @classmethod
+    def _toml_key(cls, key: str) -> str:
+        # 🧾 英数字・下線・ハイフンだけのキーはそのまま、それ
+        # 以外は引用符で囲んで書く。
+        if re.fullmatch(r"[A-Za-z0-9_-]+", key):
+            return key
+        return cls._toml_string(key)
+
+    @classmethod
+    def _toml_path(cls, path: list[str]) -> str:
+        return ".".join(cls._toml_key(key) for key in path)
+
+    def _csv_column(
+        self, values: list[object], line: int
+    ) -> list[str]:
+        # 🧾 1 行目を見出しとして、指定した列の値を残りの行から
+        # 順に取り出す。列は見出しの名前か 0 始まりの位置で
+        # 書き、区切り文字は 3 つ目の引数で省略できる。
+        delimiter = self._csv_delimiter(
+            "csv_column", [values[0], *values[2:]], line
+        )
+        text = self._require_string(values[0], line, "csv_column")
+        parsed = self._parse_csv_rows(text, line, delimiter)
+        if not parsed:
+            raise AslRuntimeError(
+                f"line {line}: csv_column には見出しの行が"
+                "必要です"
+            )
+        header = parsed[0][0]
+        column = values[1]
+        if isinstance(column, str):
+            if column not in header:
+                raise AslRuntimeError(
+                    f"line {line}: csv_column の列 '{column}' は"
+                    "見出しにありません"
+                )
+            index = header.index(column)
+        elif _is_number(column) and not isinstance(column, bool) and (
+            not isinstance(column, float) or column.is_integer()
+        ):
+            index = int(column)
+            if not 0 <= index < len(header):
+                raise AslRuntimeError(
+                    f"line {line}: csv_column の列の位置は 0 から "
+                    f"{len(header) - 1} までです"
+                )
+        else:
+            raise AslRuntimeError(
+                f"line {line}: csv_column の列は見出しの名前か"
+                "0 始まりの位置で書いてください"
+            )
+        return [row[index] for row, _ in parsed[1:]]
 
     def _sort_csv(
         self, values: list[object], line: int
