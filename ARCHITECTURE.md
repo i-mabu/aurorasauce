@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -542,6 +542,28 @@
   行番号付きの日本語実行エラー（`try` / `rescue` で
   受け止められる）。対話モードでも同じ。同名のレシピを
   定義した場合はそちらが優先される。予約語ではない
+- 組み込みレシピ `map_list(list, 変換)` /
+  `filter_list_type(list, 型)` / `partition_value(list, 値)` /
+  `split_at(list, 位置)` / `windows(list, 大きさ)` /
+  `concat_lists(list, list, ...)` / `interleave(list, list)` /
+  `transpose(list)` / `unzip_lists(list)` /
+  `enumerate_list(list)` / `cumulative_sum(list)` /
+  `differences(list)`：リストの拡充 3。変換は `"text"` /
+  `"number"` / `"upper"` / `"lower"` / `"trim"` / `"abs"` /
+  `"negate"` の名前で指定し、型の絞り込みは `type_of` と
+  同じ日本語の型名で指定する。値による分割の比べ方は
+  `==` と同じで、位置での分割は位置の要素が後ろ側に入り
+  0 から要素数まで受け付ける。窓は大きさが要素数より
+  多ければ空のリスト。結合は 2 個以上で結果は 1000000 個
+  まで、交互の結合は長さが違えば余りが後ろに付く。転置は
+  行の長さをそろえ、組の逆向きは要素が 2 個のリストだけ。
+  番号付けは 0 始まりの `index` と `value` の辞書。累積和と
+  隣との差は有限の数値だけのリストが対象。どれも元の
+  リストは変えず、中身の値は参照で受け渡す。形の違う
+  入力や引数の個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも
+  同じ。同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
 - 組み込みレシピ `random_decimal()` /
   `random_decimal_between(下限, 上限)` /
   `random_choice(list)` / `random_sample(list, 個数)` /

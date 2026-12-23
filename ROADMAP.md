@@ -658,4 +658,23 @@
   有限の数値だけを扱う。形の違う入力は行番号付きの
   日本語エラー（`try` / `rescue` で受け止められる）
 
+## 🧺 Phase 47: リストの拡充 3
+
+- ✅ `map_list(list, 変換)`：要素の変換（`"text"` / `"number"` /
+  `"upper"` / `"lower"` / `"trim"` / `"abs"` / `"negate"`）。
+  `filter_list_type(list, 型)`：型による絞り込み
+- ✅ `partition_value(list, 値)`：合うものと合わないものへの分割。
+  `split_at(list, 位置)`：位置での分割。
+  `windows(list, 大きさ)`：1 つずつずらした窓
+- ✅ `concat_lists(list, list, ...)`：2 個以上の結合。
+  `interleave(list, list)`：交互の結合。
+  `transpose(list)`：行と列の入れ替え。
+  `unzip_lists(list)`：組のリストの逆向き
+- ✅ `enumerate_list(list)`：0 始まりの番号付け。
+  `cumulative_sum(list)`：累積和。
+  `differences(list)`：隣との差
+- ✅ どれも元のリストは変えず、中身の値は参照で受け渡す。
+  形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
+
 大きな変更は ADR とテストを先に作成します。
