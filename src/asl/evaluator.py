@@ -99,6 +99,9 @@
 # 重み付き・復元ありの抽選、確率判定、正規・三角・指数・
 # ポアソン・二項・幾何の分布、サイコロ、宝くじ式の抽選、
 # ランダムウォークを用意し、種を固定すれば再現できる。
+# データ形式の拡充 2（Phase 52）も組み込みレシピとして呼ぶ。
+# JSON Lines の検証、キーを並び替えた JSON、JSON と CSV の
+# 相互変換、クエリ文字列、キーと値の行、Markdown 表を用意する。
 
 import base64
 import binascii
@@ -119,6 +122,7 @@ import zlib
 from collections.abc import Callable, Iterable, Mapping
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 from pathlib import Path
+from urllib.parse import quote_plus, unquote_plus
 
 from .ast import (
     AddStatement,
@@ -617,6 +621,22 @@ _BUILTIN_ARITY = {
     "to_json_lines": 1,
     "is_valid_csv": (1, 2),
     "csv_header": (1, 2),
+    # 🧾 データ形式の拡充 2（Phase 52）。判定、JSON と CSV の
+    # 相互変換、クエリ文字列、キーと値の行、Markdown 表。
+    # 整形の幅と CSV の区切り文字は省略できる。
+    "is_valid_json_lines": 1,
+    "sort_json": (1, 2),
+    "to_json_sorted": (1, 2),
+    "json_keys": 1,
+    "csv_shape": (1, 2),
+    "csv_to_json": (1, 2),
+    "json_to_csv": (1, 2),
+    "parse_query_string": 1,
+    "to_query_string": 1,
+    "parse_key_values": 1,
+    "to_key_values": 1,
+    "parse_markdown_table": 1,
+    "to_markdown_table": 1,
     # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
     # 使う辞書のリスト（records）の 2 形式。Phase 41 で区切り
     # 文字を 2 番目の引数で指定できるようにした（省略時は
@@ -1599,6 +1619,10 @@ class Evaluator:
             "to_json_pretty",
             "parse_json_lines",
             "to_json_lines",
+            "is_valid_json_lines",
+            "sort_json",
+            "to_json_sorted",
+            "json_keys",
         ):
             return self._json_builtin(name, values, line)
         if name in (
@@ -1608,8 +1632,20 @@ class Evaluator:
             "to_csv_records",
             "is_valid_csv",
             "csv_header",
+            "csv_shape",
         ):
             return self._csv_builtin(name, values, line)
+        if name in (
+            "csv_to_json",
+            "json_to_csv",
+            "parse_query_string",
+            "to_query_string",
+            "parse_key_values",
+            "to_key_values",
+            "parse_markdown_table",
+            "to_markdown_table",
+        ):
+            return self._data_format_builtin(name, values, line)
         if name in _PATTERN_BUILTINS:
             return self._pattern_builtin(name, values, line)
         if name in _ENCODING_BUILTINS:
@@ -4061,7 +4097,7 @@ class Evaluator:
             else:
                 result[flat_key] = value
 
-    # 📌 JSON の読み書き（Phase 13）とデータ形式の拡充（Phase 41）
+    # 📌 JSON の読み書き（Phase 13）とデータ形式の拡充（Phase 41 / 52）
     def _json_builtin(
         self, name: str, values: list[object], line: int
     ) -> object:
@@ -4074,35 +4110,48 @@ class Evaluator:
         # to_json_pretty）・圧縮（minify_json）と、1 行に 1 つの
         # JSON を並べる JSON Lines の読み書きを足した。整形・圧縮
         # も parse_json と同じ決まりで読み、null などは知らせる。
-        if name == "is_valid_json":
+        # Phase 52 では JSON Lines の検証、キーを文字コード順に
+        # 並び替えた整形、辞書の JSON のキー一覧を足した。
+        if name in ("is_valid_json", "is_valid_json_lines"):
             text = self._require_string(values[0], line, name)
             try:
-                self._parse_json_text(text, line)
+                if name == "is_valid_json":
+                    self._parse_json_text(text, line)
+                else:
+                    self._parse_json_lines_text(text, line)
             except AslRuntimeError:
                 return False
             return True
-        if name in ("parse_json", "format_json", "minify_json"):
+        if name in (
+            "parse_json",
+            "format_json",
+            "minify_json",
+            "sort_json",
+            "json_keys",
+        ):
             text = self._require_string(values[0], line, name)
             value = self._parse_json_text(text, line)
             if name == "parse_json":
                 return value
+            if name == "json_keys":
+                if not isinstance(value, dict):
+                    raise AslRuntimeError(
+                        f"line {line}: json_keys に渡せるのは"
+                        "辞書の JSON だけです"
+                    )
+                return list(value.keys())
             if name == "minify_json":
                 return self._dump_json(value, line, compact=True)
             indent = self._json_indent(name, values, line)
-            return self._dump_json(value, line, indent=indent)
+            return self._dump_json(
+                value,
+                line,
+                indent=indent,
+                sort_keys=name == "sort_json",
+            )
         if name == "parse_json_lines":
             text = self._require_string(values[0], line, name)
-            result: list[object] = []
-            for number, row in enumerate(text.splitlines(), start=1):
-                if not row.strip():
-                    continue
-                try:
-                    result.append(self._parse_json_text(row, line))
-                except AslRuntimeError as error:
-                    raise AslRuntimeError(
-                        f"{error}（JSON Lines の {number} 行目）"
-                    ) from None
-            return result
+            return self._parse_json_lines_text(text, line)
         if name == "to_json_lines":
             items = self._require_list(values[0], line, name)
             lines = []
@@ -4118,11 +4167,34 @@ class Evaluator:
         # そのまま）で書く。文字列の中の引用符・改行などは JSON の
         # 決まりで逃がすので、parse_json でそのまま読み戻せる。
         # to_json_pretty は字下げして読みやすく書く（最後に改行は
-        # 付けない）。
-        if name == "to_json_pretty":
+        # 付けない）。to_json_sorted は入れ子の辞書も含め、キーを
+        # 文字コード順に並び替えて字下げする。
+        if name in ("to_json_pretty", "to_json_sorted"):
             indent = self._json_indent(name, values, line)
-            return self._dump_json(values[0], line, indent=indent)
+            return self._dump_json(
+                values[0],
+                line,
+                indent=indent,
+                sort_keys=name == "to_json_sorted",
+            )
         return self._dump_json(values[0], line)
+
+    def _parse_json_lines_text(
+        self, text: str, line: int
+    ) -> list[object]:
+        # 🧾 1 行に 1 件の JSON を読み、空行は読み飛ばす。読めない
+        # 行は JSON Lines の中の行番号を付けて知らせる。
+        result: list[object] = []
+        for number, row in enumerate(text.splitlines(), start=1):
+            if not row.strip():
+                continue
+            try:
+                result.append(self._parse_json_text(row, line))
+            except AslRuntimeError as error:
+                raise AslRuntimeError(
+                    f"{error}（JSON Lines の {number} 行目）"
+                ) from None
+        return result
 
     def _parse_json_text(self, text: str, line: int) -> object:
         # 🧾 JSON 文字列を値にする。読めない形・大きすぎる数値・
@@ -4154,17 +4226,27 @@ class Evaluator:
         *,
         indent: int | None = None,
         compact: bool = False,
+        sort_keys: bool = False,
     ) -> str:
         # 🧾 値を JSON 文字列にする。キーは入れた順、日本語は
         # そのまま。compact は空白を除いた形、indent は字下げの
-        # 幅（半角空白の数）。
+        # 幅（半角空白の数）。sort_keys のときだけ、入れ子の辞書も
+        # 含めてキーを文字コード順に並び替える。
         self._check_json_value(value, line, for_write=True)
         try:
             if compact:
                 return json.dumps(
-                    value, ensure_ascii=False, separators=(",", ":")
+                    value,
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                    sort_keys=sort_keys,
                 )
-            return json.dumps(value, ensure_ascii=False, indent=indent)
+            return json.dumps(
+                value,
+                ensure_ascii=False,
+                indent=indent,
+                sort_keys=sort_keys,
+            )
         except ValueError:
             # 🧾 桁数の上限を超える整数など。
             raise AslRuntimeError(
@@ -4251,7 +4333,7 @@ class Evaluator:
             finally:
                 seen.discard(id(value))
 
-    # 📌 CSV の読み書き（Phase 26）とデータ形式の拡充（Phase 41）
+    # 📌 CSV の読み書き（Phase 26）とデータ形式の拡充（Phase 41 / 52）
     def _csv_builtin(
         self, name: str, values: list[object], line: int
     ) -> object:
@@ -4263,13 +4345,16 @@ class Evaluator:
         # 書く）。読んだ値は
         # 変換せずすべて文字列にする（数として使うときは number
         # で変換）。Phase 41 では検証（is_valid_csv）と見出しの
-        # 取り出し（csv_header）も足した。
+        # 取り出し（csv_header）も足した。Phase 52 では行数と
+        # 列数を辞書で返す csv_shape も足した（見出し行も行数に
+        # 数え、空の CSV はどちらも 0）。
         delimiter = self._csv_delimiter(name, values, line)
         if name in (
             "parse_csv",
             "parse_csv_records",
             "is_valid_csv",
             "csv_header",
+            "csv_shape",
         ):
             text = values[0]
             if not isinstance(text, str):
@@ -4287,6 +4372,11 @@ class Evaluator:
                 return [row for row, _ in rows]
             if name == "csv_header":
                 return list(rows[0][0]) if rows else []
+            if name == "csv_shape":
+                return {
+                    "rows": len(rows),
+                    "columns": len(rows[0][0]) if rows else 0,
+                }
             return self._csv_records(rows, line)
         if name == "to_csv":
             rows = self._require_list(values[0], line, name)
@@ -4527,6 +4617,378 @@ class Evaluator:
                     cells.append(field)
             lines.append(delimiter.join(cells))
         return "".join(f"{text}\n" for text in lines)
+
+    # 📌 データ形式の拡充 2（Phase 52）
+    def _data_format_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🧾 JSON と CSV の相互変換、クエリ文字列、キーと値の行、
+        # Markdown 表を扱う。どれも新しい値の型は作らず、文字列・
+        # 辞書・リストで行き来する。重なったキーや列数の違いなど、
+        # 黙って捨てると情報が失われる形は日本語エラーにする。
+        if name in ("csv_to_json", "json_to_csv"):
+            delimiter = self._csv_delimiter(name, values, line)
+            text = self._require_string(values[0], line, name)
+            if name == "csv_to_json":
+                rows = self._parse_csv_rows(text, line, delimiter)
+                records = self._csv_records(rows, line)
+                return self._dump_json(records, line, indent=2)
+            value = self._parse_json_text(text, line)
+            if not isinstance(value, list):
+                raise AslRuntimeError(
+                    f"line {line}: json_to_csv に渡せるのは"
+                    "リストの JSON だけです"
+                )
+            if not value:
+                return ""
+            if all(isinstance(item, dict) for item in value):
+                return self._to_csv_records_text(
+                    value, line, name, delimiter
+                )
+            if all(isinstance(item, list) for item in value):
+                return self._to_csv_text(
+                    value, line, name, delimiter
+                )
+            raise AslRuntimeError(
+                f"line {line}: json_to_csv の要素は辞書だけか"
+                "リストだけにそろえてください"
+            )
+        if name == "parse_query_string":
+            text = self._require_string(values[0], line, name)
+            return self._parse_query_string(text, line)
+        if name == "to_query_string":
+            target = self._require_dict(values[0], line, name)
+            return self._to_query_string(target, line)
+        if name == "parse_key_values":
+            text = self._require_string(values[0], line, name)
+            return self._parse_key_values(text, line)
+        if name == "to_key_values":
+            target = self._require_dict(values[0], line, name)
+            return self._to_key_values(target, line)
+        if name == "parse_markdown_table":
+            text = self._require_string(values[0], line, name)
+            return self._parse_markdown_table(text, line)
+        rows = self._require_list(values[0], line, name)
+        return self._to_markdown_table(rows, line)
+
+    @staticmethod
+    def _check_data_text_result(
+        text: str, line: int, name: str
+    ) -> str:
+        # 🧾 生成した文字列が上限を超えたら、黙って返さず知らせる。
+        if len(text) > _TEXT_RESULT_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: {name} の結果は "
+                f"{_TEXT_RESULT_LIMIT} 文字までです"
+            )
+        return text
+
+    @staticmethod
+    def _data_scalar_text(
+        value: object, line: int, name: str, place: str
+    ) -> str:
+        # 🧾 1 つの値として書けるのは文字列・数値・真偽値だけ。
+        # 真偽値は true / false、数値は表示形式で書く。
+        if isinstance(value, str):
+            text = value
+        elif isinstance(value, bool):
+            text = "true" if value else "false"
+        elif _is_number(value):
+            if isinstance(value, float) and not math.isfinite(value):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の{place}の数値が"
+                    "大きすぎます"
+                )
+            try:
+                text = str(value)
+            except ValueError:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の{place}の数値が"
+                    "大きすぎます"
+                ) from None
+        else:
+            raise AslRuntimeError(
+                f"line {line}: {name} の{place}に書けるのは"
+                "文字列か数値か真偽値だけです"
+            )
+        if any(ord(char) < 32 or ord(char) == 127 for char in text):
+            raise AslRuntimeError(
+                f"line {line}: {name} の{place}に書けない文字が"
+                "含まれています"
+            )
+        return text
+
+    def _parse_query_string(
+        self, text: str, line: int
+    ) -> dict[str, str]:
+        # 🧾 先頭の ? は 1 つだけ読み飛ばす。+ は空白、%XX は
+        # UTF-8 のバイトとして読む。= の無い組は空の値にし、
+        # 空の組・空のキー・重なったキー・# 以降は知らせる。
+        if text.startswith("?"):
+            text = text[1:]
+        if not text:
+            return {}
+        if "#" in text:
+            raise AslRuntimeError(
+                f"line {line}: parse_query_string に # は"
+                "入れられません"
+            )
+        result: dict[str, str] = {}
+        for part in text.split("&"):
+            if not part:
+                raise AslRuntimeError(
+                    f"line {line}: parse_query_string の組は"
+                    "空にできません"
+                )
+            raw_key, separator, raw_value = part.partition("=")
+            key = self._decode_query_part(raw_key, line)
+            value = (
+                self._decode_query_part(raw_value, line)
+                if separator
+                else ""
+            )
+            if not key:
+                raise AslRuntimeError(
+                    f"line {line}: parse_query_string のキーは"
+                    "空にできません"
+                )
+            if key in result:
+                raise AslRuntimeError(
+                    f"line {line}: parse_query_string のキー "
+                    f"'{key}' が重なっています"
+                )
+            result[key] = value
+        return result
+
+    @staticmethod
+    def _decode_query_part(text: str, line: int) -> str:
+        # 🧾 % の後ろは 16 進数 2 桁で、復号した中身は UTF-8
+        # として読めるものだけを受け付ける。
+        if re.search(r"%(?![0-9A-Fa-f]{2})", text):
+            raise AslRuntimeError(
+                f"line {line}: parse_query_string の % の形が"
+                "違います"
+            )
+        try:
+            decoded = unquote_plus(text, errors="strict")
+        except UnicodeDecodeError:
+            raise AslRuntimeError(
+                f"line {line}: parse_query_string を UTF-8 として"
+                "読めません"
+            ) from None
+        if any(
+            ord(char) < 32 or ord(char) == 127 for char in decoded
+        ):
+            raise AslRuntimeError(
+                f"line {line}: parse_query_string に書けない文字が"
+                "含まれています"
+            )
+        return decoded
+
+    def _to_query_string(
+        self, target: dict, line: int
+    ) -> str:
+        # 🧾 キーと値を URL に置ける形に変え、空白は + にする。
+        # 空の辞書は空の文字列。キーの順は入れた順のまま。
+        parts: list[str] = []
+        for key, value in target.items():
+            if not key or any(
+                ord(char) < 32 or ord(char) == 127 for char in key
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: to_query_string のキーは"
+                    "空や書けない文字にできません"
+                )
+            text = self._data_scalar_text(
+                value, line, "to_query_string", f"キー '{key}' の値"
+            )
+            parts.append(
+                f"{quote_plus(key, safe='')}="
+                f"{quote_plus(text, safe='')}"
+            )
+        return self._check_data_text_result(
+            "&".join(parts), line, "to_query_string"
+        )
+
+    def _parse_key_values(
+        self, text: str, line: int
+    ) -> dict[str, str]:
+        # 🧾 1 行に 1 組を「キー=値」で書く。空行と # で始まる行は
+        # 読み飛ばし、キーと値の前後の空白は取り除く。値の中の
+        # = や # はそのまま残す。
+        result: dict[str, str] = {}
+        for number, row in enumerate(text.splitlines(), start=1):
+            stripped = row.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            raw_key, separator, raw_value = row.partition("=")
+            key = raw_key.strip()
+            if not separator or not self._is_data_key(key):
+                raise AslRuntimeError(
+                    f"line {line}: parse_key_values の {number} 行目は"
+                    "「キー=値」の形で書いてください"
+                )
+            if key in result:
+                raise AslRuntimeError(
+                    f"line {line}: parse_key_values のキー '{key}' が"
+                    f"重なっています（{number} 行目）"
+                )
+            result[key] = raw_value.strip()
+        return result
+
+    def _to_key_values(self, target: dict, line: int) -> str:
+        # 🧾 辞書を「キー=値」の行にし、各行の後ろに改行を付ける。
+        # 空の辞書は空の文字列。
+        lines: list[str] = []
+        for key, value in target.items():
+            if not self._is_data_key(key):
+                raise AslRuntimeError(
+                    f"line {line}: to_key_values のキー '{key}' は"
+                    "使えません"
+                )
+            text = self._data_scalar_text(
+                value, line, "to_key_values", f"キー '{key}' の値"
+            )
+            lines.append(f"{key}={text}\n")
+        return self._check_data_text_result(
+            "".join(lines), line, "to_key_values"
+        )
+
+    @staticmethod
+    def _is_data_key(key: str) -> bool:
+        # 🧾 キーと値の行で使うキーは、空でなく、空白・#・= や
+        # 書けない文字を含まないものにする。
+        return bool(key) and not any(
+            char.isspace()
+            or char in "#="
+            or ord(char) < 32
+            or ord(char) == 127
+            for char in key
+        )
+
+    def _parse_markdown_table(
+        self, text: str, line: int
+    ) -> list[list[str]]:
+        # 🧾 1 行目を見出し、2 行目を --- の区切りとして読む。
+        # 前後の空行は読み飛ばし、両端の | は有っても無くても
+        # よい。セルの前後の空白は取り除き、\| は | そのもの。
+        rows = text.splitlines()
+        while rows and not rows[0].strip():
+            rows.pop(0)
+        while rows and not rows[-1].strip():
+            rows.pop()
+        if len(rows) < 2:
+            raise AslRuntimeError(
+                f"line {line}: parse_markdown_table には見出しと"
+                "区切りの行が必要です"
+            )
+        parsed: list[list[str]] = []
+        for number, row in enumerate(rows, start=1):
+            if not row.strip():
+                raise AslRuntimeError(
+                    f"line {line}: parse_markdown_table の "
+                    f"{number} 行目は空にできません"
+                )
+            cells = self._markdown_cells(row)
+            if not cells:
+                raise AslRuntimeError(
+                    f"line {line}: parse_markdown_table の "
+                    f"{number} 行目にセルがありません"
+                )
+            if parsed and len(cells) != len(parsed[0]):
+                raise AslRuntimeError(
+                    f"line {line}: parse_markdown_table の "
+                    f"{number} 行目は {len(cells)} 列ですが、"
+                    f"最初の行は {len(parsed[0])} 列です"
+                )
+            parsed.append(cells)
+        if not all(
+            re.fullmatch(r":?-{3,}:?", cell) for cell in parsed[1]
+        ):
+            raise AslRuntimeError(
+                f"line {line}: parse_markdown_table の 2 行目は"
+                "--- の区切りで書いてください"
+            )
+        return [parsed[0], *parsed[2:]]
+
+    @staticmethod
+    def _markdown_cells(row: str) -> list[str]:
+        # 🧾 逃がしていない | で分け、両端の空の部分だけを取り除く。
+        text = row.strip()
+        cells: list[str] = []
+        current: list[str] = []
+        index = 0
+        while index < len(text):
+            char = text[index]
+            if char == "\\" and index + 1 < len(text) and (
+                text[index + 1] == "|"
+            ):
+                current.append("|")
+                index += 2
+            elif char == "|":
+                cells.append("".join(current).strip())
+                current = []
+                index += 1
+            else:
+                current.append(char)
+                index += 1
+        cells.append("".join(current).strip())
+        if text.startswith("|") and cells and not cells[0]:
+            cells.pop(0)
+        if text.endswith("|") and not text.endswith("\\|"):
+            if cells and not cells[-1]:
+                cells.pop()
+        return cells
+
+    def _to_markdown_table(
+        self, rows: list[object], line: int
+    ) -> str:
+        # 🧾 行のリストの 1 行目を見出しにし、2 行目に --- の
+        # 区切りを入れる。空のリストは空の文字列。セル中の | は
+        # \| に変え、改行を含む値は知らせる。
+        if not rows:
+            return ""
+        fields: list[list[str]] = []
+        for index, row in enumerate(rows, start=1):
+            if not isinstance(row, list):
+                raise AslRuntimeError(
+                    f"line {line}: to_markdown_table の {index} 行目は"
+                    "リストで書いてください"
+                )
+            if not row:
+                raise AslRuntimeError(
+                    f"line {line}: to_markdown_table の {index} 行目は"
+                    "空のリストにできません"
+                )
+            if fields and len(row) != len(fields[0]):
+                raise AslRuntimeError(
+                    f"line {line}: to_markdown_table の {index} 行目は "
+                    f"{len(row)} 列ですが、最初の行は "
+                    f"{len(fields[0])} 列です"
+                )
+            fields.append(
+                [
+                    self._data_scalar_text(
+                        value,
+                        line,
+                        "to_markdown_table",
+                        f"{index} 行目 {column} 列目",
+                    ).replace("|", "\\|")
+                    for column, value in enumerate(row, start=1)
+                ]
+            )
+        lines = [
+            "| " + " | ".join(fields[0]) + " |",
+            "| " + " | ".join("---" for _ in fields[0]) + " |",
+        ]
+        lines.extend(
+            "| " + " | ".join(row) + " |" for row in fields[1:]
+        )
+        return self._check_data_text_result(
+            "".join(f"{text}\n" for text in lines),
+            line,
+            "to_markdown_table",
+        )
 
     # 📌 正規表現（Phase 27 / 42）
     def _pattern_builtin(

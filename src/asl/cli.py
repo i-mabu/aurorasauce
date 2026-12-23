@@ -240,6 +240,19 @@ def run_repl(
                     "JSON Lines を読み書きできます。"
                 )
                 print(
+                    "is_valid_json_lines(文字列) で JSON Lines の"
+                    "検証、sort_json(文字列) / to_json_sorted(値) で"
+                    "キーを並び替えた JSON、json_keys(文字列) で"
+                    "辞書の JSON のキー、csv_shape(文字列) で CSV の"
+                    "行数と列数、csv_to_json(文字列) / "
+                    "json_to_csv(文字列) で JSON と CSV の変換、"
+                    "parse_query_string / to_query_string でクエリ"
+                    "文字列、parse_key_values / to_key_values で"
+                    "キーと値の行、parse_markdown_table / "
+                    "to_markdown_table で Markdown 表を読み書き"
+                    "できます。"
+                )
+                print(
                     "pattern_matches(文字列, パターン) で正規表現の"
                     "一致確認、pattern_find / pattern_find_all / "
                     "pattern_groups で取り出し、pattern_replace で"
