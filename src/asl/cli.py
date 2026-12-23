@@ -163,6 +163,7 @@ def run_repl(
                 print("if / repeat / recipe / try / while は複数行で入力できます。")
                 print('import "recipes.asl"; で別ファイルを取り込めます。')
                 print("args() で起動時の引数をリストとして受け取れます。")
+                print('env("名前") で環境変数を文字列として読み取れます。')
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

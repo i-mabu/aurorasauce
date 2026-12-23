@@ -41,13 +41,18 @@
 # コマンドライン引数（Phase 15）は args() で文字列のリストとして
 # 受け取る。呼び出すたびに新しいリストを返すので、受け取った
 # リストを書き換えても次に受け取る引数は変わらない。
+# 環境変数（Phase 16）は env("名前") で文字列として読み取るだけ
+# （書き換えはしない）。無ければ空の文字列、2 つ目の引数で既定値
+# を渡せる。あるかどうかは has_env("名前") で確かめる。読み取り
+# 先は評価器へ差し込めるので、テストでは固定できる。
 
 import datetime
 import json
 import math
+import os
 import re
 import secrets
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 
 from .ast import (
@@ -238,6 +243,8 @@ _BUILTIN_ARITY = {
     "sum": 1,
     "average": 1,
     "args": 0,
+    "env": (1, 2),
+    "has_env": 1,
 }
 
 # 🧺 リスト操作（Phase 14）の組み込み名。_builtin からまとめて
@@ -319,6 +326,7 @@ class Evaluator:
         source_path: str | Path | None = None,
         clock: Callable[[], datetime.datetime] | None = None,
         arguments: Iterable[str] | None = None,
+        environ: Mapping[str, str] | None = None,
     ) -> None:
         # 💬 ask の入力先。既定は組み込み input で、テストでは
         # 固定の入力を返す関数を差し込める。
@@ -331,6 +339,11 @@ class Evaluator:
         # args() がリストとして返す。渡されなければ空のリスト。
         # 外で書き換えられても影響しないよう写しを持つ。
         self._arguments = [] if arguments is None else list(arguments)
+        # 🌡️ 環境変数の読み取り先。渡されなければ実行環境の
+        # 環境変数をそのつど読む。テストでは固定の辞書を差し込める
+        # （写しを持つので、外で書き換えても届かない）。読み取り
+        # 専用で、プログラムから書き換える手段は用意しない。
+        self._environ = None if environ is None else dict(environ)
         # 🎲 乱数の状態。種を渡せば並びを固定でき、渡さなければ
         # 実行のたびに違う並びになる。対話モードではセッションの
         # 間ずっと同じ評価器を使うので、並びはそのまま続く。
@@ -655,10 +668,13 @@ class Evaluator:
 
     def _builtin(self, call: CallExpr, env: Environment) -> object:
         arity = _BUILTIN_ARITY[call.name]
-        if len(call.arguments) != arity:
+        allowed = arity if isinstance(arity, tuple) else (arity,)
+        if len(call.arguments) not in allowed:
+            expected = " 個か ".join(str(count) for count in allowed)
             raise AslRuntimeError(
                 f"line {call.line}: {call.name} の引数は "
-                f"{arity} 個ですが、{len(call.arguments)} 個渡されています"
+                f"{expected} 個ですが、"
+                f"{len(call.arguments)} 個渡されています"
             )
         values = [self._value(argument, env) for argument in call.arguments]
         line = call.line
@@ -669,6 +685,8 @@ class Evaluator:
             # リストにする（push や要素の書き換えが次に受け取る
             # 引数へ届かない）。
             return list(self._arguments)
+        if name in ("env", "has_env"):
+            return self._env_builtin(name, values, line)
         if name == "count":
             # 🔤 要素数・文字数・組の数は同じ count で数える。
             if isinstance(values[0], (list, str, dict)):
@@ -794,6 +812,29 @@ class Evaluator:
                 f"line {line}: split の区切りは空にできません"
             )
         return text.split(separator)
+
+    # 📌 環境変数の読み取り（Phase 16）
+    def _env_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🌡️ 名前を指定して値を文字列で受け取る。書き換えは
+        # しない（読み取り専用）。無いときは、env は空の文字列
+        # （2 つ目の引数があればその既定値）を返し、has_env は
+        # false を返す。空の文字列が設定されている場合は「ある」
+        # として扱い、既定値は使わない。
+        var_name = self._require_string(values[0], line, name)
+        if not var_name or "=" in var_name or "\x00" in var_name:
+            raise AslRuntimeError(
+                f"line {line}: {name} の名前は空でない文字列で"
+                "書いてください（= は含められません）"
+            )
+        source = os.environ if self._environ is None else self._environ
+        if name == "has_env":
+            return var_name in source
+        default = ""
+        if len(values) == 2:
+            default = self._require_string(values[1], line, name)
+        return source.get(var_name, default)
 
     # 📌 リスト操作の拡充（Phase 14）
     def _list_builtin(

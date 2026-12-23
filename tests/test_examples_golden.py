@@ -16,8 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # 💬 ask を使うサンプルは入力を固定して実行する。
 # ⌨️ コマンドライン引数を使うサンプルは引数を固定して実行する。
+# 🌡️ 環境変数を使うサンプルは環境変数を固定して実行する。
 ARGS = {
     "shopping.asl": ["卵", "牛乳"],
+}
+
+ENVIRON = {
+    "kitchen.asl": {"ASL_CHEF": "オーロラ", "ASL_SERVINGS": "3"},
 }
 
 STDIN = {
@@ -167,6 +172,12 @@ EXPECTED = {
         "AURORA: 牛乳\n"
         "AURORA: 卵と牛乳\n"
     ),
+    "kitchen.asl": (
+        "AURORA: 今日の担当はオーロラです\n"
+        "AURORA: 3人分を作ります\n"
+        "AURORA: true\n"
+        "AURORA: \n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"
@@ -187,6 +198,10 @@ def test_every_example_has_a_golden_expectation():
 def test_example_output_matches_golden(name: str, tmp_path):
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src")
+    # 🌡️ 実行環境に同名の環境変数があっても結果が変わらないよう、
+    # サンプルが読む名前は固定値で上書きし、未設定の名前は消す。
+    env.pop("ASL_NOT_SET", None)
+    env.update(ENVIRON.get(name, {}))
     # 📁 ファイルを書くサンプル（notebook.asl）がリポジトリを
     # 汚さないよう、作業フォルダは一時フォルダにする。
     result = subprocess.run(
