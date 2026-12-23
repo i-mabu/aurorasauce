@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.49.0 |
+| バージョン | v1.50.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -687,6 +687,8 @@
 - `asl run examples/shelving.asl` による実行例
 - データ形式の拡充 2（Phase 52）：`is_valid_json_lines(文字列)` で JSON Lines として読めるか（空の文字列と空行だけは `true`、`null` を含む行は `false`）、`sort_json(文字列[, 幅])` / `to_json_sorted(値[, 幅])` で入れ子の辞書も含めてキーを文字コード順に並び替えた JSON（字下げの幅は 0 から 8、省略時 2。元の辞書の順は変わらない）、`json_keys(文字列)` で辞書の JSON のキー一覧が分かります。CSV は `csv_shape(文字列[, 区切り])` で見出し行も含めた行数と列数を `{"rows": 行数, "columns": 列数}` で返し（空の CSV はどちらも 0）、`csv_to_json(文字列[, 区切り])` で見出し行を使う辞書のリストを字下げした JSON に、`json_to_csv(文字列[, 区切り])` で辞書のリストか行のリストの JSON を CSV に変換できます（空のリストは空の文字列。値が入れ子の場合はエラー）。クエリ文字列は `parse_query_string(文字列)` で辞書に（先頭の `?` は読み飛ばし、`+` は空白、`=` の無い組は空の値）、`to_query_string(dict)` で辞書から作れます（空白は `+`、空の辞書は空の文字列）。キーと値の行は `parse_key_values(文字列)` で「キー=値」の行を辞書に（空行と `#` で始まる行は読み飛ばし、前後の空白は取り除く）、`to_key_values(dict)` で各行に改行を付けた文字列にできます。Markdown 表は `to_markdown_table(行のリスト)` で 1 行目を見出しにした表に（セル中の `|` は `\|`、空のリストは空の文字列）、`parse_markdown_table(文字列)` で行のリストに戻せます（前後の空行は読み飛ばし、両端の `|` は有っても無くてもよい）。重なったキー、列数の違い、形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/exchange.asl` による実行例
+- 正規表現の拡充 2（Phase 53）：`pattern_starts_with(文字列, パターン)` で先頭から一致するか、`pattern_ends_with(文字列, パターン)` で末尾で終わる一致があるか、`pattern_matches_empty(パターン)` で空の文字列に一致するかが分かります。抽出は `pattern_find_from(文字列, パターン, 開始位置)` で位置を指定した最初の一致（開始位置は 0 から文字列の長さまで）、`pattern_positions(文字列, パターン)` ですべての一致の開始位置、`pattern_spans(文字列, パターン)` で開始・終了位置の組（終了位置の文字は含まない）、`pattern_named_groups_all(文字列, パターン)` で名前付きグループの辞書のリスト、`pattern_group(文字列, パターン, グループ)` で番号（0 は全体）か名前で指定したグループ 1 件、`pattern_lines_matching(文字列, パターン)` で一致する行（分け方は `split_lines` と同じ）、`pattern_split_keep(文字列, パターン)` で区切りを残した分割ができます。一致しない抽出は空の文字列か空のリストで、一致しなかったグループは空の文字列です。置換は `pattern_replace_last(文字列, パターン, 置き換える文字列)` で最後の 1 件だけ、`pattern_replace_group(文字列, パターン, グループ, 置き換える文字列)` で各一致の指定したグループだけ（置き換える文字列の `$1` などは一致全体を基準にし、一致しなかった任意のグループはそのまま）、`pattern_mask(文字列, パターン[, 伏せる文字])` で一致した部分を同じ文字数の伏せ字（省略時は `*`、伏せる文字は 1 文字）にできます。指定（`"i"` / `"m"` / `"s"`）は最後の引数に書けますが、`pattern_mask` で指定を書く場合は伏せる文字も書きます。指定や上限・重いパターンの拒否などの決まりは Phase 27 と同じです。開始位置やグループの形の違い、無いグループ、伏せる文字の形の違い、文字列でない引数や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/finding.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -740,6 +742,7 @@ asl run examples/timetable.asl
 asl run examples/storage.asl
 asl run examples/distribution.asl
 asl run examples/exchange.asl
+asl run examples/finding.asl
 asl repl
 ```
 

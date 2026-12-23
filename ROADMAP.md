@@ -752,4 +752,27 @@
   形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
 
+## 🔎 Phase 53: 正規表現の拡充 2
+
+- ✅ `pattern_starts_with(文字列, パターン)` /
+  `pattern_ends_with(文字列, パターン)`：先頭・末尾の一致。
+  `pattern_matches_empty(パターン)`：空の文字列への一致
+- ✅ `pattern_find_from(文字列, パターン, 開始位置)`：
+  位置を指定した抽出。`pattern_positions(文字列, パターン)` /
+  `pattern_spans(文字列, パターン)`：位置と範囲の一覧
+- ✅ `pattern_named_groups_all(文字列, パターン)`：
+  名前付きグループの全件。
+  `pattern_group(文字列, パターン, グループ)`：
+  番号か名前で指定したグループ 1 件
+- ✅ `pattern_lines_matching(文字列, パターン)`：一致する行。
+  `pattern_split_keep(文字列, パターン)`：区切りを残す分割
+- ✅ `pattern_replace_last(文字列, パターン, 置き換える文字列)`：
+  最後の 1 件だけ置換。
+  `pattern_replace_group(文字列, パターン, グループ,
+  置き換える文字列)`：グループだけ置換。
+  `pattern_mask(文字列, パターン[, 伏せる文字])`：伏せ字
+- ✅ 指定や上限・重いパターンの拒否は Phase 27 と同じ。
+  形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
+
 大きな変更は ADR とテストを先に作成します。
