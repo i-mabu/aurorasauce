@@ -737,6 +737,22 @@ _BUILTIN_ARITY = {
     "relative_day_text": 2,
     "overlap_days": 4,
     "month_range": 2,
+    # 📅 日付と時刻の拡充 5（Phase 72）。時刻の形の判定と
+    # 抽出、同月・同年の判定、半期・年度の初めと終わり、
+    # 月の曜日と営業日の数、月・年の残り日数、ISO 週表記。
+    "is_valid_time": 1,
+    "time_of_day": 1,
+    "seconds_since_midnight": 1,
+    "is_same_month": 2,
+    "is_same_year": 2,
+    "half_year": 1,
+    "start_of_fiscal_year": 1,
+    "end_of_fiscal_year": 1,
+    "weekday_count_in_month": 3,
+    "business_days_in_month": 2,
+    "days_remaining_in_month": 1,
+    "days_remaining_in_year": 1,
+    "iso_week_text": 1,
     "read_file": 1,
     "write_file": 2,
     "append_file": 2,
@@ -1289,6 +1305,19 @@ _DATE_BUILTINS = frozenset(
         "relative_day_text",
         "overlap_days",
         "month_range",
+        "is_valid_time",
+        "time_of_day",
+        "seconds_since_midnight",
+        "is_same_month",
+        "is_same_year",
+        "half_year",
+        "start_of_fiscal_year",
+        "end_of_fiscal_year",
+        "weekday_count_in_month",
+        "business_days_in_month",
+        "days_remaining_in_month",
+        "days_remaining_in_year",
+        "iso_week_text",
     }
 )
 
@@ -1607,6 +1636,10 @@ _DATE_TEXT = re.compile(
     r"(\d{4})-(\d{2})-(\d{2})"
     r"(?:[ T](\d{2}):(\d{2}):(\d{2}))?"
 )
+
+# 📅 時刻だけの形（時:分、または時:分:秒）。範囲の確認は
+# is_valid_time 側で行う。
+_TIME_TEXT = re.compile(r"(\d{2}):(\d{2})(?::(\d{2}))?")
 
 # 🎲 乱数の生成器（SplitMix64）。Python の random に頼らず自前で
 # 持つことで、seed で種を固定した並びが Python のバージョンや
@@ -10593,6 +10626,130 @@ class Evaluator:
                 f"{index // 12:04d}-{index % 12 + 1:02d}"
                 for index in range(first_index, last_index + 1)
             ]
+        if name == "is_valid_time":
+            # 📅 時刻だけの形（時:分、または時:分:秒）かを見る。
+            # 文字列でない引数はエラー、形が違えば false。
+            value = self._require_string(values[0], line, name)
+            matched = _TIME_TEXT.fullmatch(value.strip())
+            if matched is None:
+                return False
+            hour, minute, second = (
+                int(group) if group is not None else 0
+                for group in matched.groups()
+            )
+            return hour <= 23 and minute <= 59 and second <= 59
+        if name in ("time_of_day", "seconds_since_midnight"):
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 日付だけの入力はその日の 0 時として扱う。
+            if name == "time_of_day":
+                return moment.strftime("%H:%M:%S")
+            return (
+                moment.hour * 3600
+                + moment.minute * 60
+                + moment.second
+            )
+        if name in ("is_same_month", "is_same_year"):
+            first, _ = self._parse_moment(values[0], line, name)
+            second, _ = self._parse_moment(values[1], line, name)
+            # 📅 時刻は見ず、日付部分の年（と月）だけを比べる。
+            if name == "is_same_year":
+                return first.year == second.year
+            return (first.year, first.month) == (
+                second.year,
+                second.month,
+            )
+        if name == "half_year":
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 1〜6 月が上半期（1）、7〜12 月が下半期（2）。
+            return 1 if moment.month <= 6 else 2
+        if name in ("start_of_fiscal_year", "end_of_fiscal_year"):
+            moment, has_time = self._parse_moment(
+                values[0], line, name
+            )
+            # 📅 年度は 4 月始まり・翌年 3 月終わり
+            # （fiscal_year と同じ流儀）。日付だけの入力は
+            # 日付のまま、日時入力は時刻を保つ。
+            fiscal = (
+                moment.year
+                if moment.month >= 4
+                else moment.year - 1
+            )
+            if name == "start_of_fiscal_year":
+                if fiscal < 1:
+                    raise AslRuntimeError(
+                        f"line {line}: start_of_fiscal_year の"
+                        "結果が日付の範囲を超えました"
+                    )
+                shifted = moment.replace(
+                    year=fiscal, month=4, day=1
+                )
+            else:
+                if fiscal + 1 > 9999:
+                    raise AslRuntimeError(
+                        f"line {line}: end_of_fiscal_year の"
+                        "結果が日付の範囲を超えました"
+                    )
+                shifted = moment.replace(
+                    year=fiscal + 1, month=3, day=31
+                )
+            if has_time:
+                return self._format_moment(shifted)
+            return shifted.date().isoformat()
+        if name in (
+            "weekday_count_in_month",
+            "business_days_in_month",
+        ):
+            year = self._require_integer(values[0], line, name, "年")
+            month = self._require_integer(
+                values[1], line, name, "月"
+            )
+            # 📅 年・月の範囲は date と同じ決まりで確かめる。
+            first = self._make_moment(
+                [year, month, 1], line, name
+            ).date()
+            month_days = self._days_in_month(year, month)
+            if name == "business_days_in_month":
+                # 📅 土日を除く日数（祝日は見ない）。
+                return sum(
+                    1
+                    for day in range(1, month_days + 1)
+                    if first.replace(day=day).weekday() < 5
+                )
+            weekday = self._require_integer(
+                values[2], line, name, "曜日番号"
+            )
+            if not 1 <= weekday <= 7:
+                raise AslRuntimeError(
+                    f"line {line}: weekday_count_in_month の"
+                    "曜日番号は月曜が 1、日曜が 7 の範囲で"
+                    "書いてください"
+                )
+            return sum(
+                1
+                for day in range(1, month_days + 1)
+                if first.replace(day=day).isoweekday() == weekday
+            )
+        if name in (
+            "days_remaining_in_month",
+            "days_remaining_in_year",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 その日自身は数えず、月末・年末までの日数を
+            # 返す（月末・年末その日は 0。時刻は見ない）。
+            if name == "days_remaining_in_month":
+                return (
+                    self._days_in_month(moment.year, moment.month)
+                    - moment.day
+                )
+            return (
+                366 if self._is_leap_year(moment.year) else 365
+            ) - moment.timetuple().tm_yday
+        if name == "iso_week_text":
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 ISO 週表記（年-W週-曜日番号）。年の境目では
+            # ISO の年が暦の年とずれることがある。
+            iso = moment.date().isocalendar()
+            return f"{iso[0]:04d}-W{iso[1]:02d}-{iso[2]}"
         if name in ("days_between", "seconds_between"):
             start, _ = self._parse_moment(values[0], line, name)
             end, _ = self._parse_moment(values[1], line, name)

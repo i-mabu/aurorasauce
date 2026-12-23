@@ -709,6 +709,19 @@ def run_repl(
                     "重なり、month_range で月の並びが"
                     "求められます。"
                 )
+                print(
+                    "is_valid_time(文字列) で時刻の形の判定、"
+                    "time_of_day / seconds_since_midnight で"
+                    "時刻の抽出、is_same_month / is_same_year で"
+                    "同月・同年の判定、half_year で半期、"
+                    "start_of_fiscal_year / end_of_fiscal_year で"
+                    "年度の初めと終わり、"
+                    "weekday_count_in_month / "
+                    "business_days_in_month で月の曜日と営業日の"
+                    "数、days_remaining_in_month / "
+                    "days_remaining_in_year で残り日数、"
+                    "iso_week_text で ISO 週表記が求められます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

@@ -451,6 +451,23 @@ EXPECTED = {
         "AURORA: 卵【12】個、牛乳【3】本、卵【2】個\n"
         "AURORA: 何番目かは 1 以上です\n"
     ),
+    "scheduling.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 13:05:09\n"
+        "AURORA: 47109\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 2\n"
+        "AURORA: 2026-04-01\n"
+        "AURORA: 2027-03-31\n"
+        "AURORA: 5\n"
+        "AURORA: 23\n"
+        "AURORA: 8\n"
+        "AURORA: 8\n"
+        "AURORA: 2026-W53-5\n"
+        "AURORA: 曜日番号は月曜が 1、日曜が 7 です\n"
+    ),
     "seasons.asl": (
         "AURORA: [[0, 1, 2, 3, 4, 5, 6], "
         "[7, 8, 9, 10, 11, 12, 13], "
