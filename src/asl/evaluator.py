@@ -230,6 +230,25 @@ _BUILTIN_ARITY = {
     "max": 2,
     "sqrt": 1,
     "power": 2,
+    # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
+    # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
+    "pi": 0,
+    "e": 0,
+    "tau": 0,
+    "sin": 1,
+    "cos": 1,
+    "tan": 1,
+    "asin": 1,
+    "acos": 1,
+    "atan": 1,
+    "atan2": 2,
+    "hypot": 2,
+    "degrees": 1,
+    "radians": 1,
+    "exp": 1,
+    "log": (1, 2),
+    "log10": 1,
+    "log2": 1,
     "random": 2,
     "seed": 1,
     "today": 0,
@@ -847,6 +866,23 @@ class Evaluator:
             "max",
             "sqrt",
             "power",
+            "pi",
+            "e",
+            "tau",
+            "sin",
+            "cos",
+            "tan",
+            "asin",
+            "acos",
+            "atan",
+            "atan2",
+            "hypot",
+            "degrees",
+            "radians",
+            "exp",
+            "log",
+            "log10",
+            "log2",
             "random",
             "seed",
         ):
@@ -1885,6 +1921,27 @@ class Evaluator:
             base = self._require_number(values[0], line, name)
             exponent = self._require_number(values[1], line, name)
             return self._power(base, exponent, line)
+        if name in ("pi", "e", "tau"):
+            # 📐 定数は変数ではなく引数なしの組み込みで返す。
+            # 同名のレシピ・変数を定義しても衝突しない。
+            return {"pi": math.pi, "e": math.e, "tau": math.tau}[name]
+        if name in (
+            "sin",
+            "cos",
+            "tan",
+            "asin",
+            "acos",
+            "atan",
+            "atan2",
+            "hypot",
+            "degrees",
+            "radians",
+            "exp",
+            "log",
+            "log10",
+            "log2",
+        ):
+            return self._math_builtin(name, values, line)
 
         value = self._require_number(values[0], line, name)
         if name == "abs":
@@ -1917,6 +1974,75 @@ class Evaluator:
             if value >= 0
             else math.ceil(value - 0.5)
         )
+
+    def _math_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> float:
+        # 📐 三角関数・指数・対数。角度はラジアンで、結果は小数。
+        # 定義域の外・大きすぎる入力や結果は、行番号付きの
+        # 日本語エラーにする（try / rescue で受け止められる）。
+        numbers = [
+            self._finite_number(value, line, name) for value in values
+        ]
+        if name in ("asin", "acos") and not -1 <= numbers[0] <= 1:
+            raise AslRuntimeError(
+                f"line {line}: {name} に渡せるのは -1 から 1 までです"
+            )
+        if name in ("log", "log10", "log2"):
+            if numbers[0] <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} に渡せるのは正の数だけです"
+                )
+            if name == "log" and len(numbers) == 2 and (
+                numbers[1] <= 0 or numbers[1] == 1
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: log の底は 1 でない正の数で"
+                    "書いてください"
+                )
+        functions = {
+            "sin": math.sin,
+            "cos": math.cos,
+            "tan": math.tan,
+            "asin": math.asin,
+            "acos": math.acos,
+            "atan": math.atan,
+            "atan2": math.atan2,
+            "hypot": math.hypot,
+            "degrees": math.degrees,
+            "radians": math.radians,
+            "exp": math.exp,
+            "log": math.log,
+            "log10": math.log10,
+            "log2": math.log2,
+        }
+        try:
+            result = functions[name](*numbers)
+        except (OverflowError, ValueError):
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
+        if not math.isfinite(result):
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            )
+        return result
+
+    def _finite_number(
+        self, value: object, line: int, name: str
+    ) -> float:
+        # 📐 小数へ直してから計算する。巨大な整数や無限大は
+        # そのまま渡さず、日本語エラーにする。
+        number = self._require_number(value, line, name)
+        try:
+            result = float(number)
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 数値が大きすぎます"
+            ) from None
+        if not math.isfinite(result):
+            raise AslRuntimeError(f"line {line}: 数値が大きすぎます")
+        return result
 
     @staticmethod
     def _power(

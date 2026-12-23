@@ -245,6 +245,18 @@ EXPECTED = {
         "AURORA: 卵\n"
         'AURORA: ["卵", "牛乳", "卵", "小麦粉", "卵", "牛乳"]\n'
     ),
+    "geometry.asl": (
+        "AURORA: 円周率は約3.14\n"
+        "AURORA: 直角の sin は1.0\n"
+        "AURORA: 45 度の tan は約1.00\n"
+        "AURORA: 3 と 4 の斜辺は5.0\n"
+        "AURORA: 180 度は約3.14 ラジアン\n"
+        "AURORA: 半円は180 度\n"
+        "AURORA: e の 1 乗は約2.72\n"
+        "AURORA: log2(8) は3\n"
+        "AURORA: log10(1000) は3\n"
+        "AURORA: 底 2 の対数 log(8, 2) は3\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

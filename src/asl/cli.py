@@ -182,6 +182,11 @@ def run_repl(
                     'count_by(list, "キー") でキーごとの件数を'
                     "数えられます。"
                 )
+                print(
+                    "pi() / e() で定数、sin(角度) / cos(角度) / "
+                    "tan(角度) で三角関数（角度はラジアン）、"
+                    "exp(数値) / log(数値) で指数・対数を計算できます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
