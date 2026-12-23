@@ -28,6 +28,10 @@
 # 日付・時刻（Phase 11）は新しい値の型を作らず、文字列で表す
 # （日付は "2026-12-23"、日時は "2026-12-23 13:05:09"）。
 # 現在時刻の取得先は評価器へ差し込めるので、テストでは固定できる。
+# ファイルの読み書き（Phase 12）も組み込みレシピとして呼ぶ。
+# 相対パスは作業フォルダを基準にし（コードの取り込みである
+# import とは基準が違う）、内容は UTF-8 の文字列として扱う。
+# 改行の変換はせず、書いた内容をそのまま読み戻せる。
 
 import datetime
 import math
@@ -212,7 +216,16 @@ _BUILTIN_ARITY = {
     "days_between": 2,
     "seconds_between": 2,
     "format_date": 2,
+    "read_file": 1,
+    "write_file": 2,
+    "append_file": 2,
+    "file_exists": 1,
 }
+
+# 📁 ファイル読み書きの組み込み名。_builtin からまとめて振り分ける。
+_FILE_BUILTINS = frozenset(
+    {"read_file", "write_file", "append_file", "file_exists"}
+)
 
 # 📅 日付・時刻の組み込み名。_builtin からまとめて振り分ける。
 _DATE_BUILTINS = frozenset(
@@ -658,6 +671,8 @@ class Evaluator:
                     f"line {line}: 空のリストから pop はできません"
                 )
             return target.pop()
+        if name in _FILE_BUILTINS:
+            return self._file_builtin(name, values, line)
         if name in _DATE_BUILTINS:
             return self._date_builtin(name, values, line)
         if name in (
@@ -726,6 +741,92 @@ class Evaluator:
                 f"line {line}: split の区切りは空にできません"
             )
         return text.split(separator)
+
+    # 📌 ファイルの読み書き（Phase 12）
+    def _file_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📁 相対パスは作業フォルダ基準（import の「取り込む
+        # ファイルのフォルダ基準」とは違う。データファイルは
+        # 実行する場所から見た場所で扱う）。絶対パスも書ける。
+        # 内容は UTF-8 の文字列で、改行変換はしない（バイト列の
+        # まま読み書きするので、書いた内容をそのまま読み戻せる）。
+        path_text = self._require_path(values[0], line, name)
+        path = Path(path_text)
+        if name == "file_exists":
+            # 📁 ファイルとして存在するときだけ true。フォルダや
+            # 壊れたリンクは false（エラーにはしない）。
+            try:
+                return path.is_file()
+            except OSError:
+                return False
+        if name == "read_file":
+            try:
+                data = path.read_bytes()
+            except OSError as error:
+                raise AslRuntimeError(
+                    f"line {line}: {self._file_error('読めません', path_text, error)}"
+                ) from None
+            try:
+                return data.decode("utf-8")
+            except UnicodeDecodeError:
+                raise AslRuntimeError(
+                    f"line {line}: ファイルの文字コードが "
+                    f"UTF-8 ではありません: {path_text}"
+                ) from None
+        # 📁 書き込み・追記。内容の型を確かめてから開くので、
+        # 型の誤りで既存の内容を消すことはない。write_file は
+        # 上書き（無ければ作る）、append_file は末尾へ足す
+        # （無ければ作る）。親フォルダは作らない。どちらも
+        # 書いた文字列をそのまま返す（文でも式でも使える）。
+        text = values[1]
+        if not isinstance(text, str):
+            raise AslRuntimeError(
+                f"line {line}: {name} の内容は文字列で書いてください"
+                "（text(値) で文字列にできます）"
+            )
+        try:
+            with path.open("ab" if name == "append_file" else "wb") as file:
+                file.write(text.encode("utf-8"))
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: {self._file_error('書けません', path_text, error)}"
+            ) from None
+        return text
+
+    @staticmethod
+    def _require_path(value: object, line: int, name: str) -> str:
+        if not isinstance(value, str):
+            raise AslRuntimeError(
+                f"line {line}: {name} のパスは文字列で書いてください"
+            )
+        if not value.strip():
+            raise AslRuntimeError(
+                f"line {line}: {name} のパスは空にできません"
+            )
+        if "\x00" in value:
+            raise AslRuntimeError(
+                f"line {line}: {name} のパスに使えない文字が"
+                "含まれています"
+            )
+        return value
+
+    @staticmethod
+    def _file_error(action: str, path_text: str, error: OSError) -> str:
+        # 📁 よくある失敗は理由が分かる日本語にし、それ以外は
+        # OS の説明を添える。パスは書かれた形のまま示す。
+        if isinstance(error, FileNotFoundError):
+            return f"ファイルが見つかりません: {path_text}"
+        if isinstance(error, IsADirectoryError):
+            return f"ファイル{action}（ディレクトリです）: {path_text}"
+        if isinstance(error, NotADirectoryError):
+            return (
+                f"ファイル{action}"
+                f"（途中のフォルダがありません）: {path_text}"
+            )
+        if isinstance(error, PermissionError):
+            return f"ファイル{action}（権限がありません）: {path_text}"
+        return f"ファイル{action}: {path_text} ({error})"
 
     def _date_builtin(
         self, name: str, values: list[object], line: int

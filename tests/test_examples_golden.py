@@ -130,6 +130,12 @@ EXPECTED = {
         "AURORA: 終了は 20:00\n"
         "AURORA: 5400\n"
     ),
+    # 📁 作業フォルダ（一時フォルダ）にメモを書いて読み戻す。
+    "notebook.asl": (
+        "AURORA: 卵 2個、牛乳 1本\n"
+        "AURORA: true\n"
+        "AURORA: そのメモはまだありません\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"
@@ -147,12 +153,14 @@ def test_every_example_has_a_golden_expectation():
 
 
 @pytest.mark.parametrize("name", sorted(EXPECTED))
-def test_example_output_matches_golden(name: str):
+def test_example_output_matches_golden(name: str, tmp_path):
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src")
+    # 📁 ファイルを書くサンプル（notebook.asl）がリポジトリを
+    # 汚さないよう、作業フォルダは一時フォルダにする。
     result = subprocess.run(
-        [sys.executable, "-m", "asl.cli", "run", f"examples/{name}"],
-        cwd=ROOT,
+        [sys.executable, "-m", "asl.cli", "run", str(ROOT / "examples" / name)],
+        cwd=tmp_path,
         env=env,
         input=STDIN.get(name, ""),
         capture_output=True,
