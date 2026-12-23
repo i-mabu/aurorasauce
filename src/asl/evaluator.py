@@ -45,6 +45,11 @@
 # （書き換えはしない）。無ければ空の文字列、2 つ目の引数で既定値
 # を渡せる。あるかどうかは has_env("名前") で確かめる。読み取り
 # 先は評価器へ差し込めるので、テストでは固定できる。
+# 時間待ち（Phase 17）は wait(秒数) で指定した秒数だけ待つ。
+# 0 秒から 3600 秒（1 時間）までで、小数も書ける。待っている
+# 間の Ctrl-C はそのまま中断として外へ出す（try / rescue では
+# 受け止めない）。待つ処理は評価器へ差し込めるので、テストでは
+# 実際に待たずに検証できる。
 
 import datetime
 import json
@@ -52,6 +57,7 @@ import math
 import os
 import re
 import secrets
+import time
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 
@@ -181,6 +187,10 @@ _NO_VALUE = object()
 # ため上限は付けない。入れ子の while では内側ごとに数え直す。
 _WHILE_LIMIT = 1_000_000
 
+# ⏳ wait の上限。書き間違いで何日も止まらないよう、1 回の待ちは
+# 3600 秒（1 時間）までにする。長く待ちたい場合は繰り返しで分ける。
+_WAIT_LIMIT = 3600
+
 # 🧺 リストと文字列の基本操作・変換は組み込みレシピとして呼ぶ。
 # 同名のレシピを自分で定義した場合はそちらが優先される
 # （従来のプログラムを壊さない）。予約語ではない。
@@ -245,6 +255,7 @@ _BUILTIN_ARITY = {
     "args": 0,
     "env": (1, 2),
     "has_env": 1,
+    "wait": 1,
 }
 
 # 🧺 リスト操作（Phase 14）の組み込み名。_builtin からまとめて
@@ -327,6 +338,7 @@ class Evaluator:
         clock: Callable[[], datetime.datetime] | None = None,
         arguments: Iterable[str] | None = None,
         environ: Mapping[str, str] | None = None,
+        sleeper: Callable[[float], None] | None = None,
     ) -> None:
         # 💬 ask の入力先。既定は組み込み input で、テストでは
         # 固定の入力を返す関数を差し込める。
@@ -344,6 +356,10 @@ class Evaluator:
         # （写しを持つので、外で書き換えても届かない）。読み取り
         # 専用で、プログラムから書き換える手段は用意しない。
         self._environ = None if environ is None else dict(environ)
+        # ⏳ 待つ処理。既定は time.sleep で、テストでは実際に
+        # 待たない関数を差し込める。Ctrl-C（KeyboardInterrupt）は
+        # そのまま外へ出し、try / rescue では受け止めない。
+        self._sleeper = time.sleep if sleeper is None else sleeper
         # 🎲 乱数の状態。種を渡せば並びを固定でき、渡さなければ
         # 実行のたびに違う並びになる。対話モードではセッションの
         # 間ずっと同じ評価器を使うので、並びはそのまま続く。
@@ -687,6 +703,8 @@ class Evaluator:
             return list(self._arguments)
         if name in ("env", "has_env"):
             return self._env_builtin(name, values, line)
+        if name == "wait":
+            return self._wait_builtin(values[0], line)
         if name == "count":
             # 🔤 要素数・文字数・組の数は同じ count で数える。
             if isinstance(values[0], (list, str, dict)):
@@ -812,6 +830,29 @@ class Evaluator:
                 f"line {line}: split の区切りは空にできません"
             )
         return text.split(separator)
+
+    # 📌 時間待ち（Phase 17）
+    def _wait_builtin(self, value: object, line: int) -> object:
+        # ⏳ 指定した秒数だけ待って、待った秒数をそのまま返す
+        # （文としても式としても使える）。0 秒は待たずに進む。
+        # 負の数・上限（3600 秒）超え・数値でない値は行番号付き
+        # 日本語エラーで、try / rescue で受け止められる。
+        # 待っている間の Ctrl-C は中断としてそのまま外へ出す。
+        if not _is_number(value) or not math.isfinite(value):
+            raise AslRuntimeError(
+                f"line {line}: wait の秒数は数値で書いてください"
+            )
+        if value < 0:
+            raise AslRuntimeError(
+                f"line {line}: wait の秒数は 0 以上で書いてください"
+            )
+        if value > _WAIT_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: wait で待てるのは {_WAIT_LIMIT} 秒"
+                "（1 時間）までです"
+            )
+        self._sleeper(float(value))
+        return value
 
     # 📌 環境変数の読み取り（Phase 16）
     def _env_builtin(

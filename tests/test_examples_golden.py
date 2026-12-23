@@ -178,6 +178,13 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: \n"
     ),
+    # ⏳ wait(0.1) は実際に少しだけ待つ。
+    "resting.asl": (
+        "AURORA: ソースを煮込みます\n"
+        "AURORA: 少し休ませました\n"
+        "AURORA: 0\n"
+        "AURORA: できました\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

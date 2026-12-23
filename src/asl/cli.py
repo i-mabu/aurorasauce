@@ -164,6 +164,7 @@ def run_repl(
                 print('import "recipes.asl"; で別ファイルを取り込めます。')
                 print("args() で起動時の引数をリストとして受け取れます。")
                 print('env("名前") で環境変数を文字列として読み取れます。')
+                print("wait(秒数) で指定した秒数だけ待てます。")
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
