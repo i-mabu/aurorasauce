@@ -287,6 +287,24 @@ _BUILTIN_ARITY = {
     "omit": 2,
     "entries": 1,
     "from_entries": 1,
+    # 📖 辞書の拡充 2（Phase 37）。値の変換・絞り込み、キーと
+    # 値の反転、キーの改名、既定値で埋める、入れ子の既定値
+    # 付き取得、値による検索、キーと値のリストからの作成、
+    # キー・値による並び替え。並び替えの向きは省略できる。
+    "map_values": 2,
+    "filter_type": 2,
+    "keep_value": 2,
+    "drop_value": 2,
+    "invert_dict": 1,
+    "rename_keys": 2,
+    "fill_defaults": 2,
+    "get_path": 2,
+    "get_path_or": 3,
+    "has_value": 2,
+    "keys_with_value": 2,
+    "zip_dict": 2,
+    "sort_dict_by_key": (1, 2),
+    "sort_dict_by_value": (1, 2),
     "first": 1,
     "last": 1,
     "take": 2,
@@ -662,6 +680,20 @@ _COLLECTION_BUILTINS = frozenset(
         "omit",
         "entries",
         "from_entries",
+        "map_values",
+        "filter_type",
+        "keep_value",
+        "drop_value",
+        "invert_dict",
+        "rename_keys",
+        "fill_defaults",
+        "get_path",
+        "get_path_or",
+        "has_value",
+        "keys_with_value",
+        "zip_dict",
+        "sort_dict_by_key",
+        "sort_dict_by_value",
         "first",
         "last",
         "take",
@@ -2173,6 +2205,23 @@ class Evaluator:
             return self._dict_expansion_builtin(name, values, line)
         if name == "from_entries":
             return self._from_entries_builtin(values[0], line)
+        if name in (
+            "map_values",
+            "filter_type",
+            "keep_value",
+            "drop_value",
+            "invert_dict",
+            "rename_keys",
+            "fill_defaults",
+            "get_path",
+            "get_path_or",
+            "has_value",
+            "keys_with_value",
+            "zip_dict",
+            "sort_dict_by_key",
+            "sort_dict_by_value",
+        ):
+            return self._dict_expansion2_builtin(name, values, line)
         target = self._require_list(values[0], line, name)
         if name in ("first", "last"):
             if not target:
@@ -2505,6 +2554,289 @@ class Evaluator:
             if key not in keys:
                 keys.append(key)
         return keys
+
+    def _dict_expansion2_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 辞書の拡充 2（Phase 37）。どれも元の辞書は変えず、
+        # 新しい辞書・リストや値を返す。中身の値は添字で取り
+        # 出すのと同じく参照で受け渡す。形の違う入力は黙って
+        # 飛ばさず、行番号付き日本語エラーにする。
+        if name == "zip_dict":
+            return self._zip_dict_builtin(values, line)
+        target = self._require_dict(values[0], line, name)
+        if name == "map_values":
+            return self._map_values_builtin(target, values[1], line)
+        if name == "filter_type":
+            return self._filter_type_builtin(target, values[1], line)
+        if name in ("keep_value", "drop_value", "has_value",
+                    "keys_with_value"):
+            # 📖 値の比べ方は == と同じ（入れ子は中身で比べ、
+            # 1 と 1.0 は同じ、1 と true は別）。
+            matched = [
+                key
+                for key, value in target.items()
+                if self._equal(value, values[1], set())
+            ]
+            if name == "has_value":
+                return bool(matched)
+            if name == "keys_with_value":
+                return matched
+            if name == "keep_value":
+                return {key: target[key] for key in matched}
+            matched_set = set(matched)
+            return {
+                key: value
+                for key, value in target.items()
+                if key not in matched_set
+            }
+        if name == "invert_dict":
+            inverted: dict[str, object] = {}
+            for key, value in target.items():
+                if not isinstance(value, str):
+                    raise AslRuntimeError(
+                        f"line {line}: invert_dict のキー '{key}' の"
+                        "値は文字列で書いてください"
+                    )
+                if value in inverted:
+                    raise AslRuntimeError(
+                        f"line {line}: invert_dict の値 '{value}' が"
+                        "重なっています"
+                    )
+                inverted[value] = key
+            return inverted
+        if name == "rename_keys":
+            return self._rename_keys_builtin(target, values[1], line)
+        if name == "fill_defaults":
+            defaults = self._require_dict(values[1], line, name)
+            # 📖 既にあるキーはそのまま、無いキーだけを既定値で
+            # 埋める。並びは元の順のまま、埋めたキーは既定値の
+            # 辞書の順で後ろに付く。
+            result = dict(target)
+            for key, value in defaults.items():
+                if key not in result:
+                    result[key] = value
+            return result
+        if name in ("get_path", "get_path_or"):
+            return self._get_path_builtin(name, target, values, line)
+        # 📖 sort_dict_by_key / sort_dict_by_value。向きは
+        # sort と同じく省略・"asc" が小さい順、"desc" が
+        # 大きい順。同じ値の並びは元の順のまま。
+        descending = self._sort_descending(values, line, name)
+        if name == "sort_dict_by_key":
+            ordered = sorted(
+                target.items(),
+                key=lambda item: item[0],
+                reverse=descending,
+            )
+            return dict(ordered)
+        kinds = {
+            "数値" if _is_number(value) else "文字列"
+            for value in target.values()
+            if _is_number(value) or isinstance(value, str)
+        }
+        if target and (
+            len(kinds) != 1
+            or any(
+                not (_is_number(value) or isinstance(value, str))
+                for value in target.values()
+            )
+        ):
+            raise AslRuntimeError(
+                f"line {line}: sort_dict_by_value できるのは"
+                "値が数値だけ・文字列だけの辞書です"
+            )
+        if kinds == {"数値"} and any(
+            not math.isfinite(value)
+            for value in target.values()
+            if _is_number(value)
+        ):
+            raise AslRuntimeError(
+                f"line {line}: sort_dict_by_value の値は"
+                "有限の数値で書いてください"
+            )
+        ordered = sorted(
+            target.items(),
+            key=lambda item: item[1],
+            reverse=descending,
+        )
+        return dict(ordered)
+
+    @staticmethod
+    def _sort_descending(
+        values: list[object], line: int, name: str
+    ) -> bool:
+        # 📖 向きの指定は sort と同じ綴りだけを受け付ける。
+        if len(values) == 1:
+            return False
+        direction = values[1]
+        if direction == "asc":
+            return False
+        if direction == "desc":
+            return True
+        raise AslRuntimeError(
+            f"line {line}: {name} の向きは \"asc\" か \"desc\" で"
+            "書いてください"
+        )
+
+    def _map_values_builtin(
+        self, target: dict, operation: object, line: int
+    ) -> dict[str, object]:
+        # 📖 値の変換は名前で指定する（レシピは値として渡せ
+        # ないため）。text / number は同名の組み込みと同じ変換、
+        # upper / lower / trim は文字列だけが対象。変換できない
+        # 値は、どのキーか分かる形で知らせる。
+        if operation not in ("text", "number", "upper", "lower",
+                             "trim"):
+            raise AslRuntimeError(
+                f"line {line}: map_values の変換は \"text\" / "
+                "\"number\" / \"upper\" / \"lower\" / \"trim\" の"
+                "どれかで書いてください"
+            )
+        result: dict[str, object] = {}
+        for key, value in target.items():
+            if operation == "text":
+                result[key] = self._display(value)
+            elif operation == "number":
+                try:
+                    result[key] = self._to_number(value, line)
+                except AslRuntimeError:
+                    raise AslRuntimeError(
+                        f"line {line}: map_values のキー '{key}' の"
+                        "値を数値に変換できません"
+                    ) from None
+            else:
+                if not isinstance(value, str):
+                    raise AslRuntimeError(
+                        f"line {line}: map_values のキー '{key}' の"
+                        "値は文字列で書いてください"
+                    )
+                if operation == "upper":
+                    result[key] = value.upper()
+                elif operation == "lower":
+                    result[key] = value.lower()
+                else:
+                    result[key] = value.strip()
+        return result
+
+    def _filter_type_builtin(
+        self, target: dict, type_name: object, line: int
+    ) -> dict[str, object]:
+        # 📖 型の名前は type_of が返す日本語の名前で指定する。
+        if type_name not in ("数値", "文字列", "真偽値", "リスト",
+                             "辞書"):
+            raise AslRuntimeError(
+                f"line {line}: filter_type の型は \"数値\" / "
+                "\"文字列\" / \"真偽値\" / \"リスト\" / \"辞書\" の"
+                "どれかで書いてください"
+            )
+        return {
+            key: value
+            for key, value in target.items()
+            if self._type_builtin("type_of", value) == type_name
+        }
+
+    def _rename_keys_builtin(
+        self, target: dict, mapping_value: object, line: int
+    ) -> dict[str, object]:
+        # 📖 改名の指定は「元のキー: 新しいキー」の辞書で書く。
+        # 無いキー、文字列でない新しいキー、改名先の重なりは
+        # 黙って上書きせず知らせる。並びは元の位置のまま。
+        mapping = self._require_dict(mapping_value, line, "rename_keys")
+        for old_key, new_key in mapping.items():
+            if old_key not in target:
+                raise AslRuntimeError(
+                    f"line {line}: キー '{old_key}' は辞書にありません"
+                )
+            if not isinstance(new_key, str):
+                raise AslRuntimeError(
+                    f"line {line}: rename_keys のキー '{old_key}' の"
+                    "新しい名前は文字列で書いてください"
+                )
+        result: dict[str, object] = {}
+        for key, value in target.items():
+            new_key = mapping.get(key, key)
+            if new_key in result:
+                raise AslRuntimeError(
+                    f"line {line}: rename_keys の新しいキー "
+                    f"'{new_key}' が重なっています"
+                )
+            result[new_key] = value
+        return result
+
+    def _get_path_builtin(
+        self,
+        name: str,
+        target: dict,
+        values: list[object],
+        line: int,
+    ) -> object:
+        # 📖 入れ子の辞書を、キーのリストの順にたどる。
+        # get_path は無いキー・辞書でない途中の値で知らせ、
+        # get_path_or はその場合に既定値を返す。パスの形の
+        # 誤り（空・文字列でない要素）はどちらも知らせる。
+        path = values[1]
+        if not isinstance(path, list) or not path:
+            raise AslRuntimeError(
+                f"line {line}: {name} のパスは空でない文字列の"
+                "リストで書いてください"
+            )
+        for index, key in enumerate(path, start=1):
+            if not isinstance(key, str):
+                raise AslRuntimeError(
+                    f"line {line}: {name} のパスの {index} 番目は"
+                    "文字列で書いてください"
+                )
+        current: object = target
+        for key in path:
+            if not isinstance(current, dict) or key not in current:
+                if name == "get_path_or":
+                    return values[2]
+                if not isinstance(current, dict):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のキー '{key}' の"
+                        "手前は辞書ではありません"
+                    )
+                raise AslRuntimeError(
+                    f"line {line}: キー '{key}' は辞書にありません"
+                )
+            current = current[key]
+        return current
+
+    def _zip_dict_builtin(
+        self, values: list[object], line: int
+    ) -> dict[str, object]:
+        # 📖 キーのリストと値のリストを対応付けて辞書を作る。
+        # 長さの違いとキーの重なりは、黙って切り捨て・上書き
+        # せず知らせる（zip_lists / from_entries と同じ流儀）。
+        keys = values[0]
+        items = self._require_list(values[1], line, "zip_dict")
+        if not isinstance(keys, list):
+            raise AslRuntimeError(
+                f"line {line}: zip_dict のキーは"
+                "文字列のリストで書いてください"
+            )
+        for index, key in enumerate(keys, start=1):
+            if not isinstance(key, str):
+                raise AslRuntimeError(
+                    f"line {line}: zip_dict のキーの {index} 番目は"
+                    "文字列で書いてください"
+                )
+        if len(keys) != len(items):
+            raise AslRuntimeError(
+                f"line {line}: zip_dict のキーと値は同じ長さで"
+                f"書いてください（{len(keys)} 個と "
+                f"{len(items)} 個です）"
+            )
+        result: dict[str, object] = {}
+        for key, value in zip(keys, items, strict=True):
+            if key in result:
+                raise AslRuntimeError(
+                    f"line {line}: zip_dict のキー '{key}' が"
+                    "重なっています"
+                )
+            result[key] = value
+        return result
 
     # 📌 JSON の読み書き（Phase 13）
     def _json_builtin(

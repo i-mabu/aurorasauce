@@ -291,6 +291,17 @@ def run_repl(
                     "repeat_value(値, 個数) で値の繰り返しが"
                     "できます。元のリストは変わりません。"
                 )
+                print(
+                    "map_values(dict, \"text\") で値の変換、"
+                    "filter_type / keep_value / drop_value で"
+                    "絞り込み、invert_dict(dict) でキーと値の"
+                    "反転、rename_keys / fill_defaults で改名と"
+                    "既定値埋め、get_path / get_path_or で入れ子の"
+                    "取り出し、has_value / keys_with_value で値の"
+                    "検索、zip_dict(キー, 値) で辞書の作成、"
+                    "sort_dict_by_key / sort_dict_by_value で"
+                    "並び替えができます。元の辞書は変わりません。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
