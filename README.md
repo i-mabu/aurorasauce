@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.35.0 |
+| バージョン | v1.36.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -523,6 +523,34 @@
   同じで、`:help` に使い方を表示する。同名のレシピを
   定義した場合はそちらが優先される
 - `asl run examples/memo.asl` による実行例
+- 日付と時刻の拡充 2（Phase 39）：`weekday_short(日付)` で
+  曜日の 1 文字、`is_weekday(日付)` で平日（月曜から金曜）
+  かどうか、`date_text(日付)` で「2026年12月23日（水曜日）」
+  のような日本語表記、`day_of_year(日付)` で年内の通日、
+  `week_of_year(日付)` で ISO 週番号（月曜始まり。年初・
+  年末は前年・翌年の週に属することがある）、
+  `quarter(日付)` で四半期（1〜4）が分かる。
+  `start_of_week(日付)` / `end_of_week(日付)` は週
+  （月曜始まり・日曜終わり）の初めと終わり、
+  `start_of_year(日付)` / `end_of_year(日付)` は年の初めと
+  終わり（日付だけの入力は日付のまま、日時入力は時刻を
+  保って日時で返す）。期間の長さは
+  `minutes_between(開始, 終了)` / `hours_between(開始, 終了)`
+  でまるごとの分・時間（0 の側へ切り捨て、日付だけの入力は
+  0 時）、`weeks_between(開始, 終了)` でまるごとの週
+  （日付部分だけを見て、0 の側へ切り捨て）、
+  `duration_text(秒数)` で「1日1時間1分1秒」のような
+  日本語表記（0 の単位は省き、0 秒は「0秒」、負の数は
+  先頭に `-`）。営業日は `add_business_days(日付, 数)` で
+  土日を飛ばした加減（0 は週末でもそのまま）、
+  `business_days_between(開始, 終了)` で開始の日を含まず
+  終了の日を含む平日の数（逆向きは負）ができる。存在しない
+  日付・形の違う文字列・整数でない数・日付の範囲を超える
+  計算は行番号付きの日本語エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じで、`:help` に
+  使い方を表示する。同名のレシピを定義した場合は
+  そちらが優先される
+- `asl run examples/timetable.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -572,6 +600,7 @@ asl run examples/scaling.asl
 asl run examples/lineup.asl
 asl run examples/stockroom.asl
 asl run examples/memo.asl
+asl run examples/timetable.asl
 asl repl
 ```
 

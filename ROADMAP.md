@@ -495,4 +495,27 @@
   形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
 
+## 📅 Phase 39: 日付と時刻の拡充 2
+
+- ✅ `weekday_short(日付)`：曜日の 1 文字。
+  `is_weekday(日付)`：平日かどうか。
+  `date_text(日付)`：日本語の日付表記
+- ✅ `day_of_year(日付)`：年内の通日。
+  `week_of_year(日付)`：ISO 週番号。
+  `quarter(日付)`：四半期
+- ✅ `start_of_week(日付)` / `end_of_week(日付)`：
+  週（月曜始まり）の初めと終わり。
+  `start_of_year(日付)` / `end_of_year(日付)`：
+  年の初めと終わり
+- ✅ `minutes_between(開始, 終了)` /
+  `hours_between(開始, 終了)` /
+  `weeks_between(開始, 終了)`：まるごとの分・時間・週
+  （0 の側へ切り捨て）。`duration_text(秒数)`：
+  期間の日本語表記
+- ✅ `add_business_days(日付, 数)`：土日を飛ばした
+  営業日の加減。`business_days_between(開始, 終了)`：
+  開始を含まず終了を含む平日の数
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
+
 大きな変更は ADR とテストを先に作成します。

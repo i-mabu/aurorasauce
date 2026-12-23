@@ -1524,6 +1524,50 @@ say join_lines(["卵", "牛乳"]);
   レシピを定義した場合はそちらが優先され、予約語ではない
 - サンプルは `examples/memo.asl`
 
+## 📅 Phase 39：日付と時刻の拡充 2（実装済み、#39）
+
+```asl
+say date_text("2026-12-23");
+say start_of_week("2026-12-23");
+say duration_text(5400);
+say add_business_days("2026-12-25", 1);
+```
+
+- 曜日の短縮は `weekday_short(日付)` で 1 文字（月・火・
+  …・日）、平日判定は `is_weekday(日付)` で月曜から金曜
+  （`is_weekend` の反対）。日付の日本語表記は
+  `date_text(日付)` で「2026年12月23日（水曜日）」
+  （時刻は見ない。`format_date` の見本方式とは役割を分ける）
+- 年内の位置は `day_of_year(日付)`（通日、1 月 1 日が 1）/
+  `week_of_year(日付)`（ISO 週番号、月曜始まり。年初・
+  年末は前年・翌年の週に属することがある）/
+  `quarter(日付)`（四半期、1〜4）
+- 週・年の初めと終わりは `start_of_week(日付)` /
+  `end_of_week(日付)` / `start_of_year(日付)` /
+  `end_of_year(日付)`。週は月曜始まり・日曜終わりで
+  `weekday_number` とそろえる。日付だけの入力は日付の
+  まま、日時入力は時刻を保って日時で返す
+  （`start_of_month` / `end_of_month` と同じ流儀）
+- 期間の長さは `minutes_between(開始, 終了)` /
+  `hours_between(開始, 終了)` でまるごとの分・時間
+  （秒の差から数え、0 の側へ切り捨てる。日付だけの入力は
+  その日の 0 時で `seconds_between` とそろえる）、
+  `weeks_between(開始, 終了)` でまるごとの週（日付部分
+  だけを見て時刻は見ず、`days_between` とそろえる）。
+  期間の表記は `duration_text(秒数)` で
+  「1日1時間1分1秒」（0 の単位は省き、0 秒は「0秒」、
+  負の数は先頭に `-`）
+- 営業日は土日を除く平日。`add_business_days(日付, 数)` は
+  着いた日が平日のときだけ数え、0 は週末でもそのまま返す。
+  `business_days_between(開始, 終了)` は開始の日を含まず
+  終了の日を含む平日の数で、逆向きは負にし、
+  `add_business_days` と往復できる。祝日は扱わない
+- 形の違う入力や引数の個数違いは、行番号付きの
+  日本語実行エラーで `try` / `rescue` で受け止められる
+- 対話モードでも同じで、`:help` にも説明を出す。同名の
+  レシピを定義した場合はそちらが優先され、予約語ではない
+- サンプルは `examples/timetable.asl`
+
 ## 🧱 実装方針
 
 - AST にノードを追加する

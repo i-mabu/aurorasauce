@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -663,6 +663,31 @@
   要素への改行の混入は知らせる。行の整形は改行を LF に
   そろえ、最後の改行は付けない。結果は 1000000 文字まで。
   形の違う入力や引数の個数違いは行番号付きの日本語
+  実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合は
+  そちらが優先される。予約語ではない
+- 組み込みレシピ `weekday_short(日付)` /
+  `is_weekday(日付)` / `day_of_year(日付)` /
+  `week_of_year(日付)` / `quarter(日付)` /
+  `start_of_week(日付)` / `end_of_week(日付)` /
+  `start_of_year(日付)` / `end_of_year(日付)` /
+  `minutes_between(開始, 終了)` /
+  `hours_between(開始, 終了)` /
+  `weeks_between(開始, 終了)` / `duration_text(秒数)` /
+  `date_text(日付)` / `add_business_days(日付, 数)` /
+  `business_days_between(開始, 終了)`：日付と時刻の拡充 2。
+  週は月曜始まり・日曜終わりで `weekday_number` とそろえ、
+  週番号は ISO 週番号（年初・年末は前年・翌年の週に属する
+  ことがある）。週・年の初めと終わりは、日付だけの入力は
+  日付のまま、日時入力は時刻を保って日時で返す。分・時間の
+  差は秒の差からまるごとの数を数え、週の差は日付部分だけを
+  見て、どちらも 0 の側へ切り捨てる。期間の表記は 0 の
+  単位を省き、0 秒は「0秒」、負の数は先頭に `-`。営業日は
+  土日を除く平日で、加減は着いた日が平日のときだけ数え
+  （0 は週末でもそのまま）、数え上げは開始の日を含まず
+  終了の日を含む（逆向きは負）。存在しない日付・形の違う
+  文字列・文字列でない引数・整数でない数・日付の範囲
+  （1 年から 9999 年）を超える計算は行番号付きの日本語
   実行エラー（`try` / `rescue` で受け止められる）。
   対話モードでも同じ。同名のレシピを定義した場合は
   そちらが優先される。予約語ではない
