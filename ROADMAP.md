@@ -1293,3 +1293,22 @@
 - ✅ `linear_predict(list, list, 値)`：回帰直線による予測
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🎲 Phase 78: 乱数の拡充 5
+
+- ✅ `random_beta_prime(α, β)` / `random_burr(形, 指数)` /
+  `random_frechet(形, 尺度)` / `random_gompertz(形, 尺度)`：
+  ベータプライム・バー・フレシェ・ゴンペルツの分布
+  （0 以上。フレシェの尺度だけ 0 以上、他は正）
+- ✅ `random_power(形)`：0 以上 1 未満のべき分布。
+  `random_von_mises(平均の角度, 集中度)`：円の上の角度
+  （-π より大きく π 以下。集中度は 0 から 1000000 まで）。
+  `random_inverse_gaussian(平均, 形)`：逆ガウス分布
+- ✅ `random_bernoulli(確率)`：成功 1・失敗 0。
+  `random_rademacher()`：-1 / 1
+- ✅ `random_subset(list[, 確率])`：各要素を残すか決めた
+  部分集合。`random_cut(list)`：前後への切り分け
+- ✅ `random_adjacent_swap(list)`：隣り合う 1 組の入れ替え。
+  `random_reverse_segment(list)`：連続した部分の逆順
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
