@@ -525,6 +525,24 @@ EXPECTED = {
         "\n"
         "AURORA: 区切り文字は1文字です\n"
     ),
+    "searching.asl": (
+        "AURORA: 2\n"
+        "AURORA: 2個\n"
+        "AURORA: 5\n"
+        "AURORA: 10\n"
+        'AURORA: [["2026-12-23", "2026", "12", "23"], '
+        '["2027-01-01", "2027", "01", "01"]]\n'
+        'AURORA: {"year": "2026", "month": "12", "day": "23"}\n'
+        "AURORA: たまご12個、牛乳3本、卵2個\n"
+        "AURORA: 卵○個、牛乳○本、卵2個\n"
+        "AURORA: 卵個、牛乳本、卵個\n"
+        'AURORA: ["卵", "牛乳", "小麦粉、砂糖"]\n'
+        "AURORA: 1\\+1=2\\?\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 回数は0以上です\n"
+    ),
     "scaling.asl": (
         "AURORA: 3\n"
         "AURORA: -1\n"

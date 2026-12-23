@@ -237,6 +237,17 @@ def run_repl(
                     "置換、pattern_split で分割ができます。"
                 )
                 print(
+                    "pattern_count で一致の数、pattern_find_last / "
+                    "pattern_position / pattern_last_position で最後の"
+                    "一致と位置、pattern_groups_all / "
+                    "pattern_named_groups でグループの全件と名前付き、"
+                    "pattern_replace_first / pattern_replace_times / "
+                    "pattern_remove で回数を限った置換と取り除き、"
+                    "pattern_split_limit で件数を限った分割、"
+                    "pattern_escape で文字そのものの形への変換、"
+                    "is_valid_pattern(パターン) で検証ができます。"
+                )
+                print(
                     "hash_sha256(文字列) / hash_sha512(文字列) で"
                     "ハッシュ、encode_base64 / decode_base64、"
                     "encode_hex / decode_hex、encode_url / "
