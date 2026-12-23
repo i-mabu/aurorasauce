@@ -1216,6 +1216,22 @@ EXPECTED = {
         "AURORA: false\n"
         "AURORA: 空の文字列には使えません\n"
     ),
+    "highlighting.asl": (
+        "AURORA: 100\n"
+        "AURORA: 3\n"
+        'AURORA: ["卵", "牛乳"]\n'
+        "AURORA: [2, 1, 1, 3]\n"
+        "AURORA: 7\n"
+        "AURORA: 0.5\n"
+        'AURORA: ["牛乳"]\n'
+        "AURORA: 12-3-2-100\n"
+        "AURORA: 卵12個、牛乳3本、2個、砂糖100g\n"
+        'AURORA: ["3", "2", "100"]\n'
+        "AURORA: 3\n"
+        "AURORA: [0, 4]\n"
+        "AURORA: false\n"
+        "AURORA: 何番目かは 1 以上です\n"
+    ),
 }
 
 

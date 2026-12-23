@@ -344,6 +344,21 @@ def run_repl(
                     "一致を囲む置換ができます。"
                 )
                 print(
+                    "pattern_longest_match / "
+                    "pattern_shortest_match で最長・最短の一致、"
+                    "pattern_unique_matches で重複を除いた一致、"
+                    "pattern_match_lengths / "
+                    "pattern_total_match_length / "
+                    "pattern_match_ratio で長さの集計と割合、"
+                    "pattern_lines_without_matching で一致しない行、"
+                    "pattern_join_matches で一致のつなぎ、"
+                    "pattern_remove_nth で n 番目の取り除き、"
+                    "pattern_find_all_from / pattern_count_from で"
+                    "位置からの全件と件数、pattern_group_span で"
+                    "グループの範囲、pattern_has_group で"
+                    "グループの有無が分かります。"
+                )
+                print(
                     "hash_sha256(文字列) / hash_sha512(文字列) で"
                     "ハッシュ、encode_base64 / decode_base64、"
                     "encode_hex / decode_hex、encode_url / "
