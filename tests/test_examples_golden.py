@@ -382,6 +382,24 @@ EXPECTED = {
         "AURORA: [6, 8, 7, 9, 8, 10]\n"
         "AURORA: 傾きは求められません\n"
     ),
+    "queuing.asl": (
+        'AURORA: ["卵", "卵"]\n'
+        'AURORA: ["牛乳", "卵", "小麦粉"]\n'
+        "AURORA: [10, 30, 50]\n"
+        "AURORA: [20, 40]\n"
+        "AURORA: [0, 0, 3, 4]\n"
+        "AURORA: [3, 4, 0, 0]\n"
+        "AURORA: [3, 4]\n"
+        "AURORA: [1, 5]\n"
+        "AURORA: [1, 2, 3, 4]\n"
+        "AURORA: 1\n"
+        "AURORA: 0\n"
+        'AURORA: ["卵", 2]\n'
+        "AURORA: true\n"
+        'AURORA: [[], ["a"], ["a", "b"], ["a", "b", "c"]]\n'
+        'AURORA: [1, 2, 3, 4, {"卵": 2}]\n'
+        "AURORA: 間隔は 1 以上で書いてください\n"
+    ),
     "tallying.asl": (
         "AURORA: true\n"
         "AURORA: 55\n"

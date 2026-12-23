@@ -587,6 +587,20 @@ def run_repl(
                     "元のリストは変わりません。"
                 )
                 print(
+                    "take_while_value / drop_while_value(list, 値) で"
+                    "先頭の同じ値の取り出しと落とし、"
+                    "every_nth(list, 間隔) で間隔を空けた抽出、"
+                    "pad_start_list / pad_end_list(list, 長さ, 値) で"
+                    "前後への埋め、remove_range(list, 開始, 終了) で"
+                    "範囲の削除、insert_list_at(list, 位置, list) で"
+                    "リストの挿入、arg_min / arg_max(list) で"
+                    "最小・最大の位置、longest_run(list) で最長の"
+                    "連続、all_equal(list) で全部同じかの判定、"
+                    "prefixes(list) で先頭からの部分リスト、"
+                    "flatten_deep(list) で深い平ら化ができます。"
+                    "元のリストは変わりません。"
+                )
+                print(
                     "map_values(dict, \"text\") で値の変換、"
                     "filter_type / keep_value / drop_value で"
                     "絞り込み、invert_dict(dict) でキーと値の"

@@ -469,6 +469,24 @@ _BUILTIN_ARITY = {
     "insert_sorted": 2,
     "is_sorted_list": (1, 2),
     "pair_up": 1,
+    # 🧺 リストの拡充 5（Phase 69）。先頭の値による抽出、
+    # 間隔を空けた抽出、前後への埋め、範囲の削除とリストの
+    # 挿入、最小・最大の位置、最長の連続、全部同じかの判定、
+    # 先頭からの部分リスト、深い平ら化。
+    # every_nth の開始位置は省略できる。
+    "take_while_value": 2,
+    "drop_while_value": 2,
+    "every_nth": (2, 3),
+    "pad_start_list": 3,
+    "pad_end_list": 3,
+    "remove_range": 3,
+    "insert_list_at": 3,
+    "arg_min": 1,
+    "arg_max": 1,
+    "longest_run": 1,
+    "all_equal": 1,
+    "prefixes": 1,
+    "flatten_deep": 1,
     "floor": 1,
     "ceil": 1,
     "trunc": 1,
@@ -1510,6 +1528,19 @@ _COLLECTION_BUILTINS = frozenset(
         "insert_sorted",
         "is_sorted_list",
         "pair_up",
+        "take_while_value",
+        "drop_while_value",
+        "every_nth",
+        "pad_start_list",
+        "pad_end_list",
+        "remove_range",
+        "insert_list_at",
+        "arg_min",
+        "arg_max",
+        "longest_run",
+        "all_equal",
+        "prefixes",
+        "flatten_deep",
     }
 )
 
@@ -4142,6 +4173,22 @@ class Evaluator:
             "pair_up",
         ):
             return self._list_expansion4_builtin(name, values, line)
+        if name in (
+            "take_while_value",
+            "drop_while_value",
+            "every_nth",
+            "pad_start_list",
+            "pad_end_list",
+            "remove_range",
+            "insert_list_at",
+            "arg_min",
+            "arg_max",
+            "longest_run",
+            "all_equal",
+            "prefixes",
+            "flatten_deep",
+        ):
+            return self._list_expansion5_builtin(name, values, line)
         if name == "range_list":
             return self._range_list_builtin(values, line)
         if name == "repeat_value":
@@ -4782,6 +4829,203 @@ class Evaluator:
             position += 1
         result.insert(position, value)
         return result
+
+    # 📌 リストの拡充 5（Phase 69）
+    def _list_expansion5_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🧺 変換・抽出・集計まわり。元のリストは変えず、
+        # 新しいリストや値を返す。値の比べ方は == と同じ
+        # （入れ子は中身で比べ、1 と 1.0 は同じ、1 と true は別）。
+        target = self._require_list(values[0], line, name)
+        if name in ("take_while_value", "drop_while_value"):
+            # 🧺 先頭から同じ値が続く分だけを取り出す／落とす。
+            # 途中で別の値になったら、後ろに同じ値があっても
+            # そこで止まる。
+            count = 0
+            while count < len(target) and self._equal(
+                target[count], values[1], set()
+            ):
+                count += 1
+            if name == "take_while_value":
+                return list(target[:count])
+            return list(target[count:])
+        if name == "every_nth":
+            interval = self._require_integer(
+                values[1], line, name, "間隔"
+            )
+            if interval < 1:
+                raise AslRuntimeError(
+                    f"line {line}: every_nth の間隔は "
+                    "1 以上で書いてください"
+                )
+            start = (
+                self._require_integer(
+                    values[2], line, name, "開始位置"
+                )
+                if len(values) == 3
+                else 0
+            )
+            if start < 0:
+                raise AslRuntimeError(
+                    f"line {line}: every_nth の開始位置は "
+                    "0 以上で書いてください"
+                )
+            # 🧺 開始位置が要素数以上なら、取り出すものが無いので
+            # 空のリスト（範囲外として知らせない）。
+            return list(target[start::interval])
+        if name in ("pad_start_list", "pad_end_list"):
+            length = self._require_integer(
+                values[1], line, name, "長さ"
+            )
+            if length < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の長さは "
+                    "0 以上で書いてください"
+                )
+            if length > _LIST_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_LIST_RESULT_LIMIT} 個までです"
+                )
+            # 🧺 すでに指定の長さ以上なら、そのままの写しを返す
+            # （切り詰めない）。埋める値は参照で受け渡す。
+            if len(target) >= length:
+                return list(target)
+            padding = [values[2]] * (length - len(target))
+            if name == "pad_start_list":
+                return padding + list(target)
+            return list(target) + padding
+        if name == "remove_range":
+            start = self._require_integer(
+                values[1], line, name, "開始位置"
+            )
+            end = self._require_integer(
+                values[2], line, name, "終了位置"
+            )
+            if start < 0:
+                raise AslRuntimeError(
+                    f"line {line}: remove_range の開始位置は "
+                    "0 以上で書いてください"
+                )
+            if start > end:
+                raise AslRuntimeError(
+                    f"line {line}: remove_range の開始位置は"
+                    "終了位置以下で書いてください"
+                )
+            if end > len(target):
+                raise AslRuntimeError(
+                    f"line {line}: remove_range の終了位置 {end} は"
+                    f"範囲外です（要素は {len(target)} 個です）"
+                )
+            # 🧺 終了位置の要素は残る（slice_list と同じ流儀）。
+            return list(target[:start]) + list(target[end:])
+        if name == "insert_list_at":
+            position = self._list_position(
+                values[1], len(target), line, name, allow_end=True
+            )
+            other = self._require_list(values[2], line, name)
+            if len(target) + len(other) > _LIST_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: insert_list_at の結果は "
+                    f"{_LIST_RESULT_LIMIT} 個までです"
+                )
+            return (
+                list(target[:position])
+                + list(other)
+                + list(target[position:])
+            )
+        if name in ("arg_min", "arg_max"):
+            if not target:
+                raise AslRuntimeError(
+                    f"line {line}: 空のリストの{name}は"
+                    "求められません"
+                )
+            self._require_orderable(target, line, name)
+            # 🧺 同じ値が複数あるときは、最初の位置を返す。
+            best = 0
+            for position in range(1, len(target)):
+                if name == "arg_min":
+                    better = target[position] < target[best]
+                else:
+                    better = target[position] > target[best]
+                if better:
+                    best = position
+            return best
+        if name == "longest_run":
+            if not target:
+                raise AslRuntimeError(
+                    f"line {line}: 空のリストのlongest_runは"
+                    "求められません"
+                )
+            # 🧺 同じ長さの連続が複数あるときは、最初のものを
+            # [値, 個数] で返す（runs_of と同じ形）。
+            best_value = target[0]
+            best_count = 1
+            current_value = target[0]
+            current_count = 1
+            for position in range(1, len(target)):
+                if self._equal(
+                    target[position], target[position - 1], set()
+                ):
+                    current_count += 1
+                else:
+                    current_value = target[position]
+                    current_count = 1
+                if current_count > best_count:
+                    best_value = current_value
+                    best_count = current_count
+            return [best_value, best_count]
+        if name == "all_equal":
+            # 🧺 空のリストと要素 1 個のリストは、比べる相手が
+            # 無いので全部同じとみなす。
+            return all(
+                self._equal(target[0], item, set())
+                for item in target[1:]
+            )
+        if name == "prefixes":
+            # 🧺 空のリストから全体まで、先頭からの部分リストを
+            # 短い順に返す。要素の合計が上限を超える形は、
+            # 作り始める前に知らせる。
+            total = len(target) * (len(target) + 1) // 2
+            if total > _LIST_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: prefixes の結果は "
+                    f"{_LIST_RESULT_LIMIT} 個までです"
+                )
+            return [
+                list(target[:count])
+                for count in range(len(target) + 1)
+            ]
+        # 🧺 flatten_deep は入れ子のリストを深さに関係なく
+        # 平らにする。辞書は要素としてそのまま残す。自分自身を
+        # 含むリストは終わらなくなるので知らせる（同じ部分
+        # リストを離れた場所で使い回す形は受け付ける）。
+        flattened: list[object] = []
+
+        def visit(items: list[object], path: set[int]) -> None:
+            if id(items) in path:
+                raise AslRuntimeError(
+                    f"line {line}: flatten_deep できるのは"
+                    "自分自身を含まないリストだけです"
+                )
+            path.add(id(items))
+            try:
+                for item in items:
+                    if isinstance(item, list):
+                        visit(item, path)
+                    else:
+                        flattened.append(item)
+                        if len(flattened) > _LIST_RESULT_LIMIT:
+                            raise AslRuntimeError(
+                                f"line {line}: flatten_deep の結果は "
+                                f"{_LIST_RESULT_LIMIT} 個までです"
+                            )
+            finally:
+                path.discard(id(items))
+
+        visit(target, set())
+        return flattened
 
     @staticmethod
     def _require_orderable(
