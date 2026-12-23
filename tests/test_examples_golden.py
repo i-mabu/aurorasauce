@@ -613,6 +613,21 @@ EXPECTED = {
         "AURORA: 1200\n"
         "AURORA: 範囲の書き方が違います\n"
     ),
+    "portioning.asl": (
+        "AURORA: 120\n"
+        "AURORA: true\n"
+        "AURORA: [1, 2, 3, 4, 6, 12]\n"
+        "AURORA: [2, 2, 3, 5]\n"
+        "AURORA: 11\n"
+        "AURORA: 3\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 25.0\n"
+        "AURORA: 25.0\n"
+        "AURORA: 1100.0\n"
+        "AURORA: 900.0\n"
+        "AURORA: 全体に 0 は渡せません\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

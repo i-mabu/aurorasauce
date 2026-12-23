@@ -358,6 +358,18 @@ def run_repl(
                     "丸めができます。"
                 )
                 print(
+                    "factorial(整数) で階乗、is_prime(整数) で"
+                    "素数判定、divisors(整数) で約数、"
+                    "prime_factors(整数) で素因数、"
+                    "digit_sum / digit_count(整数) で各桁の和と"
+                    "桁数、is_multiple_of(a, b) で倍数判定、"
+                    "is_coprime(a, b) で互いに素かの判定、"
+                    "percent_of(全体, 部分) で割合、"
+                    "percent_change(もと, あと) で変化率、"
+                    "increase_by_percent / decrease_by_percent"
+                    "(値, 割合) で割合だけ増減ができます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "

@@ -379,6 +379,19 @@ _BUILTIN_ARITY = {
     "is_even": 1,
     "is_odd": 1,
     "round_to": 2,
+    # 🔢 数値の拡充 3（Phase 46）。整数まわりと割合まわり。
+    "factorial": 1,
+    "is_prime": 1,
+    "divisors": 1,
+    "prime_factors": 1,
+    "digit_sum": 1,
+    "digit_count": 1,
+    "is_multiple_of": 2,
+    "is_coprime": 2,
+    "percent_of": 2,
+    "percent_change": 2,
+    "increase_by_percent": 2,
+    "decrease_by_percent": 2,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -1500,6 +1513,18 @@ class Evaluator:
             "is_even",
             "is_odd",
             "round_to",
+            "factorial",
+            "is_prime",
+            "divisors",
+            "prime_factors",
+            "digit_sum",
+            "digit_count",
+            "is_multiple_of",
+            "is_coprime",
+            "percent_of",
+            "percent_change",
+            "increase_by_percent",
+            "decrease_by_percent",
             "pi",
             "e",
             "tau",
@@ -6203,6 +6228,21 @@ class Evaluator:
             "round_to",
         ):
             return self._number_expansion_builtin(name, values, line)
+        if name in (
+            "factorial",
+            "is_prime",
+            "divisors",
+            "prime_factors",
+            "digit_sum",
+            "digit_count",
+            "is_multiple_of",
+            "is_coprime",
+            "percent_of",
+            "percent_change",
+            "increase_by_percent",
+            "decrease_by_percent",
+        ):
+            return self._number_expansion3_builtin(name, values, line)
         if name in ("min", "max"):
             left = self._require_number(values[0], line, name)
             right = self._require_number(values[1], line, name)
@@ -6405,6 +6445,132 @@ class Evaluator:
                 f"line {line}: 計算結果が大きすぎます"
             )
         return result
+
+    def _number_expansion3_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 数値の拡充 3（Phase 46）。整数まわりは整数値の
+        # 小数も受け付け、割合まわりは有限の数値だけを扱う。
+        if name in (
+            "percent_of",
+            "percent_change",
+            "increase_by_percent",
+            "decrease_by_percent",
+        ):
+            left = self._finite_number(values[0], line, name)
+            right = self._finite_number(values[1], line, name)
+            if name in ("percent_of", "percent_change") and left == 0:
+                label = "全体" if name == "percent_of" else "もとの値"
+                raise AslRuntimeError(
+                    f"line {line}: {name} の{label}に 0 は"
+                    "渡せません"
+                )
+            if name == "percent_of":
+                result = right / left * 100
+            elif name == "percent_change":
+                result = (right - left) / abs(left) * 100
+            elif name == "increase_by_percent":
+                result = left * (1 + right / 100)
+            else:
+                result = left * (1 - right / 100)
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name in ("is_multiple_of", "is_coprime"):
+            left = self._require_integer(values[0], line, name, "1 つ目")
+            right = self._require_integer(values[1], line, name, "2 つ目")
+            if name == "is_coprime":
+                return math.gcd(left, right) == 1
+            if right == 0:
+                raise AslRuntimeError(
+                    f"line {line}: is_multiple_of の 2 つ目に 0 は"
+                    "渡せません"
+                )
+            return left % right == 0
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "factorial":
+            if not 0 <= value <= 1000:
+                raise AslRuntimeError(
+                    f"line {line}: factorial の値は 0 から 1000 までで"
+                    "書いてください"
+                )
+            return math.factorial(value)
+        if name == "is_prime":
+            return self._is_prime(value)
+        if name in ("digit_sum", "digit_count"):
+            digits = str(abs(value))
+            if name == "digit_count":
+                return len(digits)
+            return sum(int(digit) for digit in digits)
+        # 🔢 約数と素因数は、試し割りが終わる範囲に限る。
+        if name == "divisors":
+            if value == 0 or abs(value) > 10**12:
+                raise AslRuntimeError(
+                    f"line {line}: divisors の値は 0 でない"
+                    "1000000000000 以下の整数で書いてください"
+                )
+            target = abs(value)
+            small: list[int] = []
+            large: list[int] = []
+            divisor = 1
+            while divisor * divisor <= target:
+                if target % divisor == 0:
+                    small.append(divisor)
+                    if divisor * divisor != target:
+                        large.append(target // divisor)
+                divisor += 1
+            return small + large[::-1]
+        # 🔢 prime_factors は重複も含めた素因数のリスト。
+        # 1 は空のリスト、0 と負の数はエラーにする。
+        if not 1 <= value <= 10**12:
+            raise AslRuntimeError(
+                f"line {line}: prime_factors の値は 1 から"
+                "1000000000000 までで書いてください"
+            )
+        factors: list[int] = []
+        rest = value
+        divisor = 2
+        while divisor * divisor <= rest:
+            while rest % divisor == 0:
+                factors.append(divisor)
+                rest //= divisor
+            divisor += 1 if divisor == 2 else 2
+        if rest > 1:
+            factors.append(rest)
+        return factors
+
+    @staticmethod
+    def _is_prime(value: int) -> bool:
+        # 🔢 素数判定。2 未満は素数でない。大きな整数でも
+        # 終わるよう、決定的な Miller-Rabin 法を使う。
+        if value < 2:
+            return False
+        small_primes = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37)
+        for prime in small_primes:
+            if value % prime == 0:
+                return value == prime
+        odd_part = value - 1
+        shifts = 0
+        while odd_part % 2 == 0:
+            odd_part //= 2
+            shifts += 1
+        # 🔢 2^64 未満で決定的になる底の組。もっと大きい
+        # 整数では小さい素数を底に足して誤判定を避ける。
+        for base in (2, 325, 9375, 28178, 450775, 9780504, 1795265022):
+            if base % value == 0:
+                continue
+            result = pow(base, odd_part, value)
+            if result in (1, value - 1):
+                continue
+            for _ in range(shifts - 1):
+                result = result * result % value
+                if result == value - 1:
+                    break
+            else:
+                return False
+        return True
 
     def _math_builtin(
         self, name: str, values: list[object], line: int
