@@ -59,4 +59,10 @@
 - ✅ `break;` / `continue;`：`repeat` / `while` の一番内側だけに効く
 - ✅ 無限ループへの備え：`while` 1 回の実行は 100 万回まで
 
+## 🔢 Phase 9: 数値まわりの組み込み
+
+- ✅ 丸め `floor` / `ceil` / `trunc` / `round`（四捨五入）、`abs`、`min` / `max`
+- ✅ `sqrt` / `power`、余り演算子 `%`
+- ✅ `random(下限, 上限)` と `seed(種)`（種を固定すると同じ並びを再現できる）
+
 大きな変更は ADR とテストを先に作成します。

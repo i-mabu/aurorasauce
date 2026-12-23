@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.5.0 |
+| バージョン | v1.6.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -53,6 +53,13 @@
   なる（`try` / `rescue` で受け止められる）。
   `while` / `break` / `continue` は予約語
 - `asl run examples/simmering.asl` による実行例
+- 数値まわりの組み込み（Phase 9）：丸め `floor`（小さい側）/
+  `ceil`（大きい側）/ `trunc`（0 の側へ切り捨て）/ `round`（四捨五入）、
+  `abs`（絶対値）、`min` / `max`、`sqrt`（平方根）、`power`（累乗）、
+  `random(下限, 上限)`（両端を含む整数の乱数。`seed(種)` で種を
+  固定すると同じ並びを再現できる）、余り演算子 `%`（`10 % 3` は `1`）。
+  引数は数値だけを受け付け、真偽値・文字列は日本語エラー
+- `asl run examples/measuring.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -73,6 +80,7 @@ asl run examples/seasoning.asl
 asl run examples/pantry.asl
 asl run examples/recovery.asl
 asl run examples/simmering.asl
+asl run examples/measuring.asl
 asl repl
 ```
 
