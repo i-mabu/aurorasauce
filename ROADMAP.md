@@ -1312,3 +1312,21 @@
   `random_reverse_segment(list)`：連続した部分の逆順
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔢 Phase 79: 整数と割合の拡充 4
+
+- ✅ `is_abundant_number(整数)` / `is_deficient_number(整数)`：
+  過剰数・不足数の判定（完全数はどちらでもない）。
+  `aliquot_sum(整数)`：自分を除く約数の合計
+- ✅ `mobius_function(整数)` / `liouville_function(整数)`：
+  素因数の個数から決まる -1 / 0 / 1（1 以上、
+  1000000000000 以下）
+- ✅ `integer_log2(整数)`：2 の何乗まで収まるか。
+  `bit_count(整数)` / `bit_length(整数)`：2 進数の
+  1 の個数と桁数。`trailing_zeros(整数)`：末尾の
+  0 の個数。`one_bit_ratio(整数)`：1 の割合
+- ✅ `percent_point_change(もと, あと)`：割合の
+  ポイントの差。`percent_to_ratio(割合)`：比への変換。
+  `remaining_percent(使った分, 全体)`：残りの割合
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
