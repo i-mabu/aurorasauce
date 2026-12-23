@@ -245,6 +245,15 @@ def run_repl(
                     "days_in_month / start_of_month / end_of_month"
                     "で暦の確認ができます。"
                 )
+                print(
+                    "median(list) で中央値、mode / modes(list) で"
+                    "最頻値、variance / standard_deviation(list) で"
+                    "分散と標準偏差（sample_ の付く方は標本）、"
+                    "quartiles(list) で四分位数、"
+                    "percentile(list, 百分位) で百分位数、"
+                    "minimum / maximum(list) で最小と最大が"
+                    "求められます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

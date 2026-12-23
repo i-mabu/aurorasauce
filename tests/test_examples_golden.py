@@ -359,6 +359,22 @@ EXPECTED = {
         "AURORA: 1\n"
         "AURORA: その先は数えられません\n"
     ),
+    "statistics.asl": (
+        "AURORA: [8, 6, 9, 6, 7, 10, 6, 8]\n"
+        "AURORA: 7.5\n"
+        "AURORA: 7.5\n"
+        "AURORA: 6\n"
+        "AURORA: [6]\n"
+        "AURORA: 2.0\n"
+        "AURORA: 1.4142135623730951\n"
+        "AURORA: 2.2857142857142856\n"
+        "AURORA: [6, 7.5, 8.25]\n"
+        "AURORA: 9.3\n"
+        "AURORA: 6\n"
+        "AURORA: 10\n"
+        "AURORA: [8, 6, 9, 6, 7, 10, 6, 8]\n"
+        "AURORA: 点数がまだありません\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

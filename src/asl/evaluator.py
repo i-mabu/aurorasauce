@@ -399,6 +399,20 @@ _BUILTIN_ARITY = {
     "index_of": 2,
     "sum": 1,
     "average": 1,
+    # 📈 統計の拡充（Phase 32）。中央値・最頻値・分散・標準偏差・
+    # 四分位数・百分位数と、リストの最小・最大。分散と標準偏差は
+    # 母集団（variance）と標本（sample_）を名前で分ける。
+    "median": 1,
+    "mode": 1,
+    "modes": 1,
+    "variance": 1,
+    "sample_variance": 1,
+    "standard_deviation": 1,
+    "sample_standard_deviation": 1,
+    "quartiles": 1,
+    "percentile": 2,
+    "minimum": 1,
+    "maximum": 1,
     "args": 0,
     "env": (1, 2),
     "has_env": 1,
@@ -435,6 +449,24 @@ _LIST_BUILTINS = frozenset(
         "index_of",
         "sum",
         "average",
+    }
+)
+
+# 📈 統計の拡充（Phase 32）の組み込み名。_builtin からまとめて
+# 振り分ける。どれも数値だけの空でないリストが対象。
+_STATISTICS_BUILTINS = frozenset(
+    {
+        "median",
+        "mode",
+        "modes",
+        "variance",
+        "sample_variance",
+        "standard_deviation",
+        "sample_standard_deviation",
+        "quartiles",
+        "percentile",
+        "minimum",
+        "maximum",
     }
 )
 
@@ -1073,6 +1105,8 @@ class Evaluator:
             return self._file_builtin(name, values, line)
         if name in _LIST_BUILTINS:
             return self._list_builtin(name, values, line)
+        if name in _STATISTICS_BUILTINS:
+            return self._statistics_builtin(name, values, line)
         if name in _COLLECTION_BUILTINS:
             return self._collection_builtin(name, values, line)
         if name in ("parse_json", "to_json"):
@@ -1822,6 +1856,137 @@ class Evaluator:
             raise AslRuntimeError(
                 f"line {line}: 計算結果が大きすぎます"
             ) from None
+
+    # 📌 統計の拡充（Phase 32）
+    def _statistics_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📈 中央値・最頻値・分散・標準偏差・四分位数・百分位数と
+        # リストの最小・最大。対象は数値だけ（真偽値は除く）の
+        # 空でないリストで、有限でない数値（無限大・NaN）は
+        # 並び順や平均を決められないため受け付けない。並び替えは
+        # 写しに対して行い、元のリストは変えない。
+        target = self._require_list(values[0], line, name)
+        if not target:
+            raise AslRuntimeError(
+                f"line {line}: 空のリストの{name}は求められません"
+            )
+        for item in target:
+            if not _is_number(item):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "数値だけのリストです"
+                )
+            if isinstance(item, float) and not math.isfinite(item):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "有限の数値だけのリストです"
+                )
+        if name in ("mode", "modes"):
+            # 📈 最頻値。1 と 1.0 は同じ値として数える（== と同じ）。
+            # mode は最も多い値のうち一番小さいものを返し、modes は
+            # 最も多い値をすべて小さい順のリストで返す（同点の
+            # 取りこぼしを避けたいときはこちら）。すべて 1 回ずつ
+            # なら、mode は最小値、modes は全部の値になる。
+            counts: dict[int | float, int] = {}
+            for item in target:
+                counts[item] = counts.get(item, 0) + 1
+            highest = max(counts.values())
+            winners = sorted(
+                value
+                for value, count in counts.items()
+                if count == highest
+            )
+            return winners[0] if name == "mode" else winners
+        ordered = sorted(target)
+        if name == "minimum":
+            return ordered[0]
+        if name == "maximum":
+            return ordered[-1]
+        if name == "median":
+            return self._percentile_value(ordered, 50, line)
+        if name == "quartiles":
+            # 📈 第 1 四分位数・中央値・第 3 四分位数のリスト。
+            # 百分位数と同じ線形補間で求めるので、真ん中は
+            # median と必ず一致する。
+            return [
+                self._percentile_value(ordered, 25, line),
+                self._percentile_value(ordered, 50, line),
+                self._percentile_value(ordered, 75, line),
+            ]
+        if name == "percentile":
+            percent = values[1]
+            if not _is_number(percent) or (
+                isinstance(percent, float)
+                and not math.isfinite(percent)
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: percentile の百分位は"
+                    "有限の数値で書いてください"
+                )
+            if percent < 0 or percent > 100:
+                raise AslRuntimeError(
+                    f"line {line}: percentile の百分位は "
+                    "0 から 100 の間で書いてください"
+                )
+            return self._percentile_value(ordered, percent, line)
+        # 📈 ここから先は分散と標準偏差。variance /
+        # standard_deviation は母集団として要素数で割り、
+        # sample_ の付く方は標本として要素数 - 1 で割る
+        # （要素が 1 個では標本のばらつきを決められない）。
+        sample = name.startswith("sample_")
+        if sample and len(target) < 2:
+            raise AslRuntimeError(
+                f"line {line}: {name} には "
+                "2 個以上の数値が必要です"
+            )
+        try:
+            mean = sum(target) / len(target)
+            squared = sum((item - mean) ** 2 for item in target)
+            divisor = len(target) - 1 if sample else len(target)
+            variance = squared / divisor
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
+        if isinstance(variance, float) and not math.isfinite(variance):
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            )
+        if name.endswith("variance"):
+            return variance
+        return math.sqrt(variance)
+
+    @staticmethod
+    def _percentile_value(
+        ordered: list[int | float],
+        percent: int | float,
+        line: int,
+    ) -> int | float:
+        # 📈 並び替えたリストの百分位数。位置は
+        # （要素数 - 1）× 百分位 ÷ 100 で、要素と要素の間は
+        # 線形補間する。ちょうど要素の上ならその要素そのもの
+        # （整数なら整数のまま）を返す。0 は最小値、100 は
+        # 最大値になる。
+        position = (len(ordered) - 1) * percent / 100
+        lower = math.floor(position)
+        fraction = position - lower
+        if fraction == 0 or ordered[lower] == ordered[lower + 1]:
+            # 📈 隣り合う要素が同じ値なら、補間してもその値。
+            return ordered[lower]
+        try:
+            result = ordered[lower] + fraction * (
+                ordered[lower + 1] - ordered[lower]
+            )
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
+        if isinstance(result, float) and not math.isfinite(result):
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            )
+        return result
 
     # 📌 辞書とリストの拡充（Phase 30）
     def _collection_builtin(
