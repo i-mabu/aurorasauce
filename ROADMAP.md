@@ -875,3 +875,25 @@
 - ✅ 元のリストは変えない。値の比べ方は `==` と同じ。
   形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📖 Phase 59: 辞書の拡充 4
+
+- ✅ `map_keys(dict, 変換)`：キーの変換
+  （`"upper"` / `"lower"` / `"trim"`、空・重なりは
+  エラー）。`suffix_keys(dict, 接尾辞)` /
+  `strip_key_prefix(dict, 接頭辞)`：接尾辞付けと
+  接頭辞外し
+- ✅ `unflatten_dict(dict[, 区切り])`：平ら化した
+  キーを入れ子に戻す（衝突はエラー）
+- ✅ `value_counts(dict)`：文字列の値ごとの件数。
+  `median_values(dict)` / `product_values(dict)`：
+  値の中央値と積
+- ✅ `top_entries(dict, 個数)` /
+  `bottom_entries(dict, 個数)`：上位・下位の組
+- ✅ `has_path(dict, パス)` / `set_path(dict, パス, 値)` /
+  `remove_path(dict, パス)`：入れ子のパス操作
+- ✅ `dict_diff(dict, dict)`：`added` / `removed` /
+  `changed` のキー一覧
+- ✅ 元の辞書は変えない。値の比べ方は `==` と同じ。
+  形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
