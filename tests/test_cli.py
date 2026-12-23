@@ -187,7 +187,7 @@ def test_main_version_reports_1_8_0(capsys):
     with pytest.raises(SystemExit):
         main(["--version"])
 
-    assert capsys.readouterr().out == "asl 1.12.0\n"
+    assert capsys.readouterr().out == "asl 1.13.0\n"
 
 
 def test_main_requires_command():
