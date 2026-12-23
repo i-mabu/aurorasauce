@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.8.0 |
+| バージョン | v1.9.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -81,6 +81,17 @@
   で整形できる。存在しない日付・形の違う文字列は日本語エラー。
   同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/calendar.asl` による実行例
+- ファイルの読み書き（Phase 12）：`read_file(パス)` でファイルを
+  文字列として読み、`write_file(パス, 内容)` で上書き（無ければ
+  作る）、`append_file(パス, 内容)` で末尾へ追記（無ければ作る）、
+  `file_exists(パス)` でファイルの存在を確かめられる。相対パスは
+  作業フォルダを基準に扱い（`import` の基準とは違う）、絶対パスも
+  書ける。内容は UTF-8 の文字列で、改行の変換はしない。見つから
+  ないファイル・ディレクトリ・UTF-8 でない内容・書けない場所は
+  行番号付きの日本語エラーで、`try` / `rescue` で受け止められる。
+  同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/notebook.asl` による実行例
+  （作業フォルダに `shopping_memo.txt` を書く）
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -104,6 +115,7 @@ asl run examples/simmering.asl
 asl run examples/measuring.asl
 asl run examples/sharing.asl
 asl run examples/calendar.asl
+asl run examples/notebook.asl
 asl repl
 ```
 
