@@ -543,6 +543,26 @@ EXPECTED = {
         "AURORA: false\n"
         "AURORA: 回数は0以上です\n"
     ),
+    "sealing.asl": (
+        "AURORA: 96\n"
+        "AURORA: 4243722085\n"
+        "AURORA: 2266565866\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 5Y21P-eJm-S5sw\n"
+        "AURORA: 卵?牛乳\n"
+        "AURORA: e58db5\n"
+        "AURORA: 5Y21\n"
+        "AURORA: &lt;卵&gt; &amp; 牛乳\n"
+        "AURORA: <卵> & 牛乳\n"
+        "AURORA: ハッシュ値の形が違います\n"
+    ),
     "scaling.asl": (
         "AURORA: 3\n"
         "AURORA: -1\n"

@@ -101,6 +101,8 @@ import binascii
 import csv
 import datetime
 import hashlib
+import hmac
+import html
 import io
 import json
 import math
@@ -108,6 +110,7 @@ import os
 import re
 import secrets
 import time
+import zlib
 from collections.abc import Callable, Iterable, Mapping
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 from pathlib import Path
@@ -548,6 +551,22 @@ _BUILTIN_ARITY = {
     "decode_hex": 1,
     "encode_url": 1,
     "decode_url": 1,
+    # 🔐 符号化とハッシュの拡充（Phase 43）。形の検証、URL で
+    # 安全な Base64、Base64 と 16 進数の相互変換、HTML の
+    # 符号化、チェックサム、ハッシュとの比較。
+    "hash_sha384": 1,
+    "checksum_crc32": 1,
+    "checksum_adler32": 1,
+    "is_valid_base64": 1,
+    "is_valid_hex": 1,
+    "is_valid_url_encoded": 1,
+    "encode_base64_url": 1,
+    "decode_base64_url": 1,
+    "base64_to_hex": 1,
+    "hex_to_base64": 1,
+    "encode_html": 1,
+    "decode_html": 1,
+    "hash_matches": 2,
     "sort": (1, 2),
     "sort_by": (2, 3),
     "unique": 1,
@@ -776,6 +795,19 @@ _ENCODING_BUILTINS = frozenset(
         "decode_hex",
         "encode_url",
         "decode_url",
+        "hash_sha384",
+        "checksum_crc32",
+        "checksum_adler32",
+        "is_valid_base64",
+        "is_valid_hex",
+        "is_valid_url_encoded",
+        "encode_base64_url",
+        "decode_base64_url",
+        "base64_to_hex",
+        "hex_to_base64",
+        "encode_html",
+        "decode_html",
+        "hash_matches",
     }
 )
 
@@ -4121,7 +4153,7 @@ class Evaluator:
     # 📌 ハッシュと符号化（Phase 28）
     def _encoding_builtin(
         self, name: str, values: list[object], line: int
-    ) -> str:
+    ) -> object:
         # 🔐 文字列を UTF-8 のバイト列として扱う。ハッシュは
         # 元に戻せない要約で、符号化（Base64・16 進数・URL）は
         # 誰でも戻せる形への書き換え。どちらも暗号化ではない。
@@ -4131,15 +4163,91 @@ class Evaluator:
                 f"line {line}: {name} の文字列は "
                 f"{_ENCODING_LIMIT} 文字までです"
             )
-        if name in ("hash_sha256", "hash_sha512"):
+        if name in ("hash_sha256", "hash_sha384", "hash_sha512"):
             # 🔐 小文字の 16 進数で返す。同じ文字列からは常に
             # 同じ値になり、少しでも違うと大きく変わる。
-            digest = (
-                hashlib.sha256(text.encode("utf-8"))
-                if name == "hash_sha256"
-                else hashlib.sha512(text.encode("utf-8"))
+            algorithm = {
+                "hash_sha256": hashlib.sha256,
+                "hash_sha384": hashlib.sha384,
+                "hash_sha512": hashlib.sha512,
+            }[name]
+            return algorithm(text.encode("utf-8")).hexdigest()
+        if name in ("checksum_crc32", "checksum_adler32"):
+            # 🔐 壊れていないかの確認用で、ハッシュより短い。
+            # 0 以上の整数で返す。改ざんの防止には使えない。
+            data = text.encode("utf-8")
+            return (
+                zlib.crc32(data)
+                if name == "checksum_crc32"
+                else zlib.adler32(data)
             )
-            return digest.hexdigest()
+        if name == "hash_matches":
+            # 🔐 ハッシュ値の長さ（64 / 96 / 128 桁）から方式を
+            # 決めて比べる。大文字・小文字は区別しない。比べ方は
+            # かかる時間が位置で変わらない方法にする。
+            expected = self._require_string(values[1], line, name)
+            stripped = expected.strip().lower()
+            algorithms = {
+                64: hashlib.sha256,
+                96: hashlib.sha384,
+                128: hashlib.sha512,
+            }
+            algorithm = algorithms.get(len(stripped))
+            if algorithm is None or any(
+                char not in "0123456789abcdef" for char in stripped
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: {name} のハッシュ値は "
+                    "64・96・128 桁の 16 進数で書いてください"
+                )
+            actual = algorithm(text.encode("utf-8")).hexdigest()
+            return hmac.compare_digest(actual, stripped)
+        if name in (
+            "is_valid_base64",
+            "is_valid_hex",
+            "is_valid_url_encoded",
+        ):
+            # 🔐 形として読めるかだけを true / false で返す。
+            # 中身が文字列（UTF-8）として読めるかまでは見ない。
+            try:
+                if name == "is_valid_base64":
+                    self._base64_bytes(text, name, line)
+                elif name == "is_valid_hex":
+                    self._hex_bytes(text, name, line)
+                else:
+                    self._url_bytes(text, name, line)
+            except AslRuntimeError:
+                return False
+            return True
+        if name == "encode_base64_url":
+            # 🔐 + と / の代わりに - と _ を使い、= の埋めは
+            # 付けない。URL の中にそのまま置ける形。
+            result = (
+                base64.urlsafe_b64encode(text.encode("utf-8"))
+                .decode("ascii")
+                .rstrip("=")
+            )
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_base64_url":
+            return self._decode_bytes(
+                self._base64_url_bytes(text, name, line), name, line
+            )
+        if name == "base64_to_hex":
+            # 🔐 文字列に戻さず、バイト列のまま形だけ変える。
+            result = self._base64_bytes(text, name, line).hex()
+            return self._check_encoding_result(result, name, line)
+        if name == "hex_to_base64":
+            result = base64.b64encode(
+                self._hex_bytes(text, name, line)
+            ).decode("ascii")
+            return self._check_encoding_result(result, name, line)
+        if name == "encode_html":
+            # 🔐 < > & と引用符を、HTML の中で文字として
+            # 表示される形に変える。
+            result = html.escape(text, quote=True)
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_html":
+            return html.unescape(text)
         if name == "encode_base64":
             # 🔐 標準の文字（A-Z a-z 0-9 + /）と = の埋めで書き、
             # 改行は入れない。
@@ -4219,6 +4327,36 @@ class Evaluator:
             raise AslRuntimeError(
                 f"line {line}: {name} の文字列は"
                 "Base64 の形ではありません"
+            ) from None
+
+    @staticmethod
+    def _base64_url_bytes(text: str, name: str, line: int) -> bytes:
+        # 🔐 - と _ を使う形。= の埋めは有っても無くてもよいが、
+        # 標準の + と / は受け付けない。
+        stripped = text.strip()
+        if any(
+            char
+            not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+            "abcdefghijklmnopqrstuvwxyz0123456789-_="
+            for char in stripped
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "URL 用 Base64 の形ではありません"
+            )
+        padded = stripped.rstrip("=")
+        if "=" in padded or len(padded) % 4 == 1:
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "URL 用 Base64 の形ではありません"
+            )
+        padded += "=" * (-len(padded) % 4)
+        try:
+            return base64.urlsafe_b64decode(padded.encode("ascii"))
+        except (binascii.Error, UnicodeEncodeError):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "URL 用 Base64 の形ではありません"
             ) from None
 
     @staticmethod

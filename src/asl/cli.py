@@ -252,6 +252,13 @@ def run_repl(
                     "ハッシュ、encode_base64 / decode_base64、"
                     "encode_hex / decode_hex、encode_url / "
                     "decode_url で符号化と復号ができます。"
+                    "hash_sha384、checksum_crc32 / "
+                    "checksum_adler32、is_valid_base64 / "
+                    "is_valid_hex / is_valid_url_encoded で検証、"
+                    "encode_base64_url / decode_base64_url、"
+                    "base64_to_hex / hex_to_base64、encode_html / "
+                    "decode_html で変換、hash_matches(文字列, "
+                    "ハッシュ値) で比較ができます。"
                 )
                 print(
                     "random_decimal() で 0 以上 1 未満の小数、"
