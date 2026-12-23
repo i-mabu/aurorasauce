@@ -1121,6 +1121,25 @@ EXPECTED = {
         "AURORA: 1.632993161855452\n"
         "AURORA: 合計が 0 の辞書は割合に直せません\n"
     ),
+    "wording.asl": (
+        "AURORA: EggMilkPowder\n"
+        "AURORA: EGG_MILK_HTTP_SERVER\n"
+        "AURORA: Egg milk\n"
+        "AURORA: EMP\n"
+        "AURORA: E.M\n"
+        "AURORA: 卵\n"
+        "AURORA: 砂糖\n"
+        "AURORA: powder\n"
+        "AURORA: egg\n"
+        'AURORA: {"た": 2, "ま": 1, "ご": 1}\n'
+        "AURORA: た\n"
+        "AURORA: 3\n"
+        "AURORA: 0\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 空の文字列には使えません\n"
+    ),
 }
 
 

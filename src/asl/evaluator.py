@@ -348,6 +348,22 @@ _BUILTIN_ARITY = {
     "rpartition_text": 2,
     "is_ascii": 1,
     "is_alphanumeric": 1,
+    # 🔤 文字列の拡充 6（Phase 71）。識別子形式と文頭形式への
+    # 変換、頭文字と単語の抽出、文字の集計、編集距離、
+    # 候補リストによる包含判定。initials の区切りは省略できる。
+    "pascal_case": 1,
+    "constant_case": 1,
+    "sentence_case": 1,
+    "initials": (1, 2),
+    "first_word": 1,
+    "last_word": 1,
+    "longest_word": 1,
+    "shortest_word": 1,
+    "char_counts": 1,
+    "most_common_char": 1,
+    "edit_distance": 2,
+    "contains_any": 2,
+    "contains_all": 2,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -2752,6 +2768,117 @@ class Evaluator:
         if name == "is_ascii":
             # 🔤 ASCII の文字だけか。空の文字列は true。
             return text.isascii()
+        if name in ("pascal_case", "constant_case"):
+            # 🔤 snake_case と同じ単語分けで、単語の先頭を大文字に
+            # してつなぐ PascalCase と、大文字を下線でつなぐ
+            # CONSTANT_CASE へそろえる。単語が無ければ空の文字列。
+            words = self._case_words(text)
+            if name == "constant_case":
+                return "_".join(word.upper() for word in words)
+            return "".join(
+                word[:1].upper() + word[1:].lower() for word in words
+            )
+        if name == "sentence_case":
+            # 🔤 前後の空白を取り除き、先頭の文字だけを大文字に、
+            # 残りを小文字にそろえる。空の文字列はそのまま。
+            stripped = text.strip()
+            if not stripped:
+                return ""
+            return stripped[:1].upper() + stripped[1:].lower()
+        if name == "initials":
+            separator = ""
+            if len(values) == 2:
+                separator = self._require_string(values[1], line, name)
+            # 🔤 split_words と同じ分け方の各単語の先頭の文字を
+            # 大文字にして、区切り（省略時は無し）でつなぐ。
+            # 単語が無ければ空の文字列。
+            result = separator.join(
+                word[:1].upper() for word in text.split()
+            )
+            if len(result) > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: initials の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            return result
+        if name in (
+            "first_word",
+            "last_word",
+            "longest_word",
+            "shortest_word",
+        ):
+            # 🔤 split_words と同じ分け方で単語を取り出す。
+            # 最長・最短の同点は先に現れた単語、単語が
+            # 無ければ空の文字列。
+            words = text.split()
+            if not words:
+                return ""
+            if name == "first_word":
+                return words[0]
+            if name == "last_word":
+                return words[-1]
+            if name == "longest_word":
+                return max(words, key=len)
+            return min(words, key=len)
+        if name == "char_counts":
+            # 🔤 文字ごとの出現回数を、最初に現れた順の辞書で
+            # 返す。空の文字列は空の辞書。
+            counts: dict[str, int] = {}
+            for char in text:
+                counts[char] = counts.get(char, 0) + 1
+            return counts
+        if name == "most_common_char":
+            # 🔤 最も多く現れる文字。同点は先に現れた文字で、
+            # 空の文字列には対象が無いためエラー。
+            if not text:
+                raise AslRuntimeError(
+                    f"line {line}: most_common_char は空の文字列には"
+                    "使えません"
+                )
+            counts = {}
+            for char in text:
+                counts[char] = counts.get(char, 0) + 1
+            return max(counts, key=lambda char: counts[char])
+        if name == "edit_distance":
+            other = self._require_string(values[1], line, name)
+            # 🔤 1 文字の挿入・削除・置換を 1 手として、相手の
+            # 文字列へ変える最少の手数（編集距離）。計算量が
+            # 膨らみすぎないよう、長さの積に上限を置く。
+            if len(text) * len(other) > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: edit_distance は長さの積が "
+                    f"{_TEXT_RESULT_LIMIT} までの文字列に使えます"
+                )
+            previous = list(range(len(other) + 1))
+            for index, char in enumerate(text, start=1):
+                current = [index]
+                for position, other_char in enumerate(other, start=1):
+                    current.append(
+                        min(
+                            previous[position] + 1,
+                            current[position - 1] + 1,
+                            previous[position - 1]
+                            + (char != other_char),
+                        )
+                    )
+                previous = current
+            return previous[-1]
+        if name in ("contains_any", "contains_all"):
+            parts = self._require_list(values[1], line, name)
+            checked: list[str] = []
+            for part in parts:
+                if not isinstance(part, str) or not part:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の候補は空でない"
+                        "文字列のリストで書いてください"
+                    )
+                checked.append(part)
+            # 🔤 候補のどれか 1 つでも含むか（contains_any）、
+            # 全部含むか（contains_all）。候補が空のリストなら
+            # 前者は false、後者は true。
+            if name == "contains_any":
+                return any(part in text for part in checked)
+            return all(part in text for part in checked)
         if name == "is_alphanumeric":
             # 🔤 文字（仮名・漢字・アルファベットなど）と十進
             # 数字だけか。空の文字列は false（is_digits /

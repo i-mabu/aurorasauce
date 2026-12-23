@@ -677,6 +677,17 @@ def run_repl(
                     "できます。"
                 )
                 print(
+                    "pascal_case / constant_case(文字列) で"
+                    "識別子形式への変換、sentence_case で文頭形式、"
+                    "initials(文字列[, 区切り]) で頭文字、"
+                    "first_word / last_word / longest_word / "
+                    "shortest_word で単語の抽出、char_counts / "
+                    "most_common_char で文字の集計、"
+                    "edit_distance(文字列, 文字列) で編集距離、"
+                    "contains_any / contains_all(文字列, 候補) で"
+                    "候補の包含判定ができます。"
+                )
+                print(
                     "is_valid_date / is_valid_datetime(文字列) で"
                     "日付・日時の形の判定、is_before / is_after / "
                     "is_same_day で前後と同日の判定、"
