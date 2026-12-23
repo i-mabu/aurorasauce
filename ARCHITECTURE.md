@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -498,6 +498,29 @@
   十分位数、共分散（母集団と標本）と相関（-1 から 1。
   一定の値だけのリストを含むとエラー）。対象は数値だけの
   空でない有限のリストで、2 つのリストは同じ長さ。
+  元のリストは並び替わらない。形の違う入力・リストでない
+  引数や引数の個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも
+  同じ。同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
+- 組み込みレシピ `skewness(list)` /
+  `excess_kurtosis(list)` / `midrange(list)` /
+  `midhinge(list)` / `trimean(list)` / `quintiles(list)` /
+  `ranks(list)` / `percentile_rank(list, 値)` /
+  `z_scores(list)` / `winsorized_mean(list, 割合)` /
+  `weighted_mean(list, 重み)` /
+  `histogram_counts(list, 区間数)` /
+  `iqr_outliers(list)`：統計の拡充 3。歪度と超過尖度
+  （母集団のモーメント、一定の値だけはエラー）、
+  中点系の代表値、五分位数、順位（同じ値は占める順位の
+  平均）と百分位順位（同じ値の半分を数える）、標準化
+  （一定の値だけなら全部 0）、ウィンザー化平均
+  （割合は 0 以上 50 未満、寄せる個数は切り捨て）と
+  重み付き平均（重みは 0 以上で合計は正）、
+  ヒストグラムの区間ごとの個数（区間数は 1 から 10000
+  までの整数、最大値は最後の区間に入る）、
+  四分位範囲の 1.5 倍を超えた外れ値（元の順）。
+  対象は数値だけの空でない有限のリストで、
   元のリストは並び替わらない。形の違う入力・リストでない
   引数や引数の個数違いは行番号付きの日本語実行エラー
   （`try` / `rescue` で受け止められる）。対話モードでも

@@ -798,4 +798,20 @@
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
 
+## 📈 Phase 55: 統計の拡充 3
+
+- ✅ `skewness(list)` / `excess_kurtosis(list)`：歪度と
+  超過尖度。母集団のモーメントで、一定の値だけはエラー
+- ✅ `midrange(list)` / `midhinge(list)` / `trimean(list)`：
+  中点系の代表値。`quintiles(list)`：五分位数
+- ✅ `ranks(list)`：順位（同じ値は占める順位の平均）。
+  `percentile_rank(list, 値)`：百分位順位
+- ✅ `z_scores(list)`：標準化（一定の値だけなら全部 0）
+- ✅ `winsorized_mean(list, 割合)`：ウィンザー化平均。
+  `weighted_mean(list, 重み)`：重み付き平均
+- ✅ `histogram_counts(list, 区間数)`：区間ごとの個数。
+  `iqr_outliers(list)`：四分位範囲による外れ値（元の順）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
+
 大きな変更は ADR とテストを先に作成します。
