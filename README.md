@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.25.0 |
+| バージョン | v1.26.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -301,6 +301,21 @@
   1000000 文字まで。対話モードでも同じで、`:help` に使い方を
   表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/fingerprint.asl` による実行例
+- 乱数と種の拡充（Phase 29）：`random_decimal()` で 0 以上
+  1 未満の小数の乱数、`random_decimal_between(下限, 上限)` で
+  下限以上・上限未満の小数の乱数が引ける。リストからは
+  `random_choice(list)` で 1 つ選び、`random_sample(list, 個数)`
+  で重複なしに抽出し、`random_shuffle(list)` で並び替えた
+  新しいリストが得られる（元のリストは変わらない）。種は
+  `seed(42)` の整数のほか `seed("言葉")` の文字列でも固定でき、
+  整数・小数・選択のどれも同じ並びを使うので、種を固定すれば
+  呼び出しの順番どおりに再現できる。空のリストからの選択、
+  個数の範囲外、下限が上限より大きい範囲、リスト・数値でない
+  引数や引数の個数違いは行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも同じで、
+  `:help` に使い方を表示する。同名のレシピを定義した場合は
+  そちらが優先される
+- `asl run examples/drawing.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -340,6 +355,7 @@ asl run examples/labels.asl
 asl run examples/stock_table.asl
 asl run examples/pattern.asl
 asl run examples/fingerprint.asl
+asl run examples/drawing.asl
 asl repl
 ```
 
