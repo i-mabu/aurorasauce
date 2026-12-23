@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.1.0 |
+| バージョン | v1.2.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -33,6 +33,8 @@
 - `asl run examples/chat.asl` による実行例
 - リスト（Phase 4）：`[1, 2, 3]` リテラルと空リスト `[]`、添字参照 `list[0]`（0 始まり）と要素の書き換え `list[0] = 値;`、組み込みレシピ `count(list)` / `push(list, 値)` / `pop(list)`。表示は `[1, "卵", true]` 形式、リスト同士の `+` は新しいリスト、`==` は中身の比較。代入・引数・戻り値は参照で受け渡す
 - `asl run examples/basket.asl` による実行例
+- 文字列操作と数値変換（Phase 5）：組み込みレシピ `number(文字列)`（`number(ask "個数は？")` のように入力を計算に使える。変換できない入力は日本語エラー）と `text(値)`（表示形式の文字列化）、`count(文字列)`（文字数）、`contains` / `replace` / `slice`（部分文字列）/ `trim` / `upper` / `lower` / `split`（区切りでリスト化）/ `join`（リストを文字列化）。文字列への添字 `sauce[0]` は 1 文字の読み取り専用で、書き換えはエラー
+- `asl run examples/seasoning.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -49,6 +51,7 @@ asl run examples/stirring.asl
 asl run examples/pancake.asl
 asl run examples/chat.asl
 asl run examples/basket.asl
+asl run examples/seasoning.asl
 asl repl
 ```
 
