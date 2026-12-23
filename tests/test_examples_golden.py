@@ -114,6 +114,13 @@ EXPECTED = {
         "AURORA: 2\n"
         "AURORA: 2\n"
     ),
+    # 📚 レシピ集は単独では何も表示せず、sharing.asl から取り込む。
+    "sauce_book.asl": "",
+    "sharing.asl": (
+        "AURORA: 100\n"
+        "AURORA: 200\n"
+        "AURORA: こんにちは、オーロラ\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

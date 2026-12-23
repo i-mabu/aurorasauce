@@ -23,7 +23,8 @@ def run_source_file(path: str) -> None:
         source = stream.read()
 
     program = Parser(Lexer(source).tokenize()).parse()
-    Evaluator().evaluate(program)
+    # 📚 import の相対パスは、このファイルのあるフォルダを基準にする。
+    Evaluator(source_path=path).evaluate(program)
 
 
 def _fail(message: str) -> int:
@@ -60,6 +61,7 @@ _CONTINUATION_TAILS = frozenset(
         TokenType.TRY,
         TokenType.RESCUE,
         TokenType.WHILE,
+        TokenType.IMPORT,
     }
 )
 
@@ -138,6 +140,7 @@ def run_repl(input_fn: Callable[[str], str] | None = None) -> int:
                 print("say \"こんにちは\"; のように文を入力すると実行されます。")
                 print("式だけ（例: 1 + 2）でも値を表示します。';' は省略できます。")
                 print("if / repeat / recipe / try / while は複数行で入力できます。")
+                print('import "recipes.asl"; で別ファイルを取り込めます。')
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

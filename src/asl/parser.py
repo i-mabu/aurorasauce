@@ -21,6 +21,7 @@ from .ast import (
     ExprStatement,
     Identifier,
     IfStatement,
+    ImportStatement,
     IndexAssignStatement,
     IndexExpr,
     ListLiteral,
@@ -113,6 +114,8 @@ class Parser:
             return self._break()
         if self._at(TokenType.CONTINUE):
             return self._continue()
+        if self._at(TokenType.IMPORT):
+            return self._import()
         if self.expression_statements:
             value = self._expression()
             self._semicolon()
@@ -121,8 +124,8 @@ class Parser:
         token = self.tokens[self.index]
         raise SyntaxError(
             f"line {token.line}: 文は say / add / 代入 / 呼び出し / if / "
-            "repeat / recipe / serve / try / while / break / continue "
-            "から始めてください"
+            "repeat / recipe / serve / try / while / break / continue / "
+            "import から始めてください"
         )
 
     def _say(self) -> SayStatement:
@@ -316,6 +319,25 @@ class Parser:
         )
         rescue_body = self._block()
         return TryStatement(body, error_name, rescue_body, keyword.line)
+
+    def _import(self) -> ImportStatement:
+        keyword = self._expect(
+            TokenType.IMPORT, "import の後にファイル名が必要です"
+        )
+        if self.block_depth > 0:
+            # 📚 取り込みはプログラムの一番外側だけ。条件や繰り返しの
+            # 中で読み込む形にはしない（実行順を分かりやすく保つ）。
+            raise SyntaxError(
+                f"line {keyword.line}: "
+                "import はプログラムの一番外側で書いてください"
+            )
+        path = self._expect(
+            TokenType.STRING,
+            'import の後にファイル名を文字列で書いてください'
+            '（例: import "recipes.asl";）',
+        )
+        self._semicolon()
+        return ImportStatement(path.lexeme, keyword.line)
 
     def _call_statement(self) -> CallStatement:
         # 🍳 戻り値を使わない呼び出しも文として書ける。

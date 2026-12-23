@@ -22,6 +22,7 @@ class TokenType(Enum):
     WHILE = auto()
     BREAK = auto()
     CONTINUE = auto()
+    IMPORT = auto()
     TRUE = auto()
     FALSE = auto()
     # 💡 リテラルと名前

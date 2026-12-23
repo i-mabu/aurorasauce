@@ -160,6 +160,9 @@ def test_main_reports_runtime_error(tmp_path, monkeypatch, capsys):
     path = _write(tmp_path, 'say "Hello";\n')
 
     class _BoomEvaluator:
+        def __init__(self, **kwargs):
+            pass
+
         def evaluate(self, statements):
             raise RuntimeError("boom")
 
@@ -180,11 +183,11 @@ def test_main_version(capsys):
     assert capsys.readouterr().out.startswith("asl ")
 
 
-def test_main_version_reports_1_6_0(capsys):
+def test_main_version_reports_1_7_0(capsys):
     with pytest.raises(SystemExit):
         main(["--version"])
 
-    assert capsys.readouterr().out == "asl 1.6.0\n"
+    assert capsys.readouterr().out == "asl 1.7.0\n"
 
 
 def test_main_requires_command():

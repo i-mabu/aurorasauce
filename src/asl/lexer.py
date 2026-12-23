@@ -55,6 +55,7 @@ _KEYWORDS = {
     "while": TokenType.WHILE,
     "break": TokenType.BREAK,
     "continue": TokenType.CONTINUE,
+    "import": TokenType.IMPORT,
     "true": TokenType.TRUE,
     "false": TokenType.FALSE,
 }

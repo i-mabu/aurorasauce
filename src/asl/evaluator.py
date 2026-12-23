@@ -21,11 +21,16 @@
 # 数値まわり（Phase 9）の丸め・絶対値・最大最小・平方根・累乗・
 # 乱数も組み込みレシピとして呼ぶ。乱数は種（seed）を固定すれば
 # 同じ並びを再現でき、余りは % 演算子で求める。
+# ファイル分割（Phase 10）の import は、別ファイルの文を書いた
+# 場所でそのまま実行する。同じファイルの二重取り込みは 1 回だけに
+# し、循環取り込みは日本語エラーにする。取り込んだファイルで
+# 起きたエラーは「ファイル名:行番号:」の形で場所を示す。
 
 import math
 import re
 import secrets
 from collections.abc import Callable
+from pathlib import Path
 
 from .ast import (
     AddStatement,
@@ -41,6 +46,7 @@ from .ast import (
     ExprStatement,
     Identifier,
     IfStatement,
+    ImportStatement,
     IndexAssignStatement,
     IndexExpr,
     ListLiteral,
@@ -53,6 +59,8 @@ from .ast import (
     TryStatement,
     WhileStatement,
 )
+from .lexer import Lexer
+from .parser import Parser
 
 
 class AslRuntimeError(RuntimeError):
@@ -205,6 +213,7 @@ class Evaluator:
         self,
         input_fn: Callable[[str], str] | None = None,
         seed: int | None = None,
+        source_path: str | Path | None = None,
     ) -> None:
         # 💬 ask の入力先。既定は組み込み input で、テストでは
         # 固定の入力を返す関数を差し込める。
@@ -219,6 +228,24 @@ class Evaluator:
         # 🍳 レシピは変数とは別の名前空間に置く。同名の変数と
         # レシピがあっても、名前だけなら変数、() 付きならレシピ。
         self.recipes: dict[str, RecipeDef] = {}
+        # 📚 取り込みの管理。実行中のファイルの並び（循環の検出）、
+        # 取り込み済みのファイル（二重取り込みの防止）、相対パスの
+        # 基準になるフォルダ、エラー表示用のファイル名を持つ。
+        # 対話モードでは基準はその時点の作業フォルダにする。
+        main_path = (
+            None if source_path is None else Path(source_path).resolve()
+        )
+        self._import_stack: list[Path] = (
+            [] if main_path is None else [main_path]
+        )
+        self._imported: set[Path] = set()
+        self._dir_stack: list[Path] = (
+            [] if main_path is None else [main_path.parent]
+        )
+        self._source_stack: list[str | None] = [None]
+        # 📚 レシピがどのファイルで定義されたか。呼び出し時に起きた
+        # エラーの場所表示に使う（本体のファイルは None）。
+        self._recipe_sources: dict[str, str | None] = {}
 
     def evaluate(self, statements: list[object]) -> None:
         try:
@@ -294,6 +321,9 @@ class Evaluator:
         if isinstance(statement, RecipeDef):
             self._define_recipe(statement)
             return
+        if isinstance(statement, ImportStatement):
+            self._execute_import(statement, env)
+            return
         if isinstance(statement, CallStatement):
             # 🍳 呼び出し文では戻り値を使わない（serve が無くてもよい）。
             self._call(statement.call, env)
@@ -362,6 +392,104 @@ class Evaluator:
             else:
                 env.bindings.pop(name, None)
 
+    def _execute_import(
+        self, statement: ImportStatement, env: Environment
+    ) -> None:
+        line = statement.line
+        if not statement.path.strip():
+            raise AslRuntimeError(
+                f"line {line}: import のファイル名は空にできません"
+            )
+        candidate = Path(statement.path)
+        if not candidate.suffix:
+            # 📚 拡張子を省略したら .asl を補う。
+            candidate = candidate.with_suffix(".asl")
+        base = self._dir_stack[-1] if self._dir_stack else Path.cwd()
+        resolved = (
+            candidate if candidate.is_absolute() else base / candidate
+        ).resolve()
+        if resolved in self._imported:
+            # 📚 同じファイルは 1 回だけ取り込む（2 回目は何もしない）。
+            return
+        if resolved in self._import_stack:
+            chain = " → ".join(
+                [path.name for path in self._import_stack]
+                + [resolved.name]
+            )
+            raise AslRuntimeError(
+                f"line {line}: ファイルの取り込みが循環しています"
+                f"（{chain}）"
+            )
+        try:
+            source = resolved.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            raise AslRuntimeError(
+                f"line {line}: 取り込むファイルが見つかりません: "
+                f"{statement.path}"
+            ) from None
+        except IsADirectoryError:
+            raise AslRuntimeError(
+                f"line {line}: 取り込めません"
+                f"（ディレクトリです）: {statement.path}"
+            ) from None
+        except UnicodeDecodeError:
+            raise AslRuntimeError(
+                f"line {line}: 取り込むファイルの文字コードが "
+                f"UTF-8 ではありません: {statement.path}"
+            ) from None
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: 取り込むファイルを開けません: "
+                f"{statement.path} ({error})"
+            ) from None
+        display = self._display_path(resolved)
+        try:
+            program = Parser(Lexer(source).tokenize()).parse()
+        except SyntaxError as error:
+            # 📚 取り込んだファイルの構文エラーは、どのファイルの
+            # 何行目か分かる形にする（try では受け止められない）。
+            raise SyntaxError(
+                self._with_source(str(error), display)
+            ) from None
+        self._import_stack.append(resolved)
+        self._dir_stack.append(resolved.parent)
+        self._source_stack.append(display)
+        try:
+            self._execute_all(program, env)
+        except AslRuntimeError as error:
+            # 📚 実行エラーもファイル名付きにする。入力終了などの
+            # 種類は保つ（対話モードの終了判定に使うため）。
+            raise type(error)(
+                self._with_source(str(error), display)
+            ) from None
+        finally:
+            self._import_stack.pop()
+            self._dir_stack.pop()
+            self._source_stack.pop()
+        # 📚 成功したときだけ取り込み済みにする。失敗した場合は
+        # 直してからもう一度取り込める（対話モードでも同じ）。
+        self._imported.add(resolved)
+
+    @staticmethod
+    def _display_path(resolved: Path) -> str:
+        # 📚 エラー表示用のパス。作業フォルダの中なら相対パス、
+        # 外なら絶対パスで示す（同名ファイルの区別が付く形）。
+        try:
+            return str(resolved.relative_to(Path.cwd()))
+        except ValueError:
+            return str(resolved)
+
+    @staticmethod
+    def _with_source(message: str, display: str | None) -> str:
+        # 📚 「line N: ...」を「ファイル名:N: ...」に直す。すでに
+        # ファイル名が付いているメッセージ（入れ子の取り込みや
+        # 別ファイルのレシピ内エラー）はそのままにする。
+        if display is None:
+            return message
+        return re.sub(
+            r"^line (\d+):", f"{display}:\\1:", message, count=1
+        )
+
     def _define_recipe(self, statement: RecipeDef) -> None:
         if statement.name in self.recipes:
             raise AslRuntimeError(
@@ -369,6 +497,7 @@ class Evaluator:
                 f"レシピ '{statement.name}' はすでに定義されています"
             )
         self.recipes[statement.name] = statement
+        self._recipe_sources[statement.name] = self._source_stack[-1]
 
     def _call(self, call: CallExpr, env: Environment) -> object:
         recipe = self.recipes.get(call.name)
@@ -392,6 +521,14 @@ class Evaluator:
             local.bindings[parameter] = value
         try:
             self._execute_all(recipe.body, local)
+        except AslRuntimeError as error:
+            # 📚 取り込んだファイルのレシピで起きたエラーは、その
+            # ファイル名と行番号で示す（呼び出し元の try でも同じ）。
+            raise type(error)(
+                self._with_source(
+                    str(error), self._recipe_sources.get(call.name)
+                )
+            ) from None
         except (_BreakSignal, _ContinueSignal) as signal:
             # 🔁 レシピの中の break / continue は、呼び出し元の
             # 繰り返しには効かない（Parser が弾く形の保険）。

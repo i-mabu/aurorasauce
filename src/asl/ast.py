@@ -142,6 +142,14 @@ class ExprStatement:
     expression: object
 
 
+# 📚 別ファイルの取り込み。パスは文字列リテラルで書き、
+# 実行した場所でそのファイルの文をそのまま実行する。
+@dataclass(frozen=True)
+class ImportStatement:
+    path: str
+    line: int
+
+
 @dataclass(frozen=True)
 class ServeStatement:
     expression: object
