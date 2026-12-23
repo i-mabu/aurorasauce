@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.3.0 |
+| バージョン | v1.4.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -37,6 +37,13 @@
 - `asl run examples/seasoning.asl` による実行例
 - 辞書（Phase 6）：`{"卵": 2}` リテラルと空の辞書 `{}`、キー参照 `dict["卵"]` と書き換え・追加 `dict["牛乳"] = 1;`（無いキーは増える）、組み込みレシピ `keys(dict)` / `values(dict)` / `has(dict, キー)` / `remove(dict, キー)` / `count(dict)`。キーは文字列だけ、表示は `{"卵": 2}` 形式、辞書同士の `+` は新しい辞書、`==` は中身の比較。代入・引数・戻り値は参照で受け渡す
 - `asl run examples/pantry.asl` による実行例
+- エラー処理（Phase 7）：`try { ... } rescue { ... }` で実行エラーを
+  受け止めて代わりの処理へ進める。`rescue problem { ... }` と名前を
+  書くと、行番号付きのエラーメッセージを文字列として受け取れる
+  （その名前は `rescue` の中だけ）。構文エラー・Ctrl-C・深すぎる
+  再帰は受け止めず、`serve` は通常の戻りとして素通りする。
+  `ask` の入力終了は受け止められる。`try` / `rescue` は予約語
+- `asl run examples/recovery.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -55,12 +62,13 @@ asl run examples/chat.asl
 asl run examples/basket.asl
 asl run examples/seasoning.asl
 asl run examples/pantry.asl
+asl run examples/recovery.asl
 asl repl
 ```
 
 `asl repl` では文を 1 行ずつ入力して実行できます。式だけの入力
 （例: `1 + 2`）は値を表示し、末尾の `;` は省略できます。
-`if` / `repeat` / `recipe` の複数行ブロックは閉じ括弧が揃うまで
+`if` / `repeat` / `recipe` / `try` の複数行ブロックは閉じ括弧が揃うまで
 読み続け、エラーが出てもセッションは続きます。`:quit`（または
 入力の終わり）で終了し、`:help` で使い方を表示します。
 
