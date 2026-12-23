@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -615,6 +615,33 @@
   行番号付きの日本語実行エラー（`try` / `rescue` で
   受け止められる）。対話モードでも同じ。同名のレシピを
   定義した場合はそちらが優先される。予約語ではない
+- 組み込みレシピ `map_values(dict, 変換)` /
+  `filter_type(dict, 型)` / `keep_value(dict, 値)` /
+  `drop_value(dict, 値)` / `invert_dict(dict)` /
+  `rename_keys(dict, 改名の辞書)` /
+  `fill_defaults(dict, 既定値の辞書)` /
+  `get_path(dict, パス)` / `get_path_or(dict, パス, 既定値)` /
+  `has_value(dict, 値)` / `keys_with_value(dict, 値)` /
+  `zip_dict(キーのリスト, 値のリスト)` /
+  `sort_dict_by_key(dict)` / `sort_dict_by_value(dict)`：
+  辞書の拡充 2。値の変換は `"text"` / `"number"` /
+  `"upper"` / `"lower"` / `"trim"` の名前で指定し、
+  変換できない値はキー名付きで知らせる。型の絞り込みは
+  `type_of` と同じ日本語の型名で指定する。反転は値が
+  文字列だけの辞書が対象で、重なった値はエラー。
+  改名は元の位置のまま、無いキー・改名先の重なりは
+  エラー。既定値埋めは無いキーだけを埋め、元の順の
+  後ろに付く。入れ子の取得はキーのリストをたどり、
+  `get_path_or` は無いキー・辞書でない途中では既定値を
+  返す（パスの形の誤りは知らせる）。値の比べ方は `==` と
+  同じ。並び替えの向きは省略・`"asc"` が小さい順、
+  `"desc"` が大きい順で、値の並び替えは数値だけ・
+  文字列だけの辞書が対象。どれも元の辞書は変えず、
+  中身の値は参照で受け渡す。形の違う入力や引数の
+  個数違いは行番号付きの日本語実行エラー（`try` /
+  `rescue` で受け止められる）。対話モードでも同じ。
+  同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
 - `ask 質問`：質問を表示して 1 行の入力を文字列で返す式。質問は因子
   （文字列・変数・括弧など）で書き、表示形式で出す。入力は変換しない。
   `ask` は予約語。入力先は評価器へ差し込める（既定は標準入力）

@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.33.0 |
+| バージョン | v1.34.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -472,6 +472,31 @@
   同じで、`:help` に使い方を表示する。同名のレシピを
   定義した場合はそちらが優先される
 - `asl run examples/lineup.asl` による実行例
+- 辞書の拡充 2（Phase 37）：`map_values(dict, "text")` で
+  全ての値の変換（変換は `"text"` / `"number"` / `"upper"` /
+  `"lower"` / `"trim"` で指定し、変換できない値はキー名付きで
+  知らせる）、`filter_type(dict, "数値")` で型による絞り込み
+  （型の名前は `type_of` と同じ日本語）、`keep_value(dict, 値)` /
+  `drop_value(dict, 値)` で値による絞り込み、
+  `invert_dict(dict)` でキーと値の反転（値は文字列だけ、
+  重なった値はエラー）、`rename_keys(dict, {"旧": "新"})` で
+  キーの改名（無いキー・改名先の重なりはエラー）、
+  `fill_defaults(dict, 既定値の辞書)` で無いキーだけを既定値で
+  埋める、`get_path(dict, ["材料", "卵"])` で入れ子の取り出し、
+  `get_path_or(dict, パス, 既定値)` で無い場合の既定値付き
+  取り出し、`has_value(dict, 値)` / `keys_with_value(dict, 値)` で
+  値による検索、`zip_dict(キーのリスト, 値のリスト)` で
+  対応付けによる辞書の作成、`sort_dict_by_key(dict)` /
+  `sort_dict_by_value(dict)` でキー・値による並び替え
+  （向きは省略・`"asc"` が小さい順、`"desc"` が大きい順。
+  値の並び替えは数値だけ・文字列だけの辞書が対象）ができる。
+  値の比べ方は `==` と同じ。どれも元の辞書は変えず、
+  新しい辞書・リストや値を返し、中身の値は参照で受け渡す。
+  形の違う入力や引数の個数違いは行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも
+  同じで、`:help` に使い方を表示する。同名のレシピを
+  定義した場合はそちらが優先される
+- `asl run examples/stockroom.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -519,6 +544,7 @@ asl run examples/notes.asl
 asl run examples/journal.asl
 asl run examples/scaling.asl
 asl run examples/lineup.asl
+asl run examples/stockroom.asl
 asl repl
 ```
 

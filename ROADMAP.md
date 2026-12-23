@@ -449,4 +449,29 @@
   行番号付きの日本語エラー（`try` / `rescue` で
   受け止められる）
 
+## 📖 Phase 37: 辞書の拡充 2
+
+- ✅ `map_values(dict, "text")`：全ての値の変換。変換は
+  `"text"` / `"number"` / `"upper"` / `"lower"` / `"trim"` で
+  指定し、変換できない値はキー名付きで知らせる
+- ✅ `filter_type(dict, "数値")`：型による絞り込み
+  （型の名前は `type_of` と同じ日本語）。
+  `keep_value(dict, 値)` / `drop_value(dict, 値)`：
+  値による絞り込み。値の比べ方は `==` と同じ
+- ✅ `invert_dict(dict)`：キーと値の反転（値は文字列だけ、
+  重なった値はエラー）。`rename_keys(dict, {"旧": "新"})`：
+  キーの改名。`fill_defaults(dict, 既定値の辞書)`：
+  無いキーだけを既定値で埋める
+- ✅ `get_path(dict, ["材料", "卵"])`：入れ子の取り出し。
+  `get_path_or(dict, パス, 既定値)`：既定値付きの取り出し
+- ✅ `has_value(dict, 値)` / `keys_with_value(dict, 値)`：
+  値による検索。`zip_dict(キーのリスト, 値のリスト)`：
+  対応付けによる辞書の作成
+- ✅ `sort_dict_by_key(dict)` / `sort_dict_by_value(dict)`：
+  キー・値による並び替え（向きは省略・`"asc"` が
+  小さい順、`"desc"` が大きい順）
+- ✅ どれも元の辞書は変えない。形の違う入力は
+  行番号付きの日本語エラー（`try` / `rescue` で
+  受け止められる）
+
 大きな変更は ADR とテストを先に作成します。

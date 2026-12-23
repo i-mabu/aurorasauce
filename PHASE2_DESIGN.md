@@ -1432,6 +1432,53 @@ say slice_list(["卵", "牛乳", "小麦粉"], 1, 3);
   レシピを定義した場合はそちらが優先され、予約語ではない
 - サンプルは `examples/lineup.asl`
 
+## 📖 Phase 37：辞書の拡充 2（実装済み、#37）
+
+```asl
+say map_values({"卵": "2"}, "number");
+say invert_dict({"卵": "egg"});
+say get_path_or({"材料": {"卵": 2}}, ["材料", "砂糖"], 0);
+say sort_dict_by_value({"卵": 2, "牛乳": 1}, "desc");
+```
+
+- 値の変換は `map_values(dict, 変換)` で、変換は
+  `"text"` / `"number"` / `"upper"` / `"lower"` / `"trim"` の
+  名前で指定する（レシピは値として渡せないため）。
+  `text` / `number` は同名の組み込みと同じ変換で、
+  `upper` / `lower` / `trim` は文字列だけが対象。
+  変換できない値は、どのキーか分かる形で知らせる
+- 絞り込みは `filter_type(dict, 型)`（型の名前は
+  `type_of` と同じ日本語）と、`keep_value(dict, 値)` /
+  `drop_value(dict, 値)`（値の比べ方は `==` と同じ）
+- 反転は `invert_dict(dict)` で、値は文字列だけ。
+  重なった値は黙って上書きせずエラーにする
+  （`from_entries` と同じ流儀）
+- 改名は `rename_keys(dict, {"旧": "新"})` で、並びは
+  元の位置のまま。無いキー、文字列でない新しい名前、
+  改名先の重なりはエラー。既定値埋めは
+  `fill_defaults(dict, 既定値の辞書)` で、無いキーだけを
+  埋めて元の順の後ろに付ける（`merge_dicts` の
+  右側優先とは役割を分ける）
+- 入れ子の取得は `get_path(dict, パス)` /
+  `get_path_or(dict, パス, 既定値)` で、パスは空でない
+  文字列のリスト。`get_path_or` は無いキー・辞書でない
+  途中では既定値を返すが、パスの形の誤りは知らせる
+- 値による検索は `has_value(dict, 値)` /
+  `keys_with_value(dict, 値)`。作成は
+  `zip_dict(キーのリスト, 値のリスト)` で、長さの違いと
+  キーの重なりはエラーにする
+- 並び替えは `sort_dict_by_key(dict)` /
+  `sort_dict_by_value(dict)` で、向きは省略・`"asc"` が
+  小さい順、`"desc"` が大きい順（`sort` と同じ綴り）。
+  値の並び替えは数値だけ・文字列だけの辞書が対象で、
+  同じ値の並びは元の順のまま
+- どれも元の辞書は変えず、新しい辞書・リストや値を
+  返す。形の違う入力や引数の個数違いは、行番号付きの
+  日本語実行エラーで `try` / `rescue` で受け止められる
+- 対話モードでも同じで、`:help` にも説明を出す。同名の
+  レシピを定義した場合はそちらが優先され、予約語ではない
+- サンプルは `examples/stockroom.asl`
+
 ## 🧱 実装方針
 
 - AST にノードを追加する
