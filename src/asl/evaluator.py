@@ -332,6 +332,19 @@ _BUILTIN_ARITY = {
     "days_between": 2,
     "seconds_between": 2,
     "format_date": 2,
+    # 📅 日時の拡充（Phase 31）。週・月・年の加減と、月・年の
+    # 差、曜日番号・週末・うるう年・月の日数、月の初めと終わり。
+    "add_weeks": 2,
+    "add_months": 2,
+    "add_years": 2,
+    "months_between": 2,
+    "years_between": 2,
+    "weekday_number": 1,
+    "is_weekend": 1,
+    "is_leap_year": 1,
+    "days_in_month": 1,
+    "start_of_month": 1,
+    "end_of_month": 1,
     "read_file": 1,
     "write_file": 2,
     "append_file": 2,
@@ -463,6 +476,17 @@ _DATE_BUILTINS = frozenset(
         "days_between",
         "seconds_between",
         "format_date",
+        "add_weeks",
+        "add_months",
+        "add_years",
+        "months_between",
+        "years_between",
+        "weekday_number",
+        "is_weekend",
+        "is_leap_year",
+        "days_in_month",
+        "start_of_month",
+        "end_of_month",
     }
 )
 
@@ -3149,8 +3173,25 @@ class Evaluator:
             if name == "weekday":
                 return _WEEKDAY_NAMES[moment.weekday()]
             return getattr(moment, name)
+        if name in ("add_months", "add_years"):
+            moment, has_time = self._parse_moment(values[0], line, name)
+            amount = self._require_integer(
+                values[1], line, name, "足す数"
+            )
+            months = amount if name == "add_months" else amount * 12
+            shifted = self._shift_months(moment, months)
+            if shifted is None:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            # 📅 日付だけの入力は日付のまま、日時入力は日時で返す。
+            if has_time:
+                return self._format_moment(shifted)
+            return shifted.date().isoformat()
         if name in (
             "add_days",
+            "add_weeks",
             "add_hours",
             "add_minutes",
             "add_seconds",
@@ -3169,7 +3210,48 @@ class Evaluator:
                 ) from None
             # 📅 日付だけの入力へ日を足したら日付のまま返し、時刻を
             # 足したときや日時入力のときは日時で返す。
-            if has_time or unit != "days":
+            if has_time or unit not in ("days", "weeks"):
+                return self._format_moment(shifted)
+            return shifted.date().isoformat()
+        if name in ("months_between", "years_between"):
+            start, _ = self._parse_moment(values[0], line, name)
+            end, _ = self._parse_moment(values[1], line, name)
+            # 📅 日付部分だけを見て、まるごとの月・年の数を数える
+            # （時刻は見ない。days_between と同じ流儀）。
+            months = self._complete_months(
+                start.date(), end.date()
+            )
+            if name == "months_between":
+                return months
+            # 📅 年は月を 12 で割って切り捨てる（負の向きも同じ）。
+            return months // 12 if months >= 0 else -(-months // 12)
+        if name in (
+            "weekday_number",
+            "is_weekend",
+            "is_leap_year",
+            "days_in_month",
+            "start_of_month",
+            "end_of_month",
+        ):
+            moment, has_time = self._parse_moment(values[0], line, name)
+            if name == "weekday_number":
+                # 📅 月曜を 1、日曜を 7 とする（ISO の曜日番号）。
+                return moment.isoweekday()
+            if name == "is_weekend":
+                return moment.weekday() >= 5
+            if name == "is_leap_year":
+                return self._is_leap_year(moment.year)
+            if name == "days_in_month":
+                return self._days_in_month(moment.year, moment.month)
+            if name == "start_of_month":
+                shifted = moment.replace(day=1)
+            else:
+                shifted = moment.replace(
+                    day=self._days_in_month(moment.year, moment.month)
+                )
+            # 📅 日付だけの入力は日付のまま、日時入力は時刻を
+            # 保ったまま日時で返す。
+            if has_time:
                 return self._format_moment(shifted)
             return shifted.date().isoformat()
         if name in ("days_between", "seconds_between"):
@@ -3259,6 +3341,57 @@ class Evaluator:
         for token in ("YYYY", "MM", "DD", "HH", "mm", "ss", "W"):
             result = result.replace(token, replacements[token])
         return result
+
+    @staticmethod
+    def _is_leap_year(year: int) -> bool:
+        # 📅 うるう年は 4 で割り切れ、100 で割り切れる年は
+        # 400 でも割り切れるときだけ。
+        return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+
+    @staticmethod
+    def _days_in_month(year: int, month: int) -> int:
+        # 📅 月の日数。2 月はうるう年かどうかで変わる。
+        if month == 2:
+            return 29 if Evaluator._is_leap_year(year) else 28
+        return 30 if month in (4, 6, 9, 11) else 31
+
+    @staticmethod
+    def _shift_months(
+        moment: datetime.datetime, months: int
+    ) -> datetime.datetime | None:
+        # 📅 月を足す。足した先にその日が無ければ、その月の
+        # 最後の日に寄せる（1 月 31 日の 1 か月後は 2 月末日）。
+        # 日付の範囲（1 年から 9999 年）を超えたら None。
+        index = moment.year * 12 + (moment.month - 1) + months
+        year, month_zero = divmod(index, 12)
+        if not 1 <= year <= 9999:
+            return None
+        month = month_zero + 1
+        day = min(
+            moment.day, Evaluator._days_in_month(year, month)
+        )
+        return moment.replace(year=year, month=month, day=day)
+
+    @staticmethod
+    def _complete_months(
+        start: datetime.date, end: datetime.date
+    ) -> int:
+        # 📅 開始から終了までにまるごと過ぎた月数（符号付き）。
+        # 月末への寄せは add_months とそろえるので、1 月 31 日
+        # から 2 月 28 日までは 1 か月と数える。逆向きは符号を
+        # 変えた同じ数にする。
+        if end < start:
+            return -Evaluator._complete_months(end, start)
+        months = (end.year - start.year) * 12 + (
+            end.month - start.month
+        )
+        anchor = Evaluator._shift_months(
+            datetime.datetime(start.year, start.month, start.day),
+            months,
+        )
+        if anchor is None or anchor.date() > end:
+            months -= 1
+        return months
 
     @staticmethod
     def _to_number(value: object, line: int) -> int | float:

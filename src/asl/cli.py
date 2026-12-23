@@ -237,6 +237,14 @@ def run_repl(
                     'pluck(list, "キー") で辞書リストから値を'
                     "集められます。元の値は変わりません。"
                 )
+                print(
+                    "add_weeks / add_months / add_years(日付, 数) で"
+                    "週・月・年の加減、months_between / "
+                    "years_between(開始, 終了) で月・年の差、"
+                    "weekday_number / is_weekend / is_leap_year / "
+                    "days_in_month / start_of_month / end_of_month"
+                    "で暦の確認ができます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

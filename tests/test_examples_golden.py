@@ -343,6 +343,22 @@ EXPECTED = {
         "AURORA: 6\n"
         "AURORA: 塩はまだありません\n"
     ),
+    "monthly.asl": (
+        "AURORA: 開始は 2026年01月31日（土）\n"
+        "AURORA: 2026-02-28\n"
+        "AURORA: 2027-01-31\n"
+        "AURORA: 2027-01-31\n"
+        "AURORA: 2026-02-14\n"
+        "AURORA: 2026-01-01\n"
+        "AURORA: 2026-02-28\n"
+        "AURORA: 29\n"
+        "AURORA: true\n"
+        "AURORA: 3\n"
+        "AURORA: true\n"
+        "AURORA: 1\n"
+        "AURORA: 1\n"
+        "AURORA: その先は数えられません\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"
