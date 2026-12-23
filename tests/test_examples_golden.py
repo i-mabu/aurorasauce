@@ -495,6 +495,36 @@ EXPECTED = {
         "AURORA: storage/empty_box\n"
         "AURORA: 中身があるので消せません\n"
     ),
+    "ledger.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: {\n"
+        '  "名前": "パンケーキ",\n'
+        '  "材料": [\n'
+        '    "卵",\n'
+        '    "牛乳"\n'
+        "  ]\n"
+        "}\n"
+        'AURORA: {"名前":"パンケーキ","材料":["卵","牛乳"]}\n'
+        "AURORA: [\n"
+        "    1,\n"
+        "    [\n"
+        "        2,\n"
+        "        3\n"
+        "    ]\n"
+        "]\n"
+        'AURORA: {"名前": "パンケーキ", "材料": ["卵", "牛乳"]}\n'
+        '{"名前": "サラダ", "材料": ["レタス"]}\n'
+        "\n"
+        "AURORA: 2\n"
+        "AURORA: true\n"
+        'AURORA: ["名前", "個数"]\n'
+        "AURORA: 牛乳\n"
+        "AURORA: 名前\t個数\n"
+        "小麦粉\t3\n"
+        "\n"
+        "AURORA: 区切り文字は1文字です\n"
+    ),
     "scaling.asl": (
         "AURORA: 3\n"
         "AURORA: -1\n"

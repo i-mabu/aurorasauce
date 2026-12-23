@@ -495,12 +495,25 @@ _BUILTIN_ARITY = {
     "relative_path": 2,
     "parse_json": 1,
     "to_json": 1,
+    # 🧾 データ形式の拡充（Phase 41）。JSON の検証・整形・
+    # 圧縮と JSON Lines、CSV の検証・見出し確認。整形の幅は
+    # 省略でき、CSV の区切り文字も省略できる。
+    "is_valid_json": 1,
+    "format_json": (1, 2),
+    "minify_json": 1,
+    "to_json_pretty": (1, 2),
+    "parse_json_lines": 1,
+    "to_json_lines": 1,
+    "is_valid_csv": (1, 2),
+    "csv_header": (1, 2),
     # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
-    # 使う辞書のリスト（records）の 2 形式。
-    "parse_csv": 1,
-    "to_csv": 1,
-    "parse_csv_records": 1,
-    "to_csv_records": 1,
+    # 使う辞書のリスト（records）の 2 形式。Phase 41 で区切り
+    # 文字を 2 番目の引数で指定できるようにした（省略時は
+    # カンマ。タブ区切りは "tab"）。
+    "parse_csv": (1, 2),
+    "to_csv": (1, 2),
+    "parse_csv_records": (1, 2),
+    "to_csv_records": (1, 2),
     # 🔎 正規表現（Phase 27）。最後の引数は省略できる指定
     # （"i" 大小を区別しない・"m" ^ $ が行頭行末・"s" . が改行
     # にも一致）。pattern_replace だけ置換後の文字列が間に入る。
@@ -1315,13 +1328,24 @@ class Evaluator:
             return self._statistics_builtin(name, values, line)
         if name in _COLLECTION_BUILTINS:
             return self._collection_builtin(name, values, line)
-        if name in ("parse_json", "to_json"):
+        if name in (
+            "parse_json",
+            "to_json",
+            "is_valid_json",
+            "format_json",
+            "minify_json",
+            "to_json_pretty",
+            "parse_json_lines",
+            "to_json_lines",
+        ):
             return self._json_builtin(name, values, line)
         if name in (
             "parse_csv",
             "to_csv",
             "parse_csv_records",
             "to_csv_records",
+            "is_valid_csv",
+            "csv_header",
         ):
             return self._csv_builtin(name, values, line)
         if name in _PATTERN_BUILTINS:
@@ -3044,7 +3068,7 @@ class Evaluator:
             result[key] = value
         return result
 
-    # 📌 JSON の読み書き（Phase 13）
+    # 📌 JSON の読み書き（Phase 13）とデータ形式の拡充（Phase 41）
     def _json_builtin(
         self, name: str, values: list[object], line: int
     ) -> object:
@@ -3053,38 +3077,101 @@ class Evaluator:
         # そのまま行き来できる。言語に無い null（入れ子の中も）は
         # 黙って別の値にせず日本語エラーにする。NaN / Infinity の
         # ような JSON の形でない定数や、大きすぎる数値も同じ。
-        if name == "parse_json":
-            text = values[0]
-            if not isinstance(text, str):
-                raise AslRuntimeError(
-                    f"line {line}: parse_json に渡せるのは"
-                    "文字列だけです"
-                )
+        # Phase 41 では検証（is_valid_json）・整形（format_json /
+        # to_json_pretty）・圧縮（minify_json）と、1 行に 1 つの
+        # JSON を並べる JSON Lines の読み書きを足した。整形・圧縮
+        # も parse_json と同じ決まりで読み、null などは知らせる。
+        if name == "is_valid_json":
+            text = self._require_string(values[0], line, name)
             try:
-                value = json.loads(text)
-            except json.JSONDecodeError as error:
-                raise AslRuntimeError(
-                    f"line {line}: JSON として読めません"
-                    f"（JSON の {error.lineno} 行目 "
-                    f"{error.colno} 列目付近）"
-                ) from None
-            except ValueError:
-                # 🧾 桁数の上限を超える整数など。
-                raise AslRuntimeError(
-                    f"line {line}: JSON の数値が大きすぎます"
-                ) from None
-            except RecursionError:
-                raise AslRuntimeError(
-                    f"line {line}: JSON の入れ子が深すぎます"
-                ) from None
-            self._check_json_value(value, line)
-            return value
+                self._parse_json_text(text, line)
+            except AslRuntimeError:
+                return False
+            return True
+        if name in ("parse_json", "format_json", "minify_json"):
+            text = self._require_string(values[0], line, name)
+            value = self._parse_json_text(text, line)
+            if name == "parse_json":
+                return value
+            if name == "minify_json":
+                return self._dump_json(value, line, compact=True)
+            indent = self._json_indent(name, values, line)
+            return self._dump_json(value, line, indent=indent)
+        if name == "parse_json_lines":
+            text = self._require_string(values[0], line, name)
+            result: list[object] = []
+            for number, row in enumerate(text.splitlines(), start=1):
+                if not row.strip():
+                    continue
+                try:
+                    result.append(self._parse_json_text(row, line))
+                except AslRuntimeError as error:
+                    raise AslRuntimeError(
+                        f"{error}（JSON Lines の {number} 行目）"
+                    ) from None
+            return result
+        if name == "to_json_lines":
+            items = self._require_list(values[0], line, name)
+            lines = []
+            for index, item in enumerate(items, start=1):
+                try:
+                    lines.append(self._dump_json(item, line))
+                except AslRuntimeError as error:
+                    raise AslRuntimeError(
+                        f"{error}（{index} 番目の要素）"
+                    ) from None
+            return "".join(f"{text}\n" for text in lines)
         # 🧾 to_json は表示形式に近い形（キーは入れた順、日本語は
         # そのまま）で書く。文字列の中の引用符・改行などは JSON の
         # 決まりで逃がすので、parse_json でそのまま読み戻せる。
-        self._check_json_value(values[0], line, for_write=True)
+        # to_json_pretty は字下げして読みやすく書く（最後に改行は
+        # 付けない）。
+        if name == "to_json_pretty":
+            indent = self._json_indent(name, values, line)
+            return self._dump_json(values[0], line, indent=indent)
+        return self._dump_json(values[0], line)
+
+    def _parse_json_text(self, text: str, line: int) -> object:
+        # 🧾 JSON 文字列を値にする。読めない形・大きすぎる数値・
+        # 深すぎる入れ子・null は、行番号付きの日本語エラー。
         try:
-            return json.dumps(values[0], ensure_ascii=False)
+            value = json.loads(text)
+        except json.JSONDecodeError as error:
+            raise AslRuntimeError(
+                f"line {line}: JSON として読めません"
+                f"（JSON の {error.lineno} 行目 "
+                f"{error.colno} 列目付近）"
+            ) from None
+        except ValueError:
+            # 🧾 桁数の上限を超える整数など。
+            raise AslRuntimeError(
+                f"line {line}: JSON の数値が大きすぎます"
+            ) from None
+        except RecursionError:
+            raise AslRuntimeError(
+                f"line {line}: JSON の入れ子が深すぎます"
+            ) from None
+        self._check_json_value(value, line)
+        return value
+
+    def _dump_json(
+        self,
+        value: object,
+        line: int,
+        *,
+        indent: int | None = None,
+        compact: bool = False,
+    ) -> str:
+        # 🧾 値を JSON 文字列にする。キーは入れた順、日本語は
+        # そのまま。compact は空白を除いた形、indent は字下げの
+        # 幅（半角空白の数）。
+        self._check_json_value(value, line, for_write=True)
+        try:
+            if compact:
+                return json.dumps(
+                    value, ensure_ascii=False, separators=(",", ":")
+                )
+            return json.dumps(value, ensure_ascii=False, indent=indent)
         except ValueError:
             # 🧾 桁数の上限を超える整数など。
             raise AslRuntimeError(
@@ -3094,6 +3181,29 @@ class Evaluator:
             raise AslRuntimeError(
                 f"line {line}: 入れ子が深すぎて JSON にできません"
             ) from None
+
+    @staticmethod
+    def _json_indent(
+        name: str, values: list[object], line: int
+    ) -> int:
+        # 🧾 整形の字下げ幅は省略時 2 で、0 から 8 までの整数
+        # （整数値の小数もよい。真偽値は数として扱わない）。
+        if len(values) < 2:
+            return 2
+        width = values[1]
+        if not _is_number(width) or (
+            isinstance(width, float) and not width.is_integer()
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} の字下げの幅は"
+                "整数で書いてください"
+            )
+        if not 0 <= int(width) <= 8:
+            raise AslRuntimeError(
+                f"line {line}: {name} の字下げの幅は"
+                "0 から 8 までです"
+            )
+        return int(width)
 
     @classmethod
     def _check_json_value(
@@ -3148,34 +3258,78 @@ class Evaluator:
             finally:
                 seen.discard(id(value))
 
-    # 📌 CSV の読み書き（Phase 26）
+    # 📌 CSV の読み書き（Phase 26）とデータ形式の拡充（Phase 41）
     def _csv_builtin(
         self, name: str, values: list[object], line: int
     ) -> object:
         # 📊 parse_csv / to_csv は行（文字列などのリスト）の
         # リストと CSV 文字列を行き来し、parse_csv_records /
         # to_csv_records は 1 行目を見出しとして辞書のリストと
-        # 行き来する。区切りはカンマだけで、読んだ値は変換せず
-        # すべて文字列にする（数として使うときは number で変換）。
-        if name in ("parse_csv", "parse_csv_records"):
+        # 行き来する。区切りは省略時カンマで、2 番目の引数で
+        # 1 文字だけ指定できる（タブは書きにくいため "tab" と
+        # 書く）。読んだ値は
+        # 変換せずすべて文字列にする（数として使うときは number
+        # で変換）。Phase 41 では検証（is_valid_csv）と見出しの
+        # 取り出し（csv_header）も足した。
+        delimiter = self._csv_delimiter(name, values, line)
+        if name in (
+            "parse_csv",
+            "parse_csv_records",
+            "is_valid_csv",
+            "csv_header",
+        ):
             text = values[0]
             if not isinstance(text, str):
                 raise AslRuntimeError(
                     f"line {line}: {name} に渡せるのは文字列だけです"
                 )
-            rows = self._parse_csv_rows(text, line)
+            if name == "is_valid_csv":
+                try:
+                    self._parse_csv_rows(text, line, delimiter)
+                except AslRuntimeError:
+                    return False
+                return True
+            rows = self._parse_csv_rows(text, line, delimiter)
             if name == "parse_csv":
                 return [row for row, _ in rows]
+            if name == "csv_header":
+                return list(rows[0][0]) if rows else []
             return self._csv_records(rows, line)
         if name == "to_csv":
             rows = self._require_list(values[0], line, name)
-            return self._to_csv_text(rows, line, name)
+            return self._to_csv_text(rows, line, name, delimiter)
         records = self._require_list(values[0], line, name)
-        return self._to_csv_records_text(records, line, name)
+        return self._to_csv_records_text(
+            records, line, name, delimiter
+        )
+
+    @staticmethod
+    def _csv_delimiter(
+        name: str, values: list[object], line: int
+    ) -> str:
+        # 📊 区切り文字は省略時カンマ。指定する場合は 1 文字で、
+        # 引用符・改行・BOM・書けない文字は区切りにできない
+        # （読み書きの決まりとぶつかるため）。
+        if len(values) < 2:
+            return ","
+        delimiter = values[1]
+        if delimiter == "tab":
+            return "\t"
+        if not isinstance(delimiter, str) or len(delimiter) != 1:
+            raise AslRuntimeError(
+                f"line {line}: {name} の区切り文字は"
+                '1 文字の文字列か "tab" で書いてください'
+            )
+        if delimiter in '"\r\n\ufeff\x00':
+            raise AslRuntimeError(
+                f"line {line}: {name} の区切り文字に"
+                "その文字は使えません"
+            )
+        return delimiter
 
     @staticmethod
     def _parse_csv_rows(
-        text: str, line: int
+        text: str, line: int, delimiter: str = ","
     ) -> list[tuple[list[str], int]]:
         # 📊 先頭の BOM（表計算ソフトが付ける目印）は読み飛ばす。
         # 改行は LF / CRLF / CR のどれでも行の区切りにし、引用符で
@@ -3185,7 +3339,11 @@ class Evaluator:
         # CSV の中の行番号付きで知らせる。
         if text.startswith("\ufeff"):
             text = text[1:]
-        reader = csv.reader(io.StringIO(text, newline=""), strict=True)
+        reader = csv.reader(
+            io.StringIO(text, newline=""),
+            delimiter=delimiter,
+            strict=True,
+        )
         rows: list[tuple[list[str], int]] = []
         try:
             for row in reader:
@@ -3234,7 +3392,11 @@ class Evaluator:
         ]
 
     def _to_csv_text(
-        self, rows: list[object], line: int, name: str
+        self,
+        rows: list[object],
+        line: int,
+        name: str,
+        delimiter: str = ",",
     ) -> str:
         # 📊 行のリストを CSV 文字列にする。各行はリストで、列数は
         # 最初の行にそろえる。空のリストは空の文字列を返す。
@@ -3262,10 +3424,14 @@ class Evaluator:
                     for column, value in enumerate(row, start=1)
                 ]
             )
-        return self._csv_text(fields)
+        return self._csv_text(fields, delimiter)
 
     def _to_csv_records_text(
-        self, records: list[object], line: int, name: str
+        self,
+        records: list[object],
+        line: int,
+        name: str,
+        delimiter: str = ",",
     ) -> str:
         # 📊 辞書のリストを、見出し行付きの CSV 文字列にする。
         # 見出しはキーが最初に現れた順に集め、無いキーの場所は
@@ -3303,7 +3469,7 @@ class Evaluator:
                     for column, key in enumerate(header, start=1)
                 ]
             )
-        return self._csv_text(fields)
+        return self._csv_text(fields, delimiter)
 
     @staticmethod
     def _csv_field(
@@ -3343,24 +3509,30 @@ class Evaluator:
         return text
 
     @staticmethod
-    def _csv_text(fields: list[list[str]]) -> str:
-        # 📊 カンマ・引用符・改行を含む値と、前後に空白のある値は
-        # 引用符で囲み、中の引用符は 2 つ重ねる。行の区切りは
-        # LF で、最後の行にも付ける（空のリストは空の文字列）。
+    def _csv_text(
+        fields: list[list[str]], delimiter: str = ","
+    ) -> str:
+        # 📊 区切り文字・引用符・改行を含む値と、前後に空白の
+        # ある値は引用符で囲み、中の引用符は 2 つ重ねる。行の
+        # 区切りは LF で、最後の行にも付ける（空のリストは空の
+        # 文字列）。
         lines = []
         for row in fields:
             cells = []
             for field in row:
                 if (
                     field != field.strip()
-                    or any(char in field for char in ',"\r\n')
+                    or any(
+                        char in field
+                        for char in delimiter + '"\r\n'
+                    )
                     or field.startswith("\ufeff")
                     or (len(row) == 1 and not field)
                 ):
                     cells.append('"' + field.replace('"', '""') + '"')
                 else:
                     cells.append(field)
-            lines.append(",".join(cells))
+            lines.append(delimiter.join(cells))
         return "".join(f"{text}\n" for text in lines)
 
     # 📌 正規表現（Phase 27）

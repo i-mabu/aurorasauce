@@ -217,6 +217,18 @@ def run_repl(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"
+                    '区切り文字は 2 番目の引数で指定でき（";" や'
+                    '"tab"）、is_valid_csv(文字列) で検証、'
+                    "csv_header(文字列) で見出しが分かります。"
+                )
+                print(
+                    "is_valid_json(文字列) で JSON の検証、"
+                    "format_json(文字列) / to_json_pretty(値) で"
+                    "字下げした整形（幅は 0 から 8、省略時 2）、"
+                    "minify_json(文字列) で空白の圧縮、"
+                    "parse_json_lines(文字列) / "
+                    "to_json_lines(リスト) で 1 行 1 件の"
+                    "JSON Lines を読み書きできます。"
                 )
                 print(
                     "pattern_matches(文字列, パターン) で正規表現の"

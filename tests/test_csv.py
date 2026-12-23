@@ -344,14 +344,15 @@ def test_csv_same_name_recipe_wins(capsys):
     "source",
     [
         "say parse_csv();",
-        'say parse_csv("卵", "牛乳");',
+        'say parse_csv("卵", ";", "牛乳");',
         "say to_csv();",
         "say parse_csv_records();",
-        "say to_csv_records([], []);",
+        'say to_csv_records([], ";", []);',
     ],
 )
 def test_csv_builtin_arity(source, capsys):
-    with pytest.raises(RuntimeError, match="引数は 1 個ですが"):
+    # 📊 Phase 41 で区切り文字の引数が増え、引数は 1 個か 2 個。
+    with pytest.raises(RuntimeError, match="引数は 1 個か 2 個ですが"):
         _run(source, capsys)
 
 
