@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.7.0 |
+| バージョン | v1.8.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -70,6 +70,17 @@
   作業フォルダを基準に探す
 - `asl run examples/sharing.asl` による実行例
   （`examples/sauce_book.asl` を取り込む）
+- 日付・時刻（Phase 11）：日付は `"2026-12-23"`、日時は
+  `"2026-12-23 13:05:09"` の文字列で表す。`today()` / `now()` で
+  現在の日付・時刻（ローカル時刻）、`date(年, 月, 日)` /
+  `datetime(年, 月, 日, 時, 分, 秒)` で作成、`year` / `month` /
+  `day` / `hour` / `minute` / `second` / `weekday`（`"水曜日"` の
+  ような日本語）で要素の取り出し、`add_days` / `add_hours` /
+  `add_minutes` / `add_seconds` で加算、`days_between` /
+  `seconds_between` で差、`format_date(日時, "YYYY年MM月DD日（W）")`
+  で整形できる。存在しない日付・形の違う文字列は日本語エラー。
+  同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/calendar.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -92,6 +103,7 @@ asl run examples/recovery.asl
 asl run examples/simmering.asl
 asl run examples/measuring.asl
 asl run examples/sharing.asl
+asl run examples/calendar.asl
 asl repl
 ```
 

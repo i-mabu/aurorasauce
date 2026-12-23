@@ -75,4 +75,16 @@
 - ✅ 取り込んだファイルのエラーは `ファイル名:行番号:` で場所を示す。
   対話モードでは作業フォルダ基準で取り込める
 
+## 📅 Phase 11: 日付・時刻
+
+- ✅ `today()` / `now()`：現在の日付・時刻（ローカル時刻）を
+  `"2026-12-23"` / `"2026-12-23 13:05:09"` の文字列で返す
+- ✅ `date(年, 月, 日)` / `datetime(年, 月, 日, 時, 分, 秒)` と
+  `year` / `month` / `day` / `hour` / `minute` / `second` /
+  `weekday`（日本語）による要素の取り出し
+- ✅ `add_days` / `add_hours` / `add_minutes` / `add_seconds`、
+  `days_between` / `seconds_between`、
+  `format_date(日時, "YYYY年MM月DD日（W）")`
+- ✅ 現在時刻の取得先は評価器へ差し込める（テストで固定できる）
+
 大きな変更は ADR とテストを先に作成します。

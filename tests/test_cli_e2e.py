@@ -139,11 +139,11 @@ def test_e2e_version():
     assert result.stdout.startswith("asl ")
 
 
-def test_e2e_version_is_1_7_0():
+def test_e2e_version_is_1_8_0():
     result = run_cli("--version")
 
     assert result.returncode == 0
-    assert result.stdout == "asl 1.7.0\n"
+    assert result.stdout == "asl 1.8.0\n"
 
 
 def test_e2e_no_command_exits_with_usage():
