@@ -444,6 +444,23 @@ _BUILTIN_ARITY = {
     "range_values": 1,
     "variance_values": 1,
     "stddev_values": 1,
+    # 📖 辞書の拡充 6（Phase 81）。末尾からの抽出と組の取得、
+    # キーの部分一致、キー一覧からの作成、数値辞書の乗算・
+    # 範囲への収め・丸め・累積・順位、値の種類の抽出。
+    # round_values の桁数は省略できる。
+    "take_last_entries": 2,
+    "drop_last_entries": 2,
+    "first_entry": 1,
+    "last_entry": 1,
+    "entry_at": 2,
+    "filter_key_contains": 2,
+    "dict_from_keys": 2,
+    "multiply_dicts": 2,
+    "clamp_values": 3,
+    "round_values": (1, 2),
+    "cumulative_values": 1,
+    "rank_values": 1,
+    "distinct_values": 1,
     "first": 1,
     "last": 1,
     "take": 2,
@@ -1751,6 +1768,19 @@ _COLLECTION_BUILTINS = frozenset(
         "range_values",
         "variance_values",
         "stddev_values",
+        "take_last_entries",
+        "drop_last_entries",
+        "first_entry",
+        "last_entry",
+        "entry_at",
+        "filter_key_contains",
+        "dict_from_keys",
+        "multiply_dicts",
+        "clamp_values",
+        "round_values",
+        "cumulative_values",
+        "rank_values",
+        "distinct_values",
         "first",
         "last",
         "take",
@@ -5010,6 +5040,22 @@ class Evaluator:
             "stddev_values",
         ):
             return self._dict_expansion5_builtin(name, values, line)
+        if name in (
+            "take_last_entries",
+            "drop_last_entries",
+            "first_entry",
+            "last_entry",
+            "entry_at",
+            "filter_key_contains",
+            "dict_from_keys",
+            "multiply_dicts",
+            "clamp_values",
+            "round_values",
+            "cumulative_values",
+            "rank_values",
+            "distinct_values",
+        ):
+            return self._dict_expansion6_builtin(name, values, line)
         target = self._require_list(values[0], line, name)
         if name in ("first", "last"):
             if not target:
@@ -6752,6 +6798,219 @@ class Evaluator:
         if name == "variance_values":
             return variance
         return math.sqrt(variance)
+
+    def _dict_expansion6_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 辞書の拡充 6（Phase 81）。変換・抽出・集計のどれも
+        # 元の辞書は変えず、新しい辞書・リストや値を返す。
+        # 中身の値は参照で受け渡し、形の違う入力は行番号付き
+        # 日本語エラーにする。
+        if name == "dict_from_keys":
+            # 📖 キーは文字列のリストで、重なりは黙って上書き
+            # せず知らせる。既定値は中身も含めて参照で受け渡す。
+            keys = values[0]
+            if not isinstance(keys, list):
+                raise AslRuntimeError(
+                    f"line {line}: dict_from_keys のキーは"
+                    "文字列のリストで書いてください"
+                )
+            result: dict[str, object] = {}
+            for index, key in enumerate(keys, start=1):
+                if not isinstance(key, str):
+                    raise AslRuntimeError(
+                        f"line {line}: dict_from_keys のキーの "
+                        f"{index} 番目は文字列で書いてください"
+                    )
+                if key in result:
+                    raise AslRuntimeError(
+                        f"line {line}: dict_from_keys のキー "
+                        f"'{key}' が重なっています"
+                    )
+                result[key] = values[1]
+            return result
+        target = self._require_dict(values[0], line, name)
+        if name in ("take_last_entries", "drop_last_entries"):
+            # 📖 個数は take_entries / drop_entries と同じく、
+            # 要素数より多く指定したらある分だけを返す。
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            if count < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の個数は "
+                    "0 以上で書いてください"
+                )
+            items = list(target.items())
+            if name == "take_last_entries":
+                return dict(items[-count:] if count else [])
+            return dict(items[:-count] if count else items)
+        if name in ("first_entry", "last_entry", "entry_at"):
+            # 📖 組は entries / min_entry と同じく key / value の
+            # 辞書で返す。位置は添字と同じ 0 始まり。
+            if not target:
+                raise AslRuntimeError(
+                    f"line {line}: 空の辞書の{name}は"
+                    "取り出せません"
+                )
+            items = list(target.items())
+            if name == "entry_at":
+                index = self._require_integer(
+                    values[1], line, name, "位置"
+                )
+                if not 0 <= index < len(items):
+                    raise AslRuntimeError(
+                        f"line {line}: entry_at の位置は "
+                        f"0 から {len(items) - 1} までで"
+                        "書いてください"
+                    )
+                key, value = items[index]
+            elif name == "first_entry":
+                key, value = items[0]
+            else:
+                key, value = items[-1]
+            return {"key": key, "value": value}
+        if name == "filter_key_contains":
+            part = values[1]
+            if not isinstance(part, str):
+                raise AslRuntimeError(
+                    f"line {line}: filter_key_contains の"
+                    "部分は文字列で書いてください"
+                )
+            return {
+                key: value
+                for key, value in target.items()
+                if part in key
+            }
+        if name == "distinct_values":
+            # 📖 値の比べ方は == と同じ（1 と 1.0 は同じ、
+            # 1 と true は別）。入れ子も中身で比べ、最初に
+            # 現れた値を現れた順に残す。
+            result_values: list[object] = []
+            for value in target.values():
+                if not any(
+                    self._equal(value, kept, set())
+                    for kept in result_values
+                ):
+                    result_values.append(value)
+            return result_values
+        if name == "multiply_dicts":
+            # 📖 両方とも有限の数値だけの辞書が対象。両方に
+            # あるキーだけを掛け、並びは左の順のままにする。
+            left = self._numeric_dict_values(target, line, name)
+            other = self._require_dict(values[1], line, name)
+            right = self._numeric_dict_values(other, line, name)
+            result = {}
+            for key, value in left.items():
+                if key not in right:
+                    continue
+                total = value * right[key]
+                if isinstance(total, float) and not math.isfinite(
+                    total
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: multiply_dicts のキー "
+                        f"'{key}' の結果が大きすぎます"
+                    )
+                result[key] = total
+            return result
+        numbers = self._numeric_dict_values(target, line, name)
+        if name == "clamp_values":
+            lower = values[1]
+            upper = values[2]
+            for label, bound in (("下限", lower), ("上限", upper)):
+                if not _is_number(bound) or not math.isfinite(bound):
+                    raise AslRuntimeError(
+                        f"line {line}: clamp_values の{label}は"
+                        "有限の数値で書いてください"
+                    )
+            if lower > upper:
+                raise AslRuntimeError(
+                    f"line {line}: clamp_values の下限は上限"
+                    "以下で書いてください"
+                )
+            return {
+                key: min(max(value, lower), upper)
+                for key, value in numbers.items()
+            }
+        if name == "round_values":
+            # 📖 round_to と同じく十進の形から四捨五入する。
+            # 桁数の省略時は 0 で、負の桁数は十の位などへの
+            # 丸めになる。
+            digits = (
+                self._require_integer(values[1], line, name, "桁数")
+                if len(values) == 2
+                else 0
+            )
+            if not -100 <= digits <= 100:
+                raise AslRuntimeError(
+                    f"line {line}: round_values の桁数は "
+                    "-100 から 100 までで書いてください"
+                )
+            return {
+                key: self._round_dict_value(value, digits, line)
+                for key, value in numbers.items()
+            }
+        if name == "cumulative_values":
+            # 📖 先頭からそのキーまでの合計。並びは元のまま。
+            result = {}
+            total: int | float = 0
+            for key, value in numbers.items():
+                total += value
+                if isinstance(total, float) and not math.isfinite(
+                    total
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: cumulative_values のキー "
+                        f"'{key}' の結果が大きすぎます"
+                    )
+                result[key] = total
+            return result
+        # 📖 rank_values は大きい値から 1 位とし、同点は同じ
+        # 順位にする。次の順位は同点の個数分だけ飛ばす。
+        return {
+            key: 1
+            + sum(
+                1
+                for other in numbers.values()
+                if other > value
+            )
+            for key, value in numbers.items()
+        }
+
+    @staticmethod
+    def _round_dict_value(
+        value: int | float, digits: int, line: int
+    ) -> int | float:
+        # 📖 round_to と同じ決まりで 1 つの値を丸める。
+        if isinstance(value, int) and digits >= 0:
+            return value
+        decimal_value = (
+            Decimal(value)
+            if isinstance(value, int)
+            else Decimal(str(value))
+        )
+        precision = max(
+            50,
+            len(decimal_value.as_tuple().digits) + abs(digits) + 10,
+            decimal_value.adjusted() + abs(digits) + 10
+            if decimal_value
+            else 50,
+        )
+        with localcontext() as context:
+            context.prec = precision
+            rounded = decimal_value.quantize(
+                Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP
+            )
+        if digits < 0:
+            return int(rounded)
+        result = float(rounded)
+        if not math.isfinite(result):
+            raise AslRuntimeError(
+                f"line {line}: round_values の結果が"
+                "大きすぎます"
+            )
+        return result
 
     def _map_keys_builtin(
         self, target: dict, operation: object, line: int

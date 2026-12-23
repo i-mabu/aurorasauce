@@ -753,6 +753,18 @@ def run_repl(
                     "元の辞書は変わりません。"
                 )
                 print(
+                    "take_last_entries / drop_last_entries"
+                    "(dict, 個数) で末尾からの抽出、"
+                    "first_entry / last_entry / entry_at で組の"
+                    "取得、filter_key_contains でキーの部分一致、"
+                    "dict_from_keys(キー, 既定値) で辞書の作成、"
+                    "multiply_dicts で数値辞書の乗算、"
+                    "clamp_values / round_values / "
+                    "cumulative_values / rank_values で値の変換と"
+                    "集計、distinct_values で値の種類が"
+                    "取り出せます。元の辞書は変わりません。"
+                )
+                print(
                     "count_lines / count_words(文字列) で行数・"
                     "単語数、find_last_text(文字列, 部分) で最後の"
                     "出現位置、replace_times(文字列, 探す, 置き換え, "
