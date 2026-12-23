@@ -44,6 +44,15 @@ EXPECTED = {
         "名前を教えてください: AURORA: こんにちは、オーロラ！"
         "\n好きなソースは？ AURORA: 同じですね！\n"
     ),
+    "basket.asl": (
+        'AURORA: ["卵", "牛乳", "小麦粉"]\n'
+        "AURORA: 3\n"
+        "AURORA: 卵\n"
+        "AURORA: 豆乳\n"
+        "AURORA: 小麦粉\n"
+        "AURORA: 小麦粉\n"
+        'AURORA: ["卵", "豆乳"]\n'
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

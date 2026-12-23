@@ -69,9 +69,17 @@ def _is_incomplete(source: str) -> bool:
 
     depth = 0
     for token in tokens:
-        if token.type in (TokenType.LBRACE, TokenType.LPAREN):
+        if token.type in (
+            TokenType.LBRACE,
+            TokenType.LPAREN,
+            TokenType.LBRACKET,
+        ):
             depth += 1
-        elif token.type in (TokenType.RBRACE, TokenType.RPAREN):
+        elif token.type in (
+            TokenType.RBRACE,
+            TokenType.RPAREN,
+            TokenType.RBRACKET,
+        ):
             depth -= 1
     if depth > 0:
         return True

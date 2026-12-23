@@ -4,7 +4,9 @@
 # レシピ（関数）は名前→定義の辞書に保持し、呼び出しのたびに
 # ローカルの Environment を作る。ローカルからグローバルは読めるが、
 # レシピ内の add / 代入はローカルに閉じる（外は書き換えない）。
-# 値の型は数値（int / float を区別しない）・文字列・真偽値の 3 種。
+# 値の型は数値（int / float を区別しない）・文字列・真偽値・リストの
+# 4 種。リストは参照で受け渡し、代入・引数・戻り値で写しは作らない
+# （要素の書き換えや push / pop は同じリストを見る全員に届く）。
 # Python の bool は int のサブクラスなので、数値として扱う箇所では
 # 必ず先に bool を弾く。誤りは行番号付きの日本語 RuntimeError。
 
@@ -21,6 +23,9 @@ from .ast import (
     ExprStatement,
     Identifier,
     IfStatement,
+    IndexAssignStatement,
+    IndexExpr,
+    ListLiteral,
     NumberLiteral,
     RecipeDef,
     RepeatStatement,
@@ -94,6 +99,10 @@ class InputEndedError(RuntimeError):
 # 🍳 serve のないレシピが「値を返さなかった」ことを表す目印。
 _NO_VALUE = object()
 
+# 🧺 リストの基本操作は組み込みレシピとして呼ぶ。同名のレシピを
+# 自分で定義した場合はそちらが優先される（従来のプログラムを壊さない）。
+_BUILTIN_ARITY = {"count": 1, "push": 2, "pop": 1}
+
 
 def _is_number(value: object) -> bool:
     # 🔧 bool は数値として数えない（True を 1 として計算させない）。
@@ -147,6 +156,16 @@ class Evaluator:
                 statement.line,
             )
             return
+        if isinstance(statement, IndexAssignStatement):
+            target = self._value(statement.target, env)
+            index = self._checked_index(
+                target, statement.index, env, statement.line
+            )
+            # 🧺 位置が正しいと分かってから値を評価する
+            # （ask の入力を無駄に消費しないため）。
+            assert isinstance(target, list)
+            target[index] = self._value(statement.expression, env)
+            return
         if isinstance(statement, IfStatement):
             self._execute_if(statement, env)
             return
@@ -188,6 +207,8 @@ class Evaluator:
 
     def _call(self, call: CallExpr, env: Environment) -> object:
         recipe = self.recipes.get(call.name)
+        if recipe is None and call.name in _BUILTIN_ARITY:
+            return self._builtin(call, env)
         if recipe is None:
             raise RuntimeError(
                 f"line {call.line}: "
@@ -209,6 +230,63 @@ class Evaluator:
         except _ServeSignal as signal:
             return signal.value
         return _NO_VALUE
+
+    def _builtin(self, call: CallExpr, env: Environment) -> object:
+        arity = _BUILTIN_ARITY[call.name]
+        if len(call.arguments) != arity:
+            raise RuntimeError(
+                f"line {call.line}: {call.name} の引数は "
+                f"{arity} 個ですが、{len(call.arguments)} 個渡されています"
+            )
+        values = [self._value(argument, env) for argument in call.arguments]
+        target = self._require_list(values[0], call.line, call.name)
+        if call.name == "count":
+            return len(target)
+        if call.name == "push":
+            # 🧺 末尾へ足して、更新後のリストそのものを返す
+            # （文としても式としても使える）。
+            target.append(values[1])
+            return target
+        # 🧺 pop は末尾の要素を取り除いて返す。
+        if not target:
+            raise RuntimeError(
+                f"line {call.line}: 空のリストから pop はできません"
+            )
+        return target.pop()
+
+    @staticmethod
+    def _require_list(value: object, line: int, name: str) -> list:
+        if not isinstance(value, list):
+            raise RuntimeError(
+                f"line {line}: {name} に渡せるのはリストだけです"
+            )
+        return value
+
+    def _checked_index(
+        self, target: object, index_expr: object, env: Environment, line: int
+    ) -> int:
+        # 🧺 添字は 0 始まり。対象がリストでない・添字が数値でない・
+        # 整数でない・範囲外は、すべて日本語エラーにする。
+        if not isinstance(target, list):
+            raise RuntimeError(
+                f"line {line}: 添字で取り出せるのはリストだけです"
+            )
+        index = self._value(index_expr, env)
+        if not _is_number(index):
+            raise RuntimeError(
+                f"line {line}: 添字は数値で書いてください"
+            )
+        if isinstance(index, float) and not index.is_integer():
+            raise RuntimeError(
+                f"line {line}: 添字は整数で書いてください"
+            )
+        position = int(index)
+        if position < 0 or position >= len(target):
+            raise RuntimeError(
+                f"line {line}: 添字 {position} は範囲外です"
+                f"（要素は {len(target)} 個です）"
+            )
+        return position
 
     def _execute_if(self, statement: IfStatement, env: Environment) -> None:
         condition = self._value(statement.condition, env)
@@ -254,6 +332,19 @@ class Evaluator:
             return expression.value
         if isinstance(expression, Identifier):
             return env.lookup(expression.name, expression.line)
+        if isinstance(expression, ListLiteral):
+            # 🧺 リテラルは評価のたびに新しいリストを作る
+            # （repeat やレシピの繰り返しで使い回されない）。
+            return [
+                self._value(element, env) for element in expression.elements
+            ]
+        if isinstance(expression, IndexExpr):
+            target = self._value(expression.target, env)
+            index = self._checked_index(
+                target, expression.index, env, expression.line
+            )
+            assert isinstance(target, list)
+            return target[index]
         if isinstance(expression, AskExpr):
             return self._ask(expression, env)
         if isinstance(expression, CallExpr):
@@ -295,14 +386,18 @@ class Evaluator:
             # 🧵 どちらかが文字列なら、もう一方を表示形式に直して結合する。
             if isinstance(left, str) or isinstance(right, str):
                 return self._display(left) + self._display(right)
+            if isinstance(left, list) and isinstance(right, list):
+                # 🧺 リスト同士の + は新しいリストを作る（元の 2 つは
+                # 変わらない。中の要素は参照のまま共有する）。
+                return [*left, *right]
+            if isinstance(left, list) or isinstance(right, list):
+                raise RuntimeError(
+                    f"line {line}: リストに足せるのはリストか文字列だけです"
+                )
             return self._arithmetic(left, right, operator, line)
 
         if operator in ("==", "!="):
-            # 🔀 真偽値とそれ以外の型は「別の型」として扱う。
-            # Python の素の == では 1 == true が真になってしまうため。
-            if isinstance(left, bool) != isinstance(right, bool):
-                return operator == "!="
-            equal = left == right
+            equal = self._equal(left, right, set())
             return equal if operator == "==" else not equal
 
         if operator in ("<", "<=", ">", ">="):
@@ -344,9 +439,55 @@ class Evaluator:
 
         raise RuntimeError(f"line {line}: 知らない演算子 '{operator}' です")
 
-    @staticmethod
-    def _display(value: object) -> str:
+    @classmethod
+    def _equal(
+        cls, left: object, right: object, seen: set[tuple[int, int]]
+    ) -> bool:
+        # 🔀 真偽値とそれ以外の型は「別の型」として扱う。
+        # Python の素の == では 1 == true が真になってしまうため。
+        if isinstance(left, bool) != isinstance(right, bool):
+            return False
+        if isinstance(left, list) or isinstance(right, list):
+            # 🧺 リストは中身を要素ごとに比べる（入れ子もたどる）。
+            # 自分自身を含むリストでも止まるよう、比べた組を覚える。
+            if not isinstance(left, list) or not isinstance(right, list):
+                return False
+            pair = (id(left), id(right))
+            if pair in seen:
+                return True
+            seen.add(pair)
+            return len(left) == len(right) and all(
+                cls._equal(item_left, item_right, seen)
+                for item_left, item_right in zip(left, right, strict=True)
+            )
+        return left == right
+
+    @classmethod
+    def _display(cls, value: object) -> str:
+        return cls._display_inner(value, set())
+
+    @classmethod
+    def _display_inner(cls, value: object, seen: set[int]) -> str:
         # 💡 真偽値は Python の True / False ではなく言語の綴りで出す。
         if isinstance(value, bool):
             return "true" if value else "false"
+        if isinstance(value, list):
+            # 🧺 [1, "卵", true] の形。文字列要素は引用符付きで出し、
+            # 自分自身を含むリストは [...] と省略して止める。
+            if id(value) in seen:
+                return "[...]"
+            seen.add(id(value))
+            try:
+                items = ", ".join(
+                    cls._display_element(item, seen) for item in value
+                )
+            finally:
+                seen.discard(id(value))
+            return f"[{items}]"
         return str(value)
+
+    @classmethod
+    def _display_element(cls, value: object, seen: set[int]) -> str:
+        if isinstance(value, str):
+            return f'"{value}"'
+        return cls._display_inner(value, seen)

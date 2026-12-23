@@ -29,6 +29,21 @@ class Identifier:
     line: int
 
 
+# 🧺 リスト（材料の集まり）。要素は式の列で、空リストも書ける。
+@dataclass(frozen=True)
+class ListLiteral:
+    elements: list[object]
+    line: int
+
+
+# 🧺 添字で要素を取り出す式。対象は変数・リスト・呼び出し結果など。
+@dataclass(frozen=True)
+class IndexExpr:
+    target: object
+    index: object
+    line: int
+
+
 @dataclass(frozen=True)
 class BinaryExpr:
     left: object
@@ -53,6 +68,16 @@ class AddStatement:
 @dataclass(frozen=True)
 class AssignStatement:
     name: str
+    expression: object
+    line: int
+
+
+# 🧺 要素の書き換え。target は要素を持つ側の式（入れ子の場合は
+# 内側のリストを取り出す IndexExpr）、index は書き換える位置。
+@dataclass(frozen=True)
+class IndexAssignStatement:
+    target: object
+    index: object
     expression: object
     line: int
 

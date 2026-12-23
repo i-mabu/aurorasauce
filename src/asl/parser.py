@@ -2,7 +2,7 @@
 # トークン列を再帰下降で読み、AST の文の列に変換する。
 # 式は優先順位の階層ごとにメソッドを分けている：
 #   比較（== != < <= > >=）→ 加減 → 乗除
-#   → 因子（リテラル・変数・呼び出し・括弧・単項マイナス）
+#   → 因子（リテラル・変数・呼び出し・添字・括弧・単項マイナス）
 # 💡 どれも左結合。構文の誤りは行番号付きの日本語 SyntaxError にする。
 
 import math
@@ -18,6 +18,9 @@ from .ast import (
     ExprStatement,
     Identifier,
     IfStatement,
+    IndexAssignStatement,
+    IndexExpr,
+    ListLiteral,
     NumberLiteral,
     RecipeDef,
     RepeatStatement,
@@ -66,6 +69,13 @@ class Parser:
         if self._at(TokenType.ADD):
             return self._add()
         if self._at(TokenType.IDENT):
+            if self._peek_type() is TokenType.LBRACKET and (
+                not self.expression_statements
+                or self._is_index_assignment()
+            ):
+                # 🧺 名前[添字] = 値; は要素の書き換え。対話モードでも
+                # 代入の形なら式文ではなくこちらを優先する。
+                return self._index_assign()
             if (
                 self.expression_statements
                 and self._peek_type() is not TokenType.ASSIGN
@@ -118,6 +128,52 @@ class Parser:
         value = self._expression()
         self._semicolon()
         return AssignStatement(name.lexeme, value, name.line)
+
+    def _is_index_assignment(self) -> bool:
+        # 🧺 名前[添字][添字]... の後に '=' が続く形かどうかを、
+        # トークンを消費せずに先読みする（対話モードの式文と分ける）。
+        index = self.index + 1
+        while (
+            index < len(self.tokens)
+            and self.tokens[index].type is TokenType.LBRACKET
+        ):
+            depth = 0
+            while index < len(self.tokens):
+                token_type = self.tokens[index].type
+                index += 1
+                if token_type is TokenType.LBRACKET:
+                    depth += 1
+                elif token_type is TokenType.RBRACKET:
+                    depth -= 1
+                    if depth == 0:
+                        break
+                elif token_type is TokenType.EOF:
+                    return False
+            else:
+                return False
+        return (
+            index < len(self.tokens)
+            and self.tokens[index].type is TokenType.ASSIGN
+        )
+
+    def _index_assign(self) -> IndexAssignStatement:
+        name = self._expect(TokenType.IDENT, "代入には変数名が必要です")
+        target: object = Identifier(name.lexeme, name.line)
+        while self._at(TokenType.LBRACKET):
+            bracket = self._take()
+            index = self._expression()
+            self._expect(TokenType.RBRACKET, "']' が必要です")
+            target = IndexExpr(target, index, bracket.line)
+        self._expect(
+            TokenType.ASSIGN, "要素の書き換えには '=' が必要です"
+        )
+        value = self._expression()
+        self._semicolon()
+        # 🧺 最後の添字だけを分けて、要素を持つ側の式と位置にする。
+        assert isinstance(target, IndexExpr)
+        return IndexAssignStatement(
+            target.target, target.index, value, name.line
+        )
 
     def _if(self) -> IfStatement:
         keyword = self._expect(TokenType.IF, "if の後に条件が必要です")
@@ -248,12 +304,24 @@ class Parser:
         return node
 
     def _factor(self) -> object:
+        # 🧺 因子の後ろに [添字] が続く場合は要素参照になる。
+        # 入れ子（grid[0][1]）や呼び出し結果（make()[0]）も同じ形。
+        node = self._primary()
+        while self._at(TokenType.LBRACKET):
+            bracket = self._take()
+            index = self._expression()
+            self._expect(TokenType.RBRACKET, "']' が必要です")
+            node = IndexExpr(node, index, bracket.line)
+        return node
+
+    def _primary(self) -> object:
         if self._at(TokenType.ASK):
             keyword = self._take()
             if self.tokens[self.index].type in (
                 TokenType.SEMICOLON,
                 TokenType.RPAREN,
                 TokenType.RBRACE,
+                TokenType.RBRACKET,
                 TokenType.COMMA,
                 TokenType.EOF,
             ):
@@ -288,6 +356,21 @@ class Parser:
                 return self._call()
             token = self._take()
             return Identifier(token.lexeme, token.line)
+
+        if self._at(TokenType.LBRACKET):
+            bracket = self._take()
+            elements: list[object] = []
+            if not self._at(TokenType.RBRACKET):
+                while True:
+                    elements.append(self._expression())
+                    if not self._at(TokenType.COMMA):
+                        break
+                    self._take()
+                    # 🧺 末尾のカンマ（[1, 2,]）も認める。
+                    if self._at(TokenType.RBRACKET):
+                        break
+            self._expect(TokenType.RBRACKET, "']' が必要です")
+            return ListLiteral(elements, bracket.line)
 
         if self._at(TokenType.LPAREN):
             self._take()
