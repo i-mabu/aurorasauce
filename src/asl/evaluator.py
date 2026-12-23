@@ -88,6 +88,10 @@
 # 先頭・末尾の確認、出現回数と位置、先頭からの切り取り、
 # 単語への分割、指定した文字数への折り返しを用意する。
 # 文字数は表示幅ではなく count と同じ数え方にする。
+# 数値の拡充 2（Phase 35）も組み込みレシピとして呼ぶ。
+# 切り捨て除算・符号・範囲への収めと確認・線形補間と
+# 範囲の変換・最大公約数と最小公倍数・偶奇・桁数を
+# 指定した丸めを用意する。
 
 import base64
 import binascii
@@ -300,6 +304,21 @@ _BUILTIN_ARITY = {
     "max": 2,
     "sqrt": 1,
     "power": 2,
+    # 🔢 数値の拡充 2（Phase 35）。0 の側へ切り捨てる除算、
+    # 符号、範囲への収めと確認、線形補間と範囲の変換、
+    # 最大公約数・最小公倍数、偶奇、桁数を指定した丸め。
+    "divide_trunc": 2,
+    "sign": 1,
+    "clamp": 3,
+    "between": 3,
+    "lerp": 3,
+    "inverse_lerp": 3,
+    "map_range": 5,
+    "gcd": 2,
+    "lcm": 2,
+    "is_even": 1,
+    "is_odd": 1,
+    "round_to": 2,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -1174,6 +1193,18 @@ class Evaluator:
             "max",
             "sqrt",
             "power",
+            "divide_trunc",
+            "sign",
+            "clamp",
+            "between",
+            "lerp",
+            "inverse_lerp",
+            "map_range",
+            "gcd",
+            "lcm",
+            "is_even",
+            "is_odd",
+            "round_to",
             "pi",
             "e",
             "tau",
@@ -3935,9 +3966,24 @@ class Evaluator:
 
     def _numeric_builtin(
         self, name: str, values: list[object], line: int
-    ) -> int | float:
+    ) -> object:
         # 🔢 数値まわりの組み込み。引数は数値だけを受け付け
         # （真偽値・文字列はエラー）、丸めの結果は整数で返す。
+        if name in (
+            "divide_trunc",
+            "sign",
+            "clamp",
+            "between",
+            "lerp",
+            "inverse_lerp",
+            "map_range",
+            "gcd",
+            "lcm",
+            "is_even",
+            "is_odd",
+            "round_to",
+        ):
+            return self._number_expansion_builtin(name, values, line)
         if name in ("min", "max"):
             left = self._require_number(values[0], line, name)
             right = self._require_number(values[1], line, name)
@@ -4002,6 +4048,144 @@ class Evaluator:
             if value >= 0
             else math.ceil(value - 0.5)
         )
+
+
+    def _number_expansion_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 数値の拡充 2（Phase 35）。範囲の下限が上限より
+        # 大きい形は、黙って入れ替えず日本語エラーにする。
+        # 補間と範囲変換は範囲の外も同じ直線で伸ばす。
+        if name == "divide_trunc":
+            left = self._require_number(values[0], line, name)
+            right = self._require_number(values[1], line, name)
+            if right == 0:
+                raise AslRuntimeError(
+                    f"line {line}: 0 で割ることはできません"
+                )
+            if isinstance(left, int) and isinstance(right, int):
+                quotient = abs(left) // abs(right)
+                return -quotient if (left < 0) != (right < 0) else quotient
+            try:
+                quotient = float(left) / float(right)
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 数値が大きすぎます"
+                ) from None
+            if not math.isfinite(quotient):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return math.trunc(quotient)
+        if name == "sign":
+            value = self._require_number(values[0], line, name)
+            if value > 0:
+                return 1
+            if value < 0:
+                return -1
+            return 0
+        if name in ("clamp", "between"):
+            value = self._require_number(values[0], line, name)
+            lower = self._require_number(values[1], line, name)
+            upper = self._require_number(values[2], line, name)
+            if lower > upper:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の下限は上限以下で"
+                    "書いてください"
+                )
+            if name == "between":
+                return lower <= value <= upper
+            if value < lower:
+                return lower
+            if value > upper:
+                return upper
+            return value
+        if name in ("lerp", "inverse_lerp"):
+            start = self._finite_number(values[0], line, name)
+            end = self._finite_number(values[1], line, name)
+            third = self._finite_number(values[2], line, name)
+            if name == "inverse_lerp" and start == end:
+                raise AslRuntimeError(
+                    f"line {line}: inverse_lerp の開始と終了は"
+                    "違う数値で書いてください"
+                )
+            result = (
+                start + (end - start) * third
+                if name == "lerp"
+                else (third - start) / (end - start)
+            )
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name == "map_range":
+            value, in_lower, in_upper, out_lower, out_upper = (
+                self._finite_number(item, line, name) for item in values
+            )
+            if in_lower == in_upper:
+                raise AslRuntimeError(
+                    f"line {line}: map_range の変換前の下限と上限は"
+                    "違う数値で書いてください"
+                )
+            result = out_lower + (value - in_lower) * (
+                out_upper - out_lower
+            ) / (in_upper - in_lower)
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name in ("gcd", "lcm"):
+            left = self._require_integer(values[0], line, name, "1 つ目")
+            right = self._require_integer(values[1], line, name, "2 つ目")
+            divisor = math.gcd(left, right)
+            if name == "gcd":
+                return divisor
+            if left == 0 or right == 0:
+                return 0
+            return abs(left // divisor * right)
+        if name in ("is_even", "is_odd"):
+            value = self._require_integer(values[0], line, name, "値")
+            return value % 2 == 0 if name == "is_even" else value % 2 != 0
+        # 🔢 round_to は小数点以下の桁数を指定する丸め。
+        # 負の桁数は十の位・百の位などへの丸めになる。
+        value = self._require_number(values[0], line, name)
+        digits = self._require_integer(values[1], line, name, "桁数")
+        if not -100 <= digits <= 100:
+            raise AslRuntimeError(
+                f"line {line}: round_to の桁数は -100 から 100 までで"
+                "書いてください"
+            )
+        if isinstance(value, float) and not math.isfinite(value):
+            raise AslRuntimeError(f"line {line}: 数値が大きすぎます")
+        if isinstance(value, int) and digits >= 0:
+            return value
+        # 🔢 小数は表示と同じ十進の形から丸める（1.005 を
+        # 2 桁にすると 1.01 になり、format とそろう）。
+        decimal_value = (
+            Decimal(value) if isinstance(value, int) else Decimal(str(value))
+        )
+        precision = max(
+            50,
+            len(decimal_value.as_tuple().digits) + abs(digits) + 10,
+            decimal_value.adjusted() + abs(digits) + 10
+            if decimal_value
+            else 50,
+        )
+        with localcontext() as context:
+            context.prec = precision
+            rounded = decimal_value.quantize(
+                Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP
+            )
+        if digits < 0:
+            return int(rounded)
+        result = float(rounded)
+        if not math.isfinite(result):
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            )
+        return result
 
     def _math_builtin(
         self, name: str, values: list[object], line: int

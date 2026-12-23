@@ -398,6 +398,22 @@ EXPECTED = {
         "AURORA: shopping\n"
         "AURORA: false\n"
     ),
+    "scaling.asl": (
+        "AURORA: 3\n"
+        "AURORA: -1\n"
+        "AURORA: 10\n"
+        "AURORA: true\n"
+        "AURORA: 125.0\n"
+        "AURORA: 0.5\n"
+        "AURORA: 50.0\n"
+        "AURORA: 6\n"
+        "AURORA: 12\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: 1.01\n"
+        "AURORA: 1200\n"
+        "AURORA: 範囲の書き方が違います\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

@@ -269,6 +269,17 @@ def run_repl(
                     "minimum / maximum(list) で最小と最大が"
                     "求められます。"
                 )
+                print(
+                    "divide_trunc(a, b) で 0 の側へ切り捨てる除算、"
+                    "sign(数値) で符号、clamp(値, 下限, 上限) で"
+                    "範囲への収め、between(値, 下限, 上限) で"
+                    "範囲の確認、lerp(開始, 終了, 割合) で線形補間、"
+                    "inverse_lerp / map_range で割合と範囲の変換、"
+                    "gcd / lcm(a, b) で最大公約数と最小公倍数、"
+                    "is_even / is_odd(整数) で偶奇、"
+                    "round_to(数値, 桁数) で桁数を指定した"
+                    "丸めができます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
