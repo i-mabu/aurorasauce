@@ -852,3 +852,26 @@
   （`try` / `rescue` で受け止められる）
 
 大きな変更は ADR とテストを先に作成します。
+
+## 🧺 Phase 58: リストの拡充 4
+
+- ✅ `dedupe_adjacent(list)`：隣り合う重複の圧縮。
+  `runs_of(list)`：同じ値の連続を `[値, 個数]` の
+  組のリストにする
+- ✅ `split_by_value(list, 値)`：区切りの値での分割
+  （空の組も残る）。`pair_up(list)`：2 個ずつの
+  組分け（奇数個なら最後は 1 個だけ）
+- ✅ `indices_of(list, 値)`：値が現れる位置をすべて
+  返す。`starts_with_list(list, list)` /
+  `ends_with_list(list, list)`：先頭・末尾の一致
+- ✅ `common_prefix(list)` / `common_suffix(list)`：
+  リストのリストに共通する先頭・末尾の部分
+- ✅ `move_to_front(list, 位置)` /
+  `move_to_back(list, 位置)`：位置の要素を
+  先頭・末尾へ移す
+- ✅ `is_sorted_list(list[, 向き])`：並びの確認。
+  `insert_sorted(list, 値)`：小さい順に並んだ
+  リストへの挿入（同じ値の後ろへ入る）
+- ✅ 元のリストは変えない。値の比べ方は `==` と同じ。
+  形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

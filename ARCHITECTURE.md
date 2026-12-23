@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -570,6 +570,28 @@
   大きく、超幾何の引く個数は 1000000 まで。どれも
   既存の乱数と同じ生成器の並びを使い、`seed` で種を
   固定すれば再現できる。元のリストは変えない。
+  形の違う入力や引数の個数違いは行番号付きの日本語
+  実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合は
+  そちらが優先される。予約語ではない
+- 組み込みレシピ `dedupe_adjacent(list)` /
+  `runs_of(list)` / `split_by_value(list, 値)` /
+  `indices_of(list, 値)` /
+  `starts_with_list(list, list)` /
+  `ends_with_list(list, list)` /
+  `common_prefix(list)` / `common_suffix(list)` /
+  `move_to_front(list, 位置)` /
+  `move_to_back(list, 位置)` /
+  `insert_sorted(list, 値)` /
+  `is_sorted_list(list[, 向き])` / `pair_up(list)`：
+  リストの拡充 4。隣り合う重複の圧縮と
+  同じ値の連続の数え上げ、区切りの値での分割
+  （空の組も残る）と 2 個ずつの組分け、値が
+  現れる位置の検索、先頭・末尾の一致と
+  リスト同士の共通部分、位置の要素の移動、
+  並びの確認と小さい順に並んだリストへの挿入。
+  並びの対象は数値だけか文字列だけのリストで、
+  値の比べ方は `==` と同じ。元のリストは変えない。
   形の違う入力や引数の個数違いは行番号付きの日本語
   実行エラー（`try` / `rescue` で受け止められる）。
   対話モードでも同じ。同名のレシピを定義した場合は
