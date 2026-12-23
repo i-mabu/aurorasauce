@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.9.0 |
+| バージョン | v1.10.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -92,6 +92,16 @@
   同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/notebook.asl` による実行例
   （作業フォルダに `shopping_memo.txt` を書く）
+- JSON の読み書き（Phase 13）：`parse_json(文字列)` で JSON 文字列を
+  値（辞書・リスト・文字列・数値・真偽値）にし、`to_json(値)` で
+  値を JSON 文字列にできる。往復しても `==` で等しく、ファイルの
+  読み書きと組み合わせて辞書やリストをそのまま保存・復元できる。
+  言語に無い `null`・形の違う JSON・大きすぎる数値・深すぎる
+  入れ子は行番号付きの日本語エラーで、`try` / `rescue` で
+  受け止められる。自分自身を含む値は `to_json` できない。
+  同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/recipe_card.asl` による実行例
+  （作業フォルダに `recipe_card.json` を書く）
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -116,6 +126,7 @@ asl run examples/measuring.asl
 asl run examples/sharing.asl
 asl run examples/calendar.asl
 asl run examples/notebook.asl
+asl run examples/recipe_card.asl
 asl repl
 ```
 
