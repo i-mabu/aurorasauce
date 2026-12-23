@@ -1327,6 +1327,24 @@ EXPECTED = {
         "AURORA: [12, 4, 1]\n"
         "AURORA: 空の辞書では求められません\n"
     ),
+    "phrasing.asl": (
+        "AURORA: egg.milk.http.server\n"
+        "AURORA: Egg-Milk-Powder\n"
+        "AURORA: 砂糖 牛乳 卵\n"
+        'AURORA: ["egg", "milk", "sugar"]\n'
+        "AURORA: 牛乳\n"
+        "AURORA: 朝ごはん\n"
+        "AURORA: 晩ごはん\n"
+        'AURORA: {"卵": 2, "牛乳": 1}\n'
+        "AURORA: 卵\n"
+        "AURORA: ま\n"
+        "AURORA: 4.333333333333333\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 2\n"
+        "AURORA: 1\n"
+        "AURORA: その番目の単語はありません\n"
+    ),
     "tidying.asl": (
         'AURORA: [["卵", "牛乳", "小麦粉"], ["牛乳", "小麦粉"], '
         '["小麦粉"], []]\n'

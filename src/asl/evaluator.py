@@ -365,6 +365,22 @@ _BUILTIN_ARITY = {
     "edit_distance": 2,
     "contains_any": 2,
     "contains_all": 2,
+    # 🔤 文字列の拡充 7（Phase 82）。識別子形式への変換、
+    # 単語の並び替えと抽出、行の抽出、単語・文字の集計、
+    # 平均単語長、アナグラムとハミング距離の判定。
+    "dot_case": 1,
+    "train_case": 1,
+    "reverse_words": 1,
+    "sort_words": 1,
+    "nth_word": 2,
+    "first_line": 1,
+    "last_line": 1,
+    "word_counts": 1,
+    "most_common_word": 1,
+    "least_common_char": 1,
+    "average_word_length": 1,
+    "is_anagram": 2,
+    "hamming_distance": 2,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -3175,6 +3191,99 @@ class Evaluator:
             if name == "contains_any":
                 return any(part in text for part in checked)
             return all(part in text for part in checked)
+        if name in ("dot_case", "train_case"):
+            # 🔤 snake_case と同じ単語分けで、小文字を点でつなぐ
+            # dot.case と、先頭を大文字にしてハイフンでつなぐ
+            # Train-Case へそろえる。単語が無ければ空の文字列。
+            words = self._case_words(text)
+            if name == "dot_case":
+                return ".".join(word.lower() for word in words)
+            return "-".join(
+                word[:1].upper() + word[1:].lower() for word in words
+            )
+        if name in ("reverse_words", "sort_words"):
+            # 🔤 split_words と同じ分け方の単語を、逆順にして
+            # 半角空白でつなぐか、文字コード順のリストで返す。
+            # 単語が無ければ空の文字列・空のリスト。
+            words = text.split()
+            if name == "reverse_words":
+                return " ".join(reversed(words))
+            return sorted(words)
+        if name == "nth_word":
+            # 🔤 split_words と同じ分け方の n 番目（1 始まり）の
+            # 単語。範囲外は黙って空にせず知らせる。
+            number = self._require_integer(
+                values[1], line, name, "何番目か"
+            )
+            words = text.split()
+            if not 1 <= number <= len(words):
+                raise AslRuntimeError(
+                    f"line {line}: nth_word の何番目かは "
+                    f"1 から {len(words)} までで書いてください"
+                )
+            return words[number - 1]
+        if name in ("first_line", "last_line"):
+            # 🔤 split_lines と同じ分け方の最初・最後の行。
+            # 行が無ければ空の文字列。
+            lines = self._split_lines(text)
+            if not lines:
+                return ""
+            return lines[0] if name == "first_line" else lines[-1]
+        if name in ("word_counts", "most_common_word"):
+            # 🔤 単語ごとの出現回数を最初に現れた順の辞書で
+            # 返す。最も多い単語の同点は先に現れた単語で、
+            # 単語が無ければ対象が無いためエラー。
+            counts: dict[str, int] = {}
+            for word in text.split():
+                counts[word] = counts.get(word, 0) + 1
+            if name == "word_counts":
+                return counts
+            if not counts:
+                raise AslRuntimeError(
+                    f"line {line}: most_common_word は単語の無い"
+                    "文字列には使えません"
+                )
+            return max(counts, key=lambda word: counts[word])
+        if name == "least_common_char":
+            # 🔤 最も少なく現れる文字。同点は先に現れた文字で、
+            # 空の文字列には対象が無いためエラー。
+            if not text:
+                raise AslRuntimeError(
+                    f"line {line}: least_common_char は空の文字列には"
+                    "使えません"
+                )
+            counts = {}
+            for char in text:
+                counts[char] = counts.get(char, 0) + 1
+            return min(counts, key=lambda char: counts[char])
+        if name == "average_word_length":
+            # 🔤 split_words と同じ分け方の単語の文字数の平均。
+            # 単語が無ければ平均は求められないためエラー。
+            words = text.split()
+            if not words:
+                raise AslRuntimeError(
+                    f"line {line}: average_word_length は単語の無い"
+                    "文字列には使えません"
+                )
+            return sum(len(word) for word in words) / len(words)
+        if name == "is_anagram":
+            # 🔤 文字の並び替えだけで相手になるか。大文字小文字と
+            # 空白もそのまま比べる（どちらも空なら true）。
+            other = self._require_string(values[1], line, name)
+            return sorted(text) == sorted(other)
+        if name == "hamming_distance":
+            # 🔤 同じ文字数同士で、違う文字になっている位置の数。
+            # 文字数が違う場合は比べられないためエラー。
+            other = self._require_string(values[1], line, name)
+            if len(text) != len(other):
+                raise AslRuntimeError(
+                    f"line {line}: hamming_distance は同じ文字数の"
+                    "文字列同士で書いてください"
+                )
+            return sum(
+                1 for char, other_char in zip(text, other)
+                if char != other_char
+            )
         if name == "is_alphanumeric":
             # 🔤 文字（仮名・漢字・アルファベットなど）と十進
             # 数字だけか。空の文字列は false（is_digits /

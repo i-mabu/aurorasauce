@@ -808,6 +808,16 @@ def run_repl(
                     "候補の包含判定ができます。"
                 )
                 print(
+                    "dot_case / train_case(文字列) で識別子形式への"
+                    "変換、reverse_words / sort_words で単語の"
+                    "並び替え、nth_word(文字列, 何番目か) で単語、"
+                    "first_line / last_line で行の抽出、"
+                    "word_counts / most_common_word / "
+                    "least_common_char / average_word_length で"
+                    "集計、is_anagram / hamming_distance(文字列, "
+                    "文字列) で判定ができます。"
+                )
+                print(
                     "is_valid_date / is_valid_datetime(文字列) で"
                     "日付・日時の形の判定、is_before / is_after / "
                     "is_same_day で前後と同日の判定、"
