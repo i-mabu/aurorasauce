@@ -145,6 +145,17 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: その JSON は読めません\n"
     ),
+    "scores.asl": (
+        "AURORA: [70, 80, 95, 95]\n"
+        "AURORA: [95, 70, 95, 80]\n"
+        "AURORA: [80, 95, 70, 95]\n"
+        "AURORA: 1\n"
+        "AURORA: false\n"
+        "AURORA: 340\n"
+        "AURORA: 85.0\n"
+        'AURORA: ["卵", "小麦粉", "牛乳"]\n'
+        "AURORA: true\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

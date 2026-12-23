@@ -35,6 +35,9 @@
 # JSON の読み書き（Phase 13）も組み込みレシピとして呼ぶ。
 # 辞書・リスト・文字列・数値・真偽値はそのまま行き来でき、
 # 言語に無い null は日本語エラーにする（黙って別の値にしない）。
+# リスト操作の拡充（Phase 14）の並び替え・逆順・検索・合計・
+# 平均も組み込みレシピとして呼ぶ。push / pop と違い、元の
+# リストは変えずに新しいリストや値を返す。
 
 import datetime
 import json
@@ -226,7 +229,19 @@ _BUILTIN_ARITY = {
     "file_exists": 1,
     "parse_json": 1,
     "to_json": 1,
+    "sort": 1,
+    "reverse": 1,
+    "index_of": 2,
+    "sum": 1,
+    "average": 1,
 }
+
+# 🧺 リスト操作（Phase 14）の組み込み名。_builtin からまとめて
+# 振り分ける。contains は文字列とリストの両方で使えるため、
+# 文字列側の処理の中で振り分ける。
+_LIST_BUILTINS = frozenset(
+    {"sort", "reverse", "index_of", "sum", "average"}
+)
 
 # 📁 ファイル読み書きの組み込み名。_builtin からまとめて振り分ける。
 _FILE_BUILTINS = frozenset(
@@ -679,6 +694,8 @@ class Evaluator:
             return target.pop()
         if name in _FILE_BUILTINS:
             return self._file_builtin(name, values, line)
+        if name in _LIST_BUILTINS:
+            return self._list_builtin(name, values, line)
         if name in ("parse_json", "to_json"):
             return self._json_builtin(name, values, line)
         if name in _DATE_BUILTINS:
@@ -707,6 +724,19 @@ class Evaluator:
             items = self._require_list(values[0], line, name)
             separator = self._require_string(values[1], line, name)
             return separator.join(self._display(item) for item in items)
+
+        if name == "contains" and isinstance(values[0], list):
+            # 🧺 リストの contains は、== と同じ比べ方で要素を探す
+            # （入れ子のリスト・辞書も中身で比べ、1 と true は別）。
+            return any(
+                self._equal(item, values[1], set())
+                for item in values[0]
+            )
+        if name == "contains" and not isinstance(values[0], str):
+            raise AslRuntimeError(
+                f"line {line}: contains に渡せるのは"
+                "文字列かリストだけです"
+            )
 
         # 🔤 ここから先は文字列が主役の操作。
         text = self._require_string(values[0], line, name)
@@ -749,6 +779,64 @@ class Evaluator:
                 f"line {line}: split の区切りは空にできません"
             )
         return text.split(separator)
+
+    # 📌 リスト操作の拡充（Phase 14）
+    def _list_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🧺 並び替え・逆順・検索・合計・平均。push / pop と違い、
+        # 元のリストは変えず、新しいリストや値を返す（参照で
+        # 受け渡した先にも影響しない）。並び替えは数値だけ・
+        # 文字列だけのリストで、混ざった型や真偽値・リスト・
+        # 辞書の要素は順番を決められないため日本語エラー。
+        target = self._require_list(values[0], line, name)
+        if name == "reverse":
+            return list(reversed(target))
+        if name == "sort":
+            if all(_is_number(item) for item in target) or all(
+                isinstance(item, str) for item in target
+            ):
+                # 🧺 文字列は文字コード順（辞書式）。同じ値の
+                # 並びは元の順のまま（安定した並び替え）。
+                return sorted(target)
+            raise AslRuntimeError(
+                f"line {line}: sort できるのは数値だけか"
+                "文字列だけのリストです"
+            )
+        if name == "index_of":
+            # 🧺 最初に見つかった位置（0 始まり）。無ければ -1。
+            # 比べ方は == と同じ（中身の比較、1 と true は別）。
+            for position, item in enumerate(target):
+                if self._equal(item, values[1], set()):
+                    return position
+            return -1
+        # 🧺 ここから先は合計と平均。要素は数値だけ（真偽値は除く）。
+        for item in target:
+            if not _is_number(item):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "数値だけのリストです"
+                )
+        if name == "average" and not target:
+            raise AslRuntimeError(
+                f"line {line}: 空のリストの平均は求められません"
+            )
+        try:
+            total = sum(target)
+        except OverflowError:
+            # 🧺 巨大な整数と小数の混合など、float 化できない合計。
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
+        if name == "sum":
+            # 🧺 空のリストの合計は 0。整数だけなら整数のまま。
+            return total
+        try:
+            return total / len(target)
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
 
     # 📌 JSON の読み書き（Phase 13）
     def _json_builtin(
