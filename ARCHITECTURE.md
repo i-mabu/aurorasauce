@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -742,6 +742,27 @@
   個数違いは行番号付きの日本語実行エラー（`try` /
   `rescue` で受け止められる）。対話モードでも同じ。
   同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
+- 組み込みレシピ `sum_values(dict)` /
+  `average_values(dict)` / `min_entry(dict)` /
+  `max_entry(dict)` / `type_counts(dict)` /
+  `common_keys(dict, dict)` / `diff_keys(dict, dict)` /
+  `changed_keys(dict, dict)` / `deep_merge(dict, dict)` /
+  `flatten_dict(dict[, 区切り])` /
+  `prefix_keys(dict, 接頭辞)` / `scale_values(dict, 倍率)`：
+  辞書の拡充 3。集計と倍率変換は有限の数値だけが対象で、
+  空の辞書の合計は 0、平均はエラー。最小・最大の組は
+  数値だけ・文字列だけの辞書が対象で、同点は先に現れた
+  キーを返す。型別の件数は `type_of` と同じ日本語の
+  型名で数える。キーの比較は左の順で、値の比べ方は
+  `==` と同じ。深い結合は両方とも辞書のキーだけ中まで
+  結合し、それ以外は右側の値にする。平ら化は区切り
+  （省略時は `.`）でつなぎ、空の辞書とリストは値の
+  まま残してキーの重なりを知らせる。どれも元の辞書は
+  変えず、中身の値は参照で受け渡す。形の違う入力や
+  引数の個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも
+  同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
 - 組み込みレシピ `count_lines(文字列)` /
   `count_words(文字列)` / `find_last_text(文字列, 部分)` /

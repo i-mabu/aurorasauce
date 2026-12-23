@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.44.0 |
+| バージョン | v1.45.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -677,6 +677,8 @@
 - `asl run examples/portioning.asl` による実行例
 - リストの拡充 3（Phase 47）：`map_list(list, 変換)` で要素の変換（変換は `"text"` / `"number"` / `"upper"` / `"lower"` / `"trim"` / `"abs"` / `"negate"` の名前で指定）、`filter_list_type(list, 型)` で型による絞り込み（型は `type_of` と同じ日本語の型名）、`partition_value(list, 値)` で合うものと合わないものの2 つのリストへの分割（比べ方は `==` と同じ）、`split_at(list, 位置)` で位置での分割（位置の要素は後ろ側で、0 から要素数まで）、`windows(list, 大きさ)` で 1 つずつずらした窓のリスト（大きさが要素数より多ければ空）、`concat_lists(list, list, ...)` で 2 個以上のリストの結合（結果は 1000000 個まで）、`interleave(list, list)` で交互の結合（長さが違えば余りはそのまま後ろに付く）、`transpose(list)` で行と列の入れ替え（行の長さはそろえる）、`unzip_lists(list)` で 2 個の組のリストを1 つ目同士・2 つ目同士に分ける、`enumerate_list(list)` で 0 始まりの`index` と `value` の辞書のリスト、`cumulative_sum(list)` で累積和、`differences(list)` で隣との差が求められます。累積和と差は有限の数値だけのリストが対象です。どれも元のリストは変えず、中身の値は参照で受け渡します。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/arranging.asl` による実行例
+- 辞書の拡充 3（Phase 48）：`sum_values(dict)` で値の合計（空の辞書は 0）、`average_values(dict)` で平均（空の辞書はエラー）、`min_entry(dict)` / `max_entry(dict)` で最小・最大の `key` / `value` の組（数値だけ・文字列だけの辞書が対象で、同点は先に現れたキー）、`type_counts(dict)` で `type_of` と同じ日本語の型名ごとの件数、`common_keys(dict, dict)` で共通のキー、`diff_keys(dict, dict)` で左だけにあるキー、`changed_keys(dict, dict)` で共通だが値の違うキー（比べ方は `==` と同じで、並びは左の順）、`deep_merge(dict, dict)` で両方とも辞書のキーは中まで結合する深い結合、`flatten_dict(dict[, 区切り])` で入れ子を区切り（省略時は `.`）でつないだキーに平ら化（空の辞書とリストは値のまま残し、キーの重なりはエラー）、`prefix_keys(dict, 接頭辞)` で全てのキーへの接頭辞付け、`scale_values(dict, 倍率)` で全ての値への倍率変換ができます。集計と倍率変換は有限の数値だけが対象です。どれも元の辞書は変えず、中身の値は参照で受け渡します。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/pantry_totals.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査

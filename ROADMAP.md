@@ -677,4 +677,19 @@
   形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
 
+## 📖 Phase 48: 辞書の拡充 3
+
+- ✅ `sum_values(dict)` / `average_values(dict)`：値の合計と平均。
+  `min_entry(dict)` / `max_entry(dict)`：最小・最大の組。
+  `type_counts(dict)`：型別の件数
+- ✅ `common_keys(dict, dict)` / `diff_keys(dict, dict)` /
+  `changed_keys(dict, dict)`：共通・左だけ・値の違うキー
+- ✅ `deep_merge(dict, dict)`：深い結合。
+  `flatten_dict(dict[, 区切り])`：入れ子の平ら化。
+  `prefix_keys(dict, 接頭辞)`：接頭辞付け。
+  `scale_values(dict, 倍率)`：倍率変換
+- ✅ 集計と倍率変換は有限の数値だけが対象。どれも元の
+  辞書は変えず、中身の値は参照で受け渡す。形の違う入力は
+  行番号付きの日本語エラー（`try` / `rescue` で受け止められる）
+
 大きな変更は ADR とテストを先に作成します。
