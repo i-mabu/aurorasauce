@@ -716,6 +716,24 @@ _BUILTIN_ARITY = {
     "common_path": 2,
     "with_path_name": 2,
     "add_path_suffix": 2,
+    # 📁 ファイルとパスの拡充 4（Phase 62）。パス文字列の
+    # 絶対化・分解・付け替えと、種類別の一覧、空・リンクの
+    # 判定、リンク先、新しい・大きいファイルの選択。
+    # list_folders / list_regular_files は引数なしで作業
+    # フォルダを指す。
+    "absolute_path": 1,
+    "split_path": 1,
+    "with_path_folder": 2,
+    "add_path_prefix": 2,
+    "is_path_root": 1,
+    "list_folders": (0, 1),
+    "list_regular_files": (0, 1),
+    "is_empty_folder": 1,
+    "is_empty_file": 1,
+    "is_symlink_path": 1,
+    "read_link": 1,
+    "newest_file": 1,
+    "largest_file": 1,
     "parse_json": 1,
     "to_json": 1,
     # 🧾 データ形式の拡充（Phase 41）。JSON の検証・整形・
@@ -1027,6 +1045,19 @@ _FILE_BUILTINS = frozenset(
         "common_path",
         "with_path_name",
         "add_path_suffix",
+        "absolute_path",
+        "split_path",
+        "with_path_folder",
+        "add_path_prefix",
+        "is_path_root",
+        "list_folders",
+        "list_regular_files",
+        "is_empty_folder",
+        "is_empty_file",
+        "is_symlink_path",
+        "read_link",
+        "newest_file",
+        "largest_file",
     }
 )
 
@@ -7481,7 +7512,20 @@ class Evaluator:
         ):
             return self._path_expansion3(name, values, line)
         # 📁 list_files は引数なしで作業フォルダそのものを指す。
-        if name in ("list_files", "list_files_recursive") and not values:
+        if name in (
+            "absolute_path",
+            "split_path",
+            "with_path_folder",
+            "add_path_prefix",
+            "is_path_root",
+        ):
+            return self._path_expansion4(name, values, line)
+        if name in (
+            "list_files",
+            "list_files_recursive",
+            "list_folders",
+            "list_regular_files",
+        ) and not values:
             path_text = "."
         else:
             path_text = self._require_path(values[0], line, name)
@@ -7518,6 +7562,19 @@ class Evaluator:
             except OSError:
                 pass
             return "なし"
+        if name in ("list_folders", "list_regular_files"):
+            return self._list_entries_by_kind(
+                name, path, path_text, line
+            )
+        if name in (
+            "is_empty_folder",
+            "is_empty_file",
+            "is_symlink_path",
+            "read_link",
+            "newest_file",
+            "largest_file",
+        ):
+            return self._file_expansion4(name, path, path_text, line)
         if name == "list_files":
             return self._list_files(path, path_text, line)
         if name == "list_files_recursive":
@@ -8130,6 +8187,172 @@ class Evaluator:
             if parent == "."
             else str(Path(parent, new_name))
         )
+
+
+    # 📁 パス文字列の絶対化・分解・付け替え（Phase 62）。
+    # 実在は確かめず、リンク先の解決もしない。absolute_path は
+    # 作業フォルダを基準に "." や ".." を字面のまま整理する。
+    def _path_expansion4(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        target_text = self._require_path(values[0], line, name)
+        target = Path(target_text)
+        if name == "absolute_path":
+            return os.path.abspath(target_text)
+        if name == "split_path":
+            parent = str(target.parent)
+            return ["" if parent == "." else parent, target.name]
+        if name == "is_path_root":
+            normalized = os.path.normpath(target_text)
+            return bool(target.anchor) and normalized == target.anchor
+        if not target.name or target.name in (".", ".."):
+            raise AslRuntimeError(
+                f"line {line}: {name} のパスには名前が必要です"
+            )
+        if name == "with_path_folder":
+            folder_text = self._require_path(values[1], line, name)
+            if os.path.normpath(folder_text) == ".":
+                return target.name
+            return str(Path(folder_text, target.name))
+        # 📁 add_path_prefix は名前の先頭へ付け足す。隠し
+        # ファイルの先頭の点は名前の一部として残す。
+        prefix_text = values[1]
+        if not isinstance(prefix_text, str):
+            raise AslRuntimeError(
+                f"line {line}: add_path_prefix の付け足す部分は"
+                "文字列で書いてください"
+            )
+        if not prefix_text or any(
+            mark in prefix_text for mark in '/\\\x00'
+        ):
+            raise AslRuntimeError(
+                f"line {line}: add_path_prefix の付け足す部分に"
+                "区切りは入れられません"
+            )
+        parent = str(target.parent)
+        new_name = f"{prefix_text}{target.name}"
+        return (
+            new_name
+            if parent == "."
+            else str(Path(parent, new_name))
+        )
+
+    # 📁 種類別の一覧（Phase 62）。直下の名前だけを文字コード順に
+    # 返し、リンクはどちらの一覧にも入れない（種類はリンクとして
+    # 分ける path_kind の流儀とそろえる）。
+    def _list_entries_by_kind(
+        self, name: str, path: Path, path_text: str, line: int
+    ) -> list[str]:
+        if not path.is_dir():
+            if path.is_symlink() or path.exists():
+                raise AslRuntimeError(
+                    f"line {line}: フォルダではありません: {path_text}"
+                )
+            raise AslRuntimeError(
+                f"line {line}: フォルダが見つかりません: {path_text}"
+            )
+        try:
+            entries = list(path.iterdir())
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: フォルダの一覧を読めません: "
+                f"{path_text} ({error})"
+            ) from None
+        if name == "list_folders":
+            return sorted(
+                entry.name
+                for entry in entries
+                if entry.is_dir() and not entry.is_symlink()
+            )
+        return sorted(
+            entry.name
+            for entry in entries
+            if entry.is_file() and not entry.is_symlink()
+        )
+
+    # 📁 空・リンクの判定と選択（Phase 62）。判定は無いものや
+    # 種類の違うものを false とし、エラーにしない。read_link は
+    # リンクでなければエラーで止める。newest_file / largest_file は
+    # 直下の通常ファイルだけを見て、無ければ none、同点は名前の
+    # 小さい方を選ぶ。
+    def _file_expansion4(
+        self, name: str, path: Path, path_text: str, line: int
+    ) -> object:
+        if name == "is_symlink_path":
+            return path.is_symlink()
+        if name == "is_empty_file":
+            try:
+                return (
+                    path.is_file()
+                    and not path.is_symlink()
+                    and path.stat().st_size == 0
+                )
+            except OSError:
+                return False
+        if name == "is_empty_folder":
+            if not path.is_dir() or path.is_symlink():
+                return False
+            try:
+                return not any(path.iterdir())
+            except OSError:
+                return False
+        if name == "read_link":
+            if not path.is_symlink():
+                if path.exists():
+                    raise AslRuntimeError(
+                        f"line {line}: リンク先を読めません"
+                        f"（リンクではありません）: {path_text}"
+                    )
+                raise AslRuntimeError(
+                    f"line {line}: ファイルが見つかりません: {path_text}"
+                )
+            try:
+                return os.readlink(path)
+            except OSError as error:
+                raise AslRuntimeError(
+                    f"line {line}: リンク先を読めません: "
+                    f"{path_text} ({error})"
+                ) from None
+        if not path.is_dir():
+            if path.is_symlink() or path.exists():
+                raise AslRuntimeError(
+                    f"line {line}: フォルダではありません: {path_text}"
+                )
+            raise AslRuntimeError(
+                f"line {line}: フォルダが見つかりません: {path_text}"
+            )
+        try:
+            entries = [
+                entry
+                for entry in path.iterdir()
+                if entry.is_file() and not entry.is_symlink()
+            ]
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: フォルダの一覧を読めません: "
+                f"{path_text} ({error})"
+            ) from None
+        if not entries:
+            return None
+        try:
+            if name == "newest_file":
+                best = max(entry.stat().st_mtime for entry in entries)
+                return min(
+                    entry.name
+                    for entry in entries
+                    if entry.stat().st_mtime == best
+                )
+            best_size = max(entry.stat().st_size for entry in entries)
+            return min(
+                entry.name
+                for entry in entries
+                if entry.stat().st_size == best_size
+            )
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: ファイルの情報を読めません: "
+                f"{path_text} ({error})"
+            ) from None
 
     # 📁 名前変更と複写（Phase 25）。移動先・複写先にすでに
     # 何かあれば上書きせずエラーで止める（取り返しがつかない

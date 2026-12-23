@@ -305,6 +305,21 @@ EXPECTED = {
         '"changed": ["牛乳"]}\n'
         "AURORA: 変換後のキーが重なっています\n"
     ),
+    "labeling.asl": (
+        "AURORA: true\n"
+        'AURORA: ["journal/2026", "memo.txt"]\n'
+        'AURORA: ["", "memo.txt"]\n'
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: archive/2026/memo.txt\n"
+        "AURORA: memo.txt\n"
+        "AURORA: journal/2026/old_memo.txt\n"
+        "AURORA: old_.hidden\n"
+        "AURORA: false\n"
+        "AURORA: false\n"
+        "AURORA: false\n"
+        "AURORA: リンクではありません\n"
+    ),
     "seasons.asl": (
         "AURORA: [[0, 1, 2, 3, 4, 5, 6], "
         "[7, 8, 9, 10, 11, 12, 13], "

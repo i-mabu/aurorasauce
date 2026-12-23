@@ -223,6 +223,16 @@ def run_repl(
                     "名前の整理ができます。"
                 )
                 print(
+                    "absolute_path / split_path / is_path_root で"
+                    "パスの絶対化と分解、with_path_folder / "
+                    "add_path_prefix で置き場所と名前の付け替え、"
+                    "list_folders / list_regular_files で種類別の一覧、"
+                    "is_empty_folder / is_empty_file / "
+                    "is_symlink_path / read_link で空とリンクの確認、"
+                    "newest_file / largest_file で新しい・大きい"
+                    "ファイルの選択ができます。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"
