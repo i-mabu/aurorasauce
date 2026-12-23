@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.27.0 |
+| バージョン | v1.28.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -339,6 +339,22 @@
   られる）。対話モードでも同じで、`:help` に使い方を表示する。
   同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/organizing.asl` による実行例
+- 日時の拡充（Phase 31）：`add_weeks(日付, 数)` /
+  `add_months(日付, 数)` / `add_years(日付, 数)` で週・月・年を
+  足したり引いたりできる（足した先にその日が無ければその月の
+  最後の日に寄せる。1 月 31 日の 1 か月後は 2 月末日）。
+  `months_between(開始, 終了)` / `years_between(開始, 終了)` は
+  まるごとの月・年の差（符号付き、時刻は見ない）。
+  `weekday_number(日付)` は月曜が 1・日曜が 7 の曜日番号、
+  `is_weekend(日付)` は土日かどうか、`is_leap_year(日付)` は
+  うるう年かどうか、`days_in_month(日付)` はその月の日数、
+  `start_of_month(日付)` / `end_of_month(日付)` は月の初めと
+  終わり。日付だけの入力は日付のまま、日時入力は時刻を保って
+  日時で返す。存在しない日付・形の違う文字列・範囲を超える
+  加算は行番号付きの日本語エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じで、`:help` に使い方を
+  表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/monthly.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -380,6 +396,7 @@ asl run examples/pattern.asl
 asl run examples/fingerprint.asl
 asl run examples/drawing.asl
 asl run examples/organizing.asl
+asl run examples/monthly.asl
 asl repl
 ```
 
