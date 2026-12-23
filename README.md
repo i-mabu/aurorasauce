@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.13.0 |
+| バージョン | v1.14.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -130,6 +130,15 @@
   同じで、`:help` に使い方を表示する。同名のレシピを定義した
   場合はそちらが優先される
 - `ASL_CHEF=オーロラ asl run examples/kitchen.asl` による実行例
+- 時間待ち（Phase 17）：組み込みレシピ `wait(秒数)` で指定した
+  秒数だけ待てる（`wait(0.5)` のように小数も書け、待った秒数を
+  そのまま返す）。待てるのは 0 秒から 3600 秒（1 時間）までで、
+  負の数・上限超え・数値でない値は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）。待っている間の Ctrl-C は
+  中断としてそのまま外へ出て、対話モードでは表示して次の入力へ
+  進む。対話モードでも同じで、`:help` に使い方を表示する。
+  同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/resting.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -158,6 +167,7 @@ asl run examples/recipe_card.asl
 asl run examples/scores.asl
 asl run examples/shopping.asl 卵 牛乳
 ASL_CHEF=オーロラ asl run examples/kitchen.asl
+asl run examples/resting.asl
 asl repl
 ```
 
