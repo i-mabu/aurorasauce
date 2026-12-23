@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -303,6 +303,20 @@
   リストでない引数や引数の個数違いは行番号付きの日本語実行
   エラー（`try` / `rescue` で受け止められる）。対話モードでも
   同じ。同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
+- 組み込みレシピ `pi()` / `e()` / `tau()` / `sin(角度)` /
+  `cos(角度)` / `tan(角度)` / `asin(値)` / `acos(値)` /
+  `atan(値)` / `atan2(y, x)` / `hypot(a, b)` / `degrees(角度)` /
+  `radians(度)` / `exp(数値)` / `log(数値)` / `log(数値, 底)` /
+  `log10(数値)` / `log2(数値)`：数学の拡充。定数は変数ではなく
+  引数なしの組み込みで返す（同名の変数・レシピと衝突しない）。
+  角度はラジアンで書き、`radians` で度から、`degrees` で度へ
+  変換する。`log` は自然対数で、底を指定した場合はその底の
+  対数。結果は小数。定義域の外（`asin` / `acos` の -1 から 1
+  の外、0 以下の対数、底が 1 や 0 以下）・大きすぎる入力や
+  結果・数値でない引数や引数の個数違いは行番号付きの日本語
+  実行エラー（`try` / `rescue` で受け止められる）。対話モード
+  でも同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
 - `ask 質問`：質問を表示して 1 行の入力を文字列で返す式。質問は因子
   （文字列・変数・括弧など）で書き、表示形式で出す。入力は変換しない。

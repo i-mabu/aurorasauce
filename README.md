@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.19.0 |
+| バージョン | v1.20.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -203,6 +203,21 @@
   られる）。対話モードでも同じで、`:help` に使い方を
   表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/counting.asl` による実行例
+- 数学の拡充（Phase 23）：定数は引数なしの組み込みレシピ
+  `pi()`（円周率）/ `e()`（自然対数の底）/ `tau()`（円周率の
+  2 倍）で受け取れる。三角関数は `sin(角度)` / `cos(角度)` /
+  `tan(角度)`、逆三角関数は `asin(値)` / `acos(値)` /
+  `atan(値)` / `atan2(y, x)`、斜辺は `hypot(a, b)` で求められる。
+  角度はラジアンで書き、`radians(度)` で度から、`degrees(角度)`
+  で度へ変換できる。指数・対数は `exp(数値)`（e の累乗）、
+  `log(数値)`（自然対数。`log(数値, 底)` で底の指定も可）、
+  `log10(数値)` / `log2(数値)` が使える。結果は小数で、
+  定義域の外（`asin` / `acos` の -1 から 1 の外、0 以下の
+  対数、底が 1 や 0 以下など）・大きすぎる入力や結果・数値で
+  ない引数は行番号付きの日本語エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じで、`:help` に使い方を
+  表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/geometry.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -237,6 +252,7 @@ asl run examples/plating.asl
 asl run examples/ranking.asl
 asl run examples/gathering.asl
 asl run examples/counting.asl
+asl run examples/geometry.asl
 asl repl
 ```
 
