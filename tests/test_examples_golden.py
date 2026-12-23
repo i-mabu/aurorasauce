@@ -684,6 +684,25 @@ EXPECTED = {
         "AURORA: 卵です\n"
         "AURORA: 省略記号より短くはできません\n"
     ),
+    "almanac.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: false\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 2026-12-31\n"
+        'AURORA: ["2026-12-23", "2026-12-24", "2026-12-25"]\n'
+        "AURORA: 2026-12-23\n"
+        "AURORA: 2026-12-25\n"
+        "AURORA: 2026-10-01\n"
+        "AURORA: 2026-12-31\n"
+        "AURORA: 26\n"
+        "AURORA: 25\n"
+        "AURORA: その曜日はありません\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

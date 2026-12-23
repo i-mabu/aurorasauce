@@ -532,6 +532,21 @@ _BUILTIN_ARITY = {
     "date_text": 1,
     "add_business_days": 2,
     "business_days_between": 2,
+    # 📅 日付と時刻の拡充 3（Phase 50）。形の判定・前後と
+    # 同日の判定、範囲内かの判定と範囲への寄せ、日付の並び、
+    # 第何曜日・四半期の初めと終わり、満年齢。
+    "is_valid_date": 1,
+    "is_valid_datetime": 1,
+    "is_before": 2,
+    "is_after": 2,
+    "is_same_day": 2,
+    "is_between_dates": 3,
+    "clamp_date": 3,
+    "date_range": 2,
+    "nth_weekday_of_month": 4,
+    "start_of_quarter": 1,
+    "end_of_quarter": 1,
+    "age_on": 2,
     "read_file": 1,
     "write_file": 2,
     "append_file": 2,
@@ -845,6 +860,18 @@ _DATE_BUILTINS = frozenset(
         "date_text",
         "add_business_days",
         "business_days_between",
+        "is_valid_date",
+        "is_valid_datetime",
+        "is_before",
+        "is_after",
+        "is_same_day",
+        "is_between_dates",
+        "clamp_date",
+        "date_range",
+        "nth_weekday_of_month",
+        "start_of_quarter",
+        "end_of_quarter",
+        "age_on",
     }
 )
 
@@ -6153,6 +6180,158 @@ class Evaluator:
                 values[0], line, name, "秒数"
             )
             return self._duration_text(seconds)
+        if name in ("is_valid_date", "is_valid_datetime"):
+            # 📅 形として読めるかだけを返す（is_valid_json と同じ
+            # 流儀で、文字列でない引数はエラー）。日付だけの形と
+            # 時刻つきの形は区別する。前後の空白は許す。
+            text = self._require_string(values[0], line, name)
+            matched = _DATE_TEXT.fullmatch(text.strip())
+            if matched is None:
+                return False
+            if (matched.groups()[3] is not None) != (
+                name == "is_valid_datetime"
+            ):
+                return False
+            try:
+                self._parse_moment(text, line, name)
+            except AslRuntimeError:
+                return False
+            return True
+        if name in ("is_before", "is_after", "is_same_day"):
+            first, _ = self._parse_moment(values[0], line, name)
+            second, _ = self._parse_moment(values[1], line, name)
+            if name == "is_same_day":
+                # 📅 同じ日かどうかは日付部分だけを見る。
+                return first.date() == second.date()
+            # 📅 前後は時刻まで比べる（日付だけの入力は 0 時。
+            # 同じ時刻は前でも後でもない）。
+            if name == "is_before":
+                return first < second
+            return first > second
+        if name in ("is_between_dates", "clamp_date"):
+            moment, has_time = self._parse_moment(
+                values[0], line, name
+            )
+            lower, lower_has_time = self._parse_moment(
+                values[1], line, name
+            )
+            upper, upper_has_time = self._parse_moment(
+                values[2], line, name
+            )
+            if lower > upper:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の下限は上限以下で"
+                    "書いてください"
+                )
+            if name == "is_between_dates":
+                # 📅 両端を含む（数値の between と同じ流儀）。
+                return lower <= moment <= upper
+            # 📅 範囲への寄せは、選ばれた側の形のまま返す
+            # （数値の clamp が下限・上限そのものを返すのと
+            # 同じ流儀。時刻つきの下限へ寄せたら時刻も残る）。
+            if moment < lower:
+                chosen, chosen_has_time = lower, lower_has_time
+            elif moment > upper:
+                chosen, chosen_has_time = upper, upper_has_time
+            else:
+                chosen, chosen_has_time = moment, has_time
+            if chosen_has_time:
+                return self._format_moment(chosen)
+            return chosen.date().isoformat()
+        if name == "date_range":
+            start, _ = self._parse_moment(values[0], line, name)
+            end, _ = self._parse_moment(values[1], line, name)
+            # 📅 日付部分だけを見て、両端を含む日付の並びを返す
+            # （時刻は見ない）。開始が終了より後なら空のリスト。
+            count = (end.date() - start.date()).days + 1
+            if count <= 0:
+                return []
+            if count > _LIST_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: date_range の結果は "
+                    f"{_LIST_RESULT_LIMIT} 個までです"
+                )
+            first_day = start.date()
+            return [
+                (
+                    first_day + datetime.timedelta(days=offset)
+                ).isoformat()
+                for offset in range(count)
+            ]
+        if name == "nth_weekday_of_month":
+            year = self._require_integer(values[0], line, name, "年")
+            month = self._require_integer(
+                values[1], line, name, "月"
+            )
+            weekday = self._require_integer(
+                values[2], line, name, "曜日番号"
+            )
+            nth = self._require_integer(
+                values[3], line, name, "何番目か"
+            )
+            if not 1 <= weekday <= 7:
+                raise AslRuntimeError(
+                    f"line {line}: nth_weekday_of_month の曜日番号は"
+                    "月曜が 1、日曜が 7 の範囲で書いてください"
+                )
+            if nth == 0 or not -5 <= nth <= 5:
+                raise AslRuntimeError(
+                    f"line {line}: nth_weekday_of_month の何番目かは"
+                    "1 から 5、または末尾から数える -1 から -5 で"
+                    "書いてください"
+                )
+            # 📅 年・月の範囲は date と同じ決まりで確かめる。
+            first = self._make_moment(
+                [year, month, 1], line, name
+            ).date()
+            month_days = self._days_in_month(year, month)
+            matches = [
+                day
+                for day in range(1, month_days + 1)
+                if first.replace(day=day).isoweekday() == weekday
+            ]
+            index = nth - 1 if nth > 0 else len(matches) + nth
+            if not 0 <= index < len(matches):
+                raise AslRuntimeError(
+                    f"line {line}: nth_weekday_of_month のその曜日は"
+                    "その月にありません"
+                )
+            return first.replace(day=matches[index]).isoformat()
+        if name in ("start_of_quarter", "end_of_quarter"):
+            moment, has_time = self._parse_moment(
+                values[0], line, name
+            )
+            # 📅 四半期は 1〜3 月・4〜6 月・7〜9 月・10〜12 月
+            # （quarter と同じ流儀）。
+            first_month = (moment.month - 1) // 3 * 3 + 1
+            if name == "start_of_quarter":
+                shifted = moment.replace(month=first_month, day=1)
+            else:
+                last_month = first_month + 2
+                shifted = moment.replace(
+                    month=last_month,
+                    day=self._days_in_month(moment.year, last_month),
+                )
+            # 📅 日付だけの入力は日付のまま、日時入力は時刻を
+            # 保ったまま日時で返す。
+            if has_time:
+                return self._format_moment(shifted)
+            return shifted.date().isoformat()
+        if name == "age_on":
+            birth, _ = self._parse_moment(values[0], line, name)
+            on, _ = self._parse_moment(values[1], line, name)
+            # 📅 満年齢は日付部分だけを見る（時刻は見ない）。
+            # 2 月 29 日生まれは、うるう年でない年は 3 月 1 日に
+            # 年を取るものとして数える。
+            if on.date() < birth.date():
+                raise AslRuntimeError(
+                    f"line {line}: age_on の対象日は誕生日以降で"
+                    "書いてください"
+                )
+            age = on.year - birth.year
+            if (on.month, on.day) < (birth.month, birth.day):
+                age -= 1
+            return age
         if name in ("days_between", "seconds_between"):
             start, _ = self._parse_moment(values[0], line, name)
             end, _ = self._parse_moment(values[1], line, name)

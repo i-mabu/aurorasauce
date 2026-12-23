@@ -432,6 +432,17 @@ def run_repl(
                     "ensure_prefix / ensure_suffix で先頭・末尾の"
                     "保証ができます。"
                 )
+                print(
+                    "is_valid_date / is_valid_datetime(文字列) で"
+                    "日付・日時の形の判定、is_before / is_after / "
+                    "is_same_day で前後と同日の判定、"
+                    "is_between_dates / clamp_date で範囲の判定と"
+                    "寄せ、date_range で日付の並び、"
+                    "nth_weekday_of_month(年, 月, 曜日番号, 何番目か) "
+                    "で第何曜日、start_of_quarter / "
+                    "end_of_quarter で四半期の初めと終わり、"
+                    "age_on(誕生日, 対象日) で満年齢が求められます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
