@@ -305,6 +305,27 @@ EXPECTED = {
         '"changed": ["牛乳"]}\n'
         "AURORA: 変換後のキーが重なっています\n"
     ),
+    "naming.asl": (
+        "AURORA: egg_milk_http_server\n"
+        "AURORA: eggMilkPowder\n"
+        "AURORA: egg-milk-powder\n"
+        "AURORA: カタカナ\n"
+        "AURORA: cafe かっこう\n"
+        "AURORA: たまご\n"
+        "AURORA: aabcc\n"
+        "AURORA: まごた\n"
+        "AURORA: ごたま\n"
+        'AURORA: ["たまご", "と牛乳"]\n'
+        'AURORA: ["卵を割る。", "牛乳を入れる！", '
+        '"よく混ぜる"]\n'
+        'AURORA: ["材料", ": ", "卵: 2個"]\n'
+        'AURORA: ["材料: 卵", ": ", "2個"]\n'
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 塊の文字数は 1 以上です\n"
+    ),
     "lineup.asl": (
         "AURORA: [1, 2, 3, 4, 5]\n"
         "AURORA: [10, 7, 4, 1]\n"

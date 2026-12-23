@@ -548,6 +548,18 @@ def run_repl(
                     "保証ができます。"
                 )
                 print(
+                    "snake_case / camel_case / kebab_case(文字列) で"
+                    "識別子形式への変換、normalize_text で正規化、"
+                    "strip_accents でアクセントの除去、"
+                    "squeeze_chars で同じ文字の連続の圧縮、"
+                    "rotate_text(文字列, 文字数) で回転、"
+                    "split_chunks(文字列, 文字数) で塊への分割、"
+                    "split_sentences で文への分割、"
+                    "partition_text / rpartition_text で区切りでの"
+                    "3 分割、is_ascii / is_alphanumeric で判定が"
+                    "できます。"
+                )
+                print(
                     "is_valid_date / is_valid_datetime(文字列) で"
                     "日付・日時の形の判定、is_before / is_after / "
                     "is_same_day で前後と同日の判定、"

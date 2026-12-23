@@ -331,6 +331,23 @@ _BUILTIN_ARITY = {
     "truncate_text": (2, 3),
     "ensure_prefix": 2,
     "ensure_suffix": 2,
+    # 🔤 文字列の拡充 5（Phase 60）。識別子形式への変換、
+    # 正規化・アクセント除去・連続の圧縮・回転、塊・文・
+    # 区切りでの分割、ASCII・英数字の判定。normalize_text の
+    # 形式と squeeze_chars の対象文字は省略できる。
+    "snake_case": 1,
+    "camel_case": 1,
+    "kebab_case": 1,
+    "normalize_text": (1, 2),
+    "strip_accents": 1,
+    "squeeze_chars": (1, 2),
+    "rotate_text": 2,
+    "split_chunks": 2,
+    "split_sentences": 1,
+    "partition_text": 2,
+    "rpartition_text": 2,
+    "is_ascii": 1,
+    "is_alphanumeric": 1,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -2296,6 +2313,163 @@ class Evaluator:
                     f"{_TEXT_RESULT_LIMIT} 文字までです"
                 )
             return result
+        if name in ("snake_case", "camel_case", "kebab_case"):
+            # 🔤 空白・記号の区切りと、大文字で始まる単語の境目
+            # （HTTPServer のような略語の終わりも含む）で分けた
+            # 単語を、識別子の形式へそろえる。単語が無ければ
+            # 空の文字列。
+            words = self._case_words(text)
+            if name == "snake_case":
+                return "_".join(word.lower() for word in words)
+            if name == "kebab_case":
+                return "-".join(word.lower() for word in words)
+            if not words:
+                return ""
+            return words[0].lower() + "".join(
+                word[:1].upper() + word[1:].lower()
+                for word in words[1:]
+            )
+        if name == "normalize_text":
+            form = "NFC"
+            if len(values) == 2:
+                form = self._require_string(values[1], line, name)
+                if form not in ("NFC", "NFD", "NFKC", "NFKD"):
+                    raise AslRuntimeError(
+                        f"line {line}: normalize_text の形式は "
+                        '"NFC" / "NFD" / "NFKC" / "NFKD" '
+                        "のどれかで書いてください"
+                    )
+            # 🔤 Unicode 正規化で、見た目が同じ文字列の内部の
+            # 形をそろえる。省略時は NFC（合成形）。
+            return unicodedata.normalize(form, text)
+        if name == "strip_accents":
+            # 🔤 分解してから結合記号（アクセントや濁点）だけを
+            # 取り除き、合成形へ戻す。é は e に、が は か に
+            # なる。
+            decomposed = unicodedata.normalize("NFKD", text)
+            return unicodedata.normalize(
+                "NFC",
+                "".join(
+                    char
+                    for char in decomposed
+                    if unicodedata.category(char) != "Mn"
+                ),
+            )
+        if name == "squeeze_chars":
+            targets = None
+            if len(values) == 2:
+                targets = self._require_string(values[1], line, name)
+                if not targets:
+                    raise AslRuntimeError(
+                        f"line {line}: squeeze_chars の対象文字は"
+                        "空にできません"
+                    )
+            # 🔤 同じ文字の連続を 1 文字に圧縮する。対象文字を
+            # 書いた場合は、その文字の連続だけを圧縮する。
+            squeezed: list[str] = []
+            for char in text:
+                if (
+                    squeezed
+                    and squeezed[-1] == char
+                    and (targets is None or char in targets)
+                ):
+                    continue
+                squeezed.append(char)
+            return "".join(squeezed)
+        if name == "rotate_text":
+            count = self._require_integer(
+                values[1], line, name, "回す文字数"
+            )
+            # 🔤 先頭の文字を末尾へ回す（負の数は逆向き）。
+            # 文字数以上の指定は一周した分を差し引く。
+            if not text:
+                return text
+            shift = count % len(text)
+            return text[shift:] + text[:shift]
+        if name == "split_chunks":
+            size = self._require_integer(
+                values[1], line, name, "塊の文字数"
+            )
+            if size < 1:
+                raise AslRuntimeError(
+                    f"line {line}: split_chunks の塊の文字数は "
+                    "1 以上で書いてください"
+                )
+            if size > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: split_chunks の塊の文字数は "
+                    f"{_TEXT_RESULT_LIMIT} までです"
+                )
+            # 🔤 先頭から指定の文字数ずつの塊に分ける。最後の
+            # 塊は短くなることがあり、空の文字列は空のリスト。
+            return [
+                text[start : start + size]
+                for start in range(0, len(text), size)
+            ]
+        if name == "split_sentences":
+            # 🔤 文末の記号（。！？.!?）で分けて、記号は文に
+            # 残す。数字に挟まれたピリオド（小数点）は文の
+            # 区切りにしない。文の前後の空白は取り除き、
+            # 空の文字列・空白だけの文字列は空のリスト。
+            sentences: list[str] = []
+            start = 0
+            for index, char in enumerate(text):
+                if char not in "。！？.!?":
+                    continue
+                if (
+                    char == "."
+                    and 0 < index < len(text) - 1
+                    and text[index - 1].isdigit()
+                    and text[index + 1].isdigit()
+                ):
+                    continue
+                # 🔤 「...」や「！？」のように文末の記号が続く
+                # 場合は、最後の記号までを 1 つの文にする。
+                if text[index + 1 : index + 2] in (
+                    "。",
+                    "！",
+                    "？",
+                    ".",
+                    "!",
+                    "?",
+                ):
+                    continue
+                sentence = text[start : index + 1].strip()
+                if sentence:
+                    sentences.append(sentence)
+                start = index + 1
+            tail = text[start:].strip()
+            if tail:
+                sentences.append(tail)
+            return sentences
+        if name in ("partition_text", "rpartition_text"):
+            separator = self._require_string(values[1], line, name)
+            if not separator:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の区切りは"
+                    "空にできません"
+                )
+            # 🔤 区切りの最初（rpartition_text は最後）の場所で
+            # [前, 区切り, 後ろ] の 3 つに分ける。区切りが
+            # 無ければ、区切りと後ろ（前側の場合は前と区切り）
+            # が空の文字列になる。
+            if name == "partition_text":
+                before, found, after = text.partition(separator)
+            else:
+                before, found, after = text.rpartition(separator)
+            return [before, found, after]
+        if name == "is_ascii":
+            # 🔤 ASCII の文字だけか。空の文字列は true。
+            return text.isascii()
+        if name == "is_alphanumeric":
+            # 🔤 文字（仮名・漢字・アルファベットなど）と十進
+            # 数字だけか。空の文字列は false（is_digits /
+            # is_letters と同じ流儀）。
+            return bool(text) and all(
+                unicodedata.category(char).startswith("L")
+                or unicodedata.category(char) == "Nd"
+                for char in text
+            )
         # 🔤 split は区切りで分けてリストにする。空の区切りは弾く。
         separator = self._require_string(values[1], line, name)
         if not separator:
@@ -10169,6 +10343,42 @@ class Evaluator:
         value = ((value ^ (value >> 30)) * 0xBF58476D1CE4E5B9) & _MASK64
         value = ((value ^ (value >> 27)) * 0x94D049BB133111EB) & _MASK64
         return value ^ (value >> 31)
+
+    @staticmethod
+    def _case_words(text: str) -> list[str]:
+        # 🔤 識別子形式への変換で使う単語分け。文字と十進数字
+        # 以外は区切りとし、大文字で始まる単語の境目でも分ける
+        # （eggMilk は egg と Milk、HTTPServer は HTTP と
+        # Server）。数字は前後の単語に付けたままにする。
+        words: list[str] = []
+        current: list[str] = []
+        for index, char in enumerate(text):
+            category = unicodedata.category(char)
+            if not (category.startswith("L") or category == "Nd"):
+                if current:
+                    words.append("".join(current))
+                    current = []
+                continue
+            if current and category.startswith("Lu"):
+                previous = current[-1]
+                following = text[index + 1 : index + 2]
+                if (
+                    unicodedata.category(previous).startswith("Ll")
+                    or unicodedata.category(previous) == "Nd"
+                    or (
+                        unicodedata.category(previous).startswith("Lu")
+                        and following
+                        and unicodedata.category(following).startswith(
+                            "Ll"
+                        )
+                    )
+                ):
+                    words.append("".join(current))
+                    current = []
+            current.append(char)
+        if current:
+            words.append("".join(current))
+        return words
 
     @staticmethod
     def _split_lines(text: str) -> list[str]:
