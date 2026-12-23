@@ -468,6 +468,22 @@ EXPECTED = {
         "AURORA: 2026-W53-5\n"
         "AURORA: 曜日番号は月曜が 1、日曜が 7 です\n"
     ),
+    "filing.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: false\n"
+        "AURORA: journal/2026/memo.txt\n"
+        "AURORA: memo.txt\n"
+        "AURORA: memo.md.txt\n"
+        "AURORA: archive.tar\n"
+        "AURORA: journal/note.txt\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: false\n"
+        "AURORA: 拡張子が必要です\n"
+    ),
     "seasons.asl": (
         "AURORA: [[0, 1, 2, 3, 4, 5, 6], "
         "[7, 8, 9, 10, 11, 12, 13], "

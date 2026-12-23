@@ -233,6 +233,17 @@ def run_repl(
                     "ファイルの選択ができます。"
                 )
                 print(
+                    "is_valid_file_name / is_readable_path / "
+                    "is_writable_path で名前と読み書きの判定、"
+                    "ensure_extension / remove_extension / "
+                    "with_path_stem / expand_home_path で名前と"
+                    "パスの変換、current_folder / home_folder で"
+                    "フォルダの取得、list_files_with_extension / "
+                    "count_entries で拡張子別の一覧と件数、"
+                    "oldest_file / smallest_file で古い・小さい"
+                    "ファイルの選択ができます。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"

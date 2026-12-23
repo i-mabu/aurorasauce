@@ -828,6 +828,24 @@ _BUILTIN_ARITY = {
     "read_link": 1,
     "newest_file": 1,
     "largest_file": 1,
+    # 📁 ファイルとパスの拡充 5（Phase 73）。名前の検証と
+    # 読み書き可否の判定、拡張子・名前の変換、ホームの展開、
+    # 現在・ホームフォルダ、拡張子別の一覧と件数、古い・
+    # 小さいファイルの選択。count_entries は引数なしで作業
+    # フォルダを指す。
+    "is_valid_file_name": 1,
+    "is_readable_path": 1,
+    "is_writable_path": 1,
+    "ensure_extension": 2,
+    "remove_extension": 1,
+    "with_path_stem": 2,
+    "expand_home_path": 1,
+    "current_folder": 0,
+    "home_folder": 0,
+    "list_files_with_extension": 2,
+    "count_entries": (0, 1),
+    "oldest_file": 1,
+    "smallest_file": 1,
     "parse_json": 1,
     "to_json": 1,
     # 🧾 データ形式の拡充（Phase 41）。JSON の検証・整形・
@@ -1229,6 +1247,19 @@ _FILE_BUILTINS = frozenset(
         "read_link",
         "newest_file",
         "largest_file",
+        "is_valid_file_name",
+        "is_readable_path",
+        "is_writable_path",
+        "ensure_extension",
+        "remove_extension",
+        "with_path_stem",
+        "expand_home_path",
+        "current_folder",
+        "home_folder",
+        "list_files_with_extension",
+        "count_entries",
+        "oldest_file",
+        "smallest_file",
     }
 )
 
@@ -9143,11 +9174,24 @@ class Evaluator:
             "is_path_root",
         ):
             return self._path_expansion4(name, values, line)
+        if name in ("current_folder", "home_folder"):
+            return str(
+                Path.cwd() if name == "current_folder" else Path.home()
+            )
+        if name in (
+            "is_valid_file_name",
+            "ensure_extension",
+            "remove_extension",
+            "with_path_stem",
+            "expand_home_path",
+        ):
+            return self._path_expansion5(name, values, line)
         if name in (
             "list_files",
             "list_files_recursive",
             "list_folders",
             "list_regular_files",
+            "count_entries",
         ) and not values:
             path_text = "."
         else:
@@ -9189,6 +9233,13 @@ class Evaluator:
             return self._list_entries_by_kind(
                 name, path, path_text, line
             )
+        if name in ("is_readable_path", "is_writable_path"):
+            return os.access(
+                path,
+                os.R_OK if name == "is_readable_path" else os.W_OK,
+            )
+        if name in ("list_files_with_extension", "count_entries"):
+            return self._file_expansion5(name, values, path, path_text, line)
         if name in (
             "is_empty_folder",
             "is_empty_file",
@@ -9196,6 +9247,8 @@ class Evaluator:
             "read_link",
             "newest_file",
             "largest_file",
+            "oldest_file",
+            "smallest_file",
         ):
             return self._file_expansion4(name, path, path_text, line)
         if name == "list_files":
@@ -9958,14 +10011,18 @@ class Evaluator:
         if not entries:
             return None
         try:
-            if name == "newest_file":
-                best = max(entry.stat().st_mtime for entry in entries)
+            if name in ("newest_file", "oldest_file"):
+                pick = max if name == "newest_file" else min
+                best = pick(entry.stat().st_mtime for entry in entries)
                 return min(
                     entry.name
                     for entry in entries
                     if entry.stat().st_mtime == best
                 )
-            best_size = max(entry.stat().st_size for entry in entries)
+            pick_size = max if name == "largest_file" else min
+            best_size = pick_size(
+                entry.stat().st_size for entry in entries
+            )
             return min(
                 entry.name
                 for entry in entries
@@ -9976,6 +10033,177 @@ class Evaluator:
                 f"line {line}: ファイルの情報を読めません: "
                 f"{path_text} ({error})"
             ) from None
+
+
+    # 📁 拡張子の形の確認（Phase 73）。点付きでもよく、区切りや
+    # 点や空白や空の拡張子は受け付けない（has_extension と
+    # 同じ決まり）。点なしの拡張子を返す。
+    @staticmethod
+    def _require_extension(
+        value: object, line: int, name: str
+    ) -> str:
+        if not isinstance(value, str):
+            raise AslRuntimeError(
+                f"line {line}: {name} の拡張子は"
+                "文字列で書いてください"
+            )
+        extension = value.removeprefix(".")
+        if (
+            not extension
+            or extension != extension.strip()
+            or any(mark in extension for mark in './\\\x00')
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} の拡張子に"
+                "区切りや点や空白は入れられません"
+            )
+        return extension
+
+    # 📁 名前の検証とパス文字列の変換（Phase 73）。実在は
+    # 確かめない。is_valid_file_name は区切りを含まない 1 つの
+    # 名前として使えるかで、使えない文字・末尾の点や空白・
+    # 予約名は false、文字列でない引数はエラーにする。
+    # expand_home_path は先頭の "~" だけをホームフォルダへ
+    # 広げ、"~名前" の形は受け付けない。
+    def _path_expansion5(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        if name == "is_valid_file_name":
+            value = values[0]
+            if not isinstance(value, str):
+                raise AslRuntimeError(
+                    f"line {line}: is_valid_file_name の名前は"
+                    "文字列で書いてください"
+                )
+            if (
+                not value.strip()
+                or value in (".", "..")
+                or value != value.strip()
+                or value.endswith(".")
+                or any(
+                    mark in value for mark in '/\\<>:"|?*\x00'
+                )
+                or any(ord(mark) < 32 for mark in value)
+            ):
+                return False
+            stem = value.split(".", 1)[0].upper()
+            reserved = {"CON", "PRN", "AUX", "NUL"} | {
+                f"{prefix}{number}"
+                for prefix in ("COM", "LPT")
+                for number in range(1, 10)
+            }
+            return stem not in reserved
+        target_text = self._require_path(values[0], line, name)
+        target = Path(target_text)
+        if name == "expand_home_path":
+            if target_text == "~":
+                return str(Path.home())
+            if target_text.startswith("~" + os.sep):
+                return str(Path(Path.home(), target_text[2:]))
+            if target_text.startswith("~"):
+                raise AslRuntimeError(
+                    f"line {line}: expand_home_path は先頭の"
+                    "「~」だけを広げられます"
+                    "（「~名前」の形は書けません）"
+                )
+            return target_text
+        if not target.name or target.name in (".", ".."):
+            raise AslRuntimeError(
+                f"line {line}: {name} のパスには名前が必要です"
+            )
+        parent = str(target.parent)
+        if name == "ensure_extension":
+            extension = self._require_extension(values[1], line, name)
+            if target.suffix == f".{extension}":
+                return target_text
+            base = target_text
+            if target.name.endswith("."):
+                base = target_text[:-1]
+            return f"{base}.{extension}"
+        if name == "remove_extension":
+            stem = target.stem
+            if (
+                not target.suffix
+                and target.name.endswith(".")
+                and target.name not in (".", "..")
+            ):
+                stem = target.name[:-1]
+            return (
+                stem
+                if parent == "."
+                else str(Path(parent, stem))
+            )
+        # 📁 with_path_stem は拡張子を保ったまま名前の本体だけを
+        # 付け替える。末尾の点だけの名前は点を残す。
+        stem_text = values[1]
+        if not isinstance(stem_text, str):
+            raise AslRuntimeError(
+                f"line {line}: with_path_stem の名前は"
+                "文字列で書いてください"
+            )
+        if (
+            not stem_text.strip()
+            or stem_text in (".", "..")
+            or stem_text != stem_text.strip()
+            or stem_text.endswith(".")
+            or any(mark in stem_text for mark in '/\\\x00')
+        ):
+            raise AslRuntimeError(
+                f"line {line}: with_path_stem の名前に"
+                "区切りは入れられません"
+            )
+        suffix = target.suffix
+        if (
+            not suffix
+            and target.name.endswith(".")
+            and target.name not in (".", "..")
+        ):
+            suffix = "."
+        new_name = f"{stem_text}{suffix}"
+        return (
+            new_name
+            if parent == "."
+            else str(Path(parent, new_name))
+        )
+
+    # 📁 拡張子別の一覧と直下の件数（Phase 73）。一覧は直下の
+    # 通常ファイルだけを文字コード順に返し、リンクは入れない
+    # （list_regular_files と同じ流儀）。拡張子の大文字・
+    # 小文字は区別する。count_entries はリンクや隠しものも
+    # 含めた直下の全部を数える。
+    def _file_expansion5(
+        self,
+        name: str,
+        values: list[object],
+        path: Path,
+        path_text: str,
+        line: int,
+    ) -> object:
+        if not path.is_dir():
+            if path.is_symlink() or path.exists():
+                raise AslRuntimeError(
+                    f"line {line}: フォルダではありません: {path_text}"
+                )
+            raise AslRuntimeError(
+                f"line {line}: フォルダが見つかりません: {path_text}"
+            )
+        try:
+            entries = list(path.iterdir())
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: フォルダの一覧を読めません: "
+                f"{path_text} ({error})"
+            ) from None
+        if name == "count_entries":
+            return len(entries)
+        extension = self._require_extension(values[1], line, name)
+        return sorted(
+            entry.name
+            for entry in entries
+            if entry.is_file()
+            and not entry.is_symlink()
+            and entry.suffix == f".{extension}"
+        )
 
     # 📁 名前変更と複写（Phase 25）。移動先・複写先にすでに
     # 何かあれば上書きせずエラーで止める（取り返しがつかない
