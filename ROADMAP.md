@@ -1330,3 +1330,29 @@
   `remaining_percent(使った分, 全体)`：残りの割合
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧺 Phase 80: リストの拡充 6
+
+- ✅ `suffixes(list)`：全体から空のリストまで
+  末尾からの部分リスト（長い順）
+- ✅ `take_last(list, 個数)` / `drop_last(list, 個数)`：
+  末尾の取り出しと落とし（個数は 0 以上、
+  要素数より多ければある分だけ）
+- ✅ `take_until_value(list, 値)` /
+  `drop_until_value(list, 値)`：最初にその値が
+  現れる場所での分割（手前は値を含めず、
+  その場所からは値を含む。無ければ手前は全部、
+  その場所からは空のリスト）
+- ✅ `repeat_list(list, 回数)`：リスト全体の繰り返し。
+  `replace_range(list, 開始位置, 終了位置, list)`：
+  範囲の置き換え（終了位置の要素は残る）
+- ✅ `count_distinct(list)`：重複を除いた種類数。
+  `mode_value(list)` / `least_common_value(list)`：
+  最も多い・少ない値（同点は先に現れた値。
+  空のリストはエラー）。`value_ratio(list, 値)`：
+  その値が占める割合（空のリストはエラー）
+- ✅ `is_palindrome_list(list)`：回文の判定。
+  `contains_sublist(list, list)`：連続した部分の
+  包含判定（空のリストはどこにでも現れる）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
