@@ -478,6 +478,23 @@ EXPECTED = {
         "AURORA: shopping\n"
         "AURORA: false\n"
     ),
+    # 📁 作業フォルダ（一時フォルダ）に保存場所を作って確かめる。
+    "storage.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: フォルダ\n"
+        "AURORA: ファイル\n"
+        "AURORA: なし\n"
+        'AURORA: ["beans.txt", "dry/rice.txt", "empty.txt"]\n'
+        "AURORA: 10\n"
+        "AURORA: storage/beans.md\n"
+        "AURORA: storage/beans\n"
+        'AURORA: ["storage", "dry", "rice.txt"]\n'
+        "AURORA: storage/beans.txt\n"
+        "AURORA: dry/rice.txt\n"
+        "AURORA: storage/empty_box\n"
+        "AURORA: 中身があるので消せません\n"
+    ),
     "scaling.asl": (
         "AURORA: 3\n"
         "AURORA: -1\n"

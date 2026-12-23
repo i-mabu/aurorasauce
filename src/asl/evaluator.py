@@ -477,6 +477,22 @@ _BUILTIN_ARITY = {
     "path_extension": 1,
     "path_stem": 1,
     "is_absolute_path": 1,
+    # 📁 ファイルとパスの拡充 2（Phase 40）。存在と種類の確認、
+    # 空ファイル作成・フォルダの用意と削除、入れ子の一覧と
+    # 大きさ、更新日時、拡張子の付け替えなどのパス操作。
+    # list_files_recursive は引数なしで作業フォルダを指す。
+    "path_exists": 1,
+    "path_kind": 1,
+    "touch_file": 1,
+    "ensure_folder": 1,
+    "delete_folder": 1,
+    "list_files_recursive": (0, 1),
+    "folder_size": 1,
+    "file_modified": 1,
+    "replace_extension": 2,
+    "path_parts": 1,
+    "normalize_path": 1,
+    "relative_path": 2,
     "parse_json": 1,
     "to_json": 1,
     # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
@@ -613,6 +629,18 @@ _FILE_BUILTINS = frozenset(
         "path_extension",
         "path_stem",
         "is_absolute_path",
+        "path_exists",
+        "path_kind",
+        "touch_file",
+        "ensure_folder",
+        "delete_folder",
+        "list_files_recursive",
+        "folder_size",
+        "file_modified",
+        "replace_extension",
+        "path_parts",
+        "normalize_path",
+        "relative_path",
     }
 )
 
@@ -3963,8 +3991,19 @@ class Evaluator:
                     return target.name[:-1]
                 return target.stem
             return target.is_absolute()
+        # 📁 パスの形だけを扱う拡充（Phase 40）。実在は確かめず、
+        # 区切りは実行環境の流儀で読んで返す。
+        if name in ("path_parts", "normalize_path"):
+            target_text = self._require_path(values[0], line, name)
+            if name == "path_parts":
+                return list(Path(target_text).parts)
+            return os.path.normpath(target_text)
+        if name == "replace_extension":
+            return self._replace_extension(values, line)
+        if name == "relative_path":
+            return self._relative_path(values, line)
         # 📁 list_files は引数なしで作業フォルダそのものを指す。
-        if name == "list_files" and not values:
+        if name in ("list_files", "list_files_recursive") and not values:
             path_text = "."
         else:
             path_text = self._require_path(values[0], line, name)
@@ -3980,8 +4019,54 @@ class Evaluator:
                 )
             except OSError:
                 return False
+        # 📁 種類を問わない存在確認と種類（Phase 40）。壊れた
+        # リンクも「ある」ものとして数え、種類はリンクを先に
+        # 見る（削除などリンク自体を対象にする流儀とそろえる）。
+        if name == "path_exists":
+            try:
+                return path.is_symlink() or path.exists()
+            except OSError:
+                return False
+        if name == "path_kind":
+            try:
+                if path.is_symlink():
+                    return "リンク"
+                if path.is_file():
+                    return "ファイル"
+                if path.is_dir():
+                    return "フォルダ"
+                if path.exists():
+                    return "その他"
+            except OSError:
+                pass
+            return "なし"
         if name == "list_files":
             return self._list_files(path, path_text, line)
+        if name == "list_files_recursive":
+            return self._list_files_recursive(path, path_text, line)
+        if name == "folder_size":
+            return self._folder_size(path, path_text, line)
+        if name == "touch_file":
+            return self._touch_file(path, path_text, line)
+        if name == "ensure_folder":
+            return self._ensure_folder(path, path_text, line)
+        if name == "delete_folder":
+            return self._delete_folder(path, path_text, line)
+        if name == "file_modified":
+            self._require_file(
+                path, path_text, line, "更新日時を読めません"
+            )
+            try:
+                moment = datetime.datetime.fromtimestamp(
+                    path.stat().st_mtime
+                )
+            except OSError as error:
+                raise AslRuntimeError(
+                    f"line {line}: "
+                    f"{self._file_error('更新日時を読めません', path_text, error)}"
+                ) from None
+            # 📁 now と同じ「2026-12-23 13:05:09」の形（ローカル時刻）。
+            return moment.strftime("%Y-%m-%d %H:%M:%S")
         if name == "make_folder":
             return self._make_folder(path, path_text, line)
         if name == "delete_file":
@@ -4163,6 +4248,235 @@ class Evaluator:
                 f"{self._folder_error(path_text, error)}"
             ) from None
         return path_text
+
+    # 📁 空のファイルを用意する（Phase 40）。無ければ作り、
+    # あれば中身を変えずに更新日時だけを今にする。親フォルダは
+    # 作らない。フォルダや壊れたリンクはエラーで止める。
+    def _touch_file(
+        self, path: Path, path_text: str, line: int
+    ) -> str:
+        if path.is_dir() and not path.is_symlink():
+            raise AslRuntimeError(
+                f"line {line}: ファイルを用意できません"
+                f"（フォルダです）: {path_text}"
+            )
+        if path.is_symlink() and not path.exists():
+            raise AslRuntimeError(
+                f"line {line}: ファイルを用意できません"
+                f"（リンク先がありません）: {path_text}"
+            )
+        if path.exists() and not path.is_file():
+            raise AslRuntimeError(
+                f"line {line}: ファイルを用意できません"
+                f"（ファイルではありません）: {path_text}"
+            )
+        try:
+            path.touch(exist_ok=True)
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: "
+                f"{self._file_error('用意できません', path_text, error)}"
+            ) from None
+        return path_text
+
+    # 📁 フォルダを途中の分まで用意する（Phase 40）。すでに
+    # フォルダがあればそのまま成功し、途中にファイルがあれば
+    # エラーで止める（make_folder の「親は作らない」と役割を分ける）。
+    def _ensure_folder(
+        self, path: Path, path_text: str, line: int
+    ) -> str:
+        if path.is_dir():
+            return path_text
+        if path.is_symlink() or path.exists():
+            raise AslRuntimeError(
+                f"line {line}: フォルダを作れません"
+                f"（同じ名前のファイルがあります）: {path_text}"
+            )
+        try:
+            path.mkdir(parents=True, exist_ok=True)
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: "
+                f"{self._folder_error(path_text, error)}"
+            ) from None
+        return path_text
+
+    # 📁 空のフォルダだけを削除する（Phase 40）。中身がある
+    # フォルダは消さずにエラーで止める（取り返しがつかない
+    # ため）。リンクはリンク先を消さないよう対象にしない。
+    def _delete_folder(
+        self, path: Path, path_text: str, line: int
+    ) -> str:
+        if path.is_symlink():
+            raise AslRuntimeError(
+                f"line {line}: フォルダを削除できません"
+                f"（リンクです）: {path_text}"
+            )
+        if not path.exists():
+            raise AslRuntimeError(
+                f"line {line}: フォルダが見つかりません: {path_text}"
+            )
+        if not path.is_dir():
+            raise AslRuntimeError(
+                f"line {line}: フォルダを削除できません"
+                f"（フォルダではありません）: {path_text}"
+            )
+        try:
+            path.rmdir()
+        except OSError as error:
+            if isinstance(error, OSError) and any(path.iterdir()):
+                raise AslRuntimeError(
+                    f"line {line}: フォルダを削除できません"
+                    f"（中身があります）: {path_text}"
+                ) from None
+            raise AslRuntimeError(
+                f"line {line}: フォルダを削除できません: "
+                f"{path_text} ({error})"
+            ) from None
+        return path_text
+
+    # 📁 入れ子のファイル一覧（Phase 40）。指定フォルダからの
+    # 相対パスを文字コード順に並べて返す。隠しファイルも含み、
+    # フォルダへのリンクはたどらない（輪にならないため）。
+    # リンク自体はファイルとして数える。件数は上限まで。
+    def _list_files_recursive(
+        self, path: Path, path_text: str, line: int
+    ) -> list[str]:
+        if not path.is_dir():
+            if path.is_symlink() or path.exists():
+                raise AslRuntimeError(
+                    f"line {line}: フォルダではありません: {path_text}"
+                )
+            raise AslRuntimeError(
+                f"line {line}: フォルダが見つかりません: {path_text}"
+            )
+        found: list[str] = []
+
+        def _fail(error: OSError) -> None:
+            raise AslRuntimeError(
+                f"line {line}: フォルダの一覧を読めません: "
+                f"{path_text} ({error})"
+            )
+
+        for folder, subfolders, files in os.walk(
+            path, onerror=_fail, followlinks=False
+        ):
+            subfolders.sort()
+            for entry in sorted(files):
+                found.append(
+                    str(Path(folder, entry).relative_to(path))
+                )
+                if len(found) > 1000000:
+                    raise AslRuntimeError(
+                        f"line {line}: list_files_recursive の"
+                        "結果が多すぎます（1000000 件まで）"
+                    )
+        return sorted(found)
+
+    # 📁 フォルダ全体の大きさ（Phase 40）。入れ子のファイルの
+    # バイト数の合計で、隠しファイルも含む。リンクはたどらず
+    # 数にも入れない（リンク先を二重に数えないため）。
+    def _folder_size(
+        self, path: Path, path_text: str, line: int
+    ) -> int:
+        if not path.is_dir():
+            if path.is_symlink() or path.exists():
+                raise AslRuntimeError(
+                    f"line {line}: フォルダではありません: {path_text}"
+                )
+            raise AslRuntimeError(
+                f"line {line}: フォルダが見つかりません: {path_text}"
+            )
+        total = 0
+
+        def _fail(error: OSError) -> None:
+            raise AslRuntimeError(
+                f"line {line}: フォルダの大きさを読めません: "
+                f"{path_text} ({error})"
+            )
+
+        for folder, _subfolders, files in os.walk(
+            path, onerror=_fail, followlinks=False
+        ):
+            for entry in files:
+                target = Path(folder, entry)
+                if target.is_symlink():
+                    continue
+                try:
+                    total += target.stat().st_size
+                except OSError as error:
+                    _fail(error)
+        return total
+
+    # 📁 拡張子の付け替え（Phase 40）。新しい拡張子は点なしでも
+    # 点付きでもよく、空の文字列で拡張子を取り除く。実在は
+    # 確かめない。隠しファイルの先頭の点は名前の一部として残す。
+    def _replace_extension(
+        self, values: list[object], line: int
+    ) -> str:
+        target = Path(
+            self._require_path(values[0], line, "replace_extension")
+        )
+        extension = values[1]
+        if not isinstance(extension, str):
+            raise AslRuntimeError(
+                f"line {line}: replace_extension の拡張子は"
+                "文字列で書いてください"
+            )
+        extension = extension.removeprefix(".")
+        if (
+            extension != extension.strip()
+            or any(mark in extension for mark in './\\\x00')
+        ):
+            raise AslRuntimeError(
+                f"line {line}: replace_extension の拡張子に"
+                "区切りや点や空白は入れられません"
+            )
+        if not target.name or target.name in (".", ".."):
+            raise AslRuntimeError(
+                f"line {line}: replace_extension のパスには"
+                "名前が必要です"
+            )
+        # 📁 末尾の点だけの名前は path_stem と同じく点を取り除く。
+        stem = target.stem
+        if (
+            not target.suffix
+            and target.name.endswith(".")
+            and target.name not in (".", "..")
+        ):
+            stem = target.name[:-1]
+        new_name = f"{stem}.{extension}" if extension else stem
+        parent = str(target.parent)
+        if parent == ".":
+            return new_name
+        return str(Path(parent, new_name))
+
+    # 📁 基準フォルダからの相対パス（Phase 40）。文字列だけを
+    # 扱い実在は確かめない。絶対パス同士・相対パス同士だけを
+    # 比べ、同じ場所は "." を返す。
+    def _relative_path(
+        self, values: list[object], line: int
+    ) -> str:
+        target_text = self._require_path(
+            values[0], line, "relative_path"
+        )
+        start_text = self._require_path(
+            values[1], line, "relative_path"
+        )
+        if Path(target_text).is_absolute() != Path(
+            start_text
+        ).is_absolute():
+            raise AslRuntimeError(
+                f"line {line}: relative_path は絶対パス同士か"
+                "相対パス同士で書いてください"
+            )
+        try:
+            return os.path.relpath(target_text, start_text)
+        except ValueError:
+            raise AslRuntimeError(
+                f"line {line}: relative_path の 2 つのパスは"
+                "比べられません"
+            ) from None
 
     # 📁 名前変更と複写（Phase 25）。移動先・複写先にすでに
     # 何かあれば上書きせずエラーで止める（取り返しがつかない

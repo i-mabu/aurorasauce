@@ -205,6 +205,15 @@ def run_repl(
                     "is_absolute_path でパス操作ができます。"
                 )
                 print(
+                    "path_exists / path_kind で存在と種類、"
+                    "touch_file / ensure_folder / delete_folder で"
+                    "用意と削除、list_files_recursive / "
+                    "folder_size / file_modified で入れ子と大きさと"
+                    "更新日時、replace_extension / path_parts / "
+                    "normalize_path / relative_path でパスの"
+                    "付け替えと整えができます。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"
