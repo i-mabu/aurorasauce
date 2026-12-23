@@ -65,8 +65,13 @@
 # 名前変更・複写・大きさも組み込みレシピとして呼ぶ。上書きや
 # フォルダの削除のような取り返しのつかない操作は、行番号付きの
 # 日本語エラーで止める（黙って消したり上書きしたりしない）。
+# CSV の読み書き（Phase 26）も組み込みレシピとして呼ぶ。行の
+# リストと、見出し行を使う辞書のリストの 2 形式を用意し、読んだ
+# 値はすべて文字列にする（数として使うときは number で変換）。
 
+import csv
 import datetime
+import io
 import json
 import math
 import os
@@ -298,6 +303,12 @@ _BUILTIN_ARITY = {
     "file_size": 1,
     "parse_json": 1,
     "to_json": 1,
+    # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
+    # 使う辞書のリスト（records）の 2 形式。
+    "parse_csv": 1,
+    "to_csv": 1,
+    "parse_csv_records": 1,
+    "to_csv_records": 1,
     "sort": (1, 2),
     "sort_by": (2, 3),
     "unique": 1,
@@ -893,6 +904,13 @@ class Evaluator:
             return self._list_builtin(name, values, line)
         if name in ("parse_json", "to_json"):
             return self._json_builtin(name, values, line)
+        if name in (
+            "parse_csv",
+            "to_csv",
+            "parse_csv_records",
+            "to_csv_records",
+        ):
+            return self._csv_builtin(name, values, line)
         if name in _DATE_BUILTINS:
             return self._date_builtin(name, values, line)
         if name in (
@@ -1731,6 +1749,221 @@ class Evaluator:
                 ) from None
             finally:
                 seen.discard(id(value))
+
+    # 📌 CSV の読み書き（Phase 26）
+    def _csv_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📊 parse_csv / to_csv は行（文字列などのリスト）の
+        # リストと CSV 文字列を行き来し、parse_csv_records /
+        # to_csv_records は 1 行目を見出しとして辞書のリストと
+        # 行き来する。区切りはカンマだけで、読んだ値は変換せず
+        # すべて文字列にする（数として使うときは number で変換）。
+        if name in ("parse_csv", "parse_csv_records"):
+            text = values[0]
+            if not isinstance(text, str):
+                raise AslRuntimeError(
+                    f"line {line}: {name} に渡せるのは文字列だけです"
+                )
+            rows = self._parse_csv_rows(text, line)
+            if name == "parse_csv":
+                return [row for row, _ in rows]
+            return self._csv_records(rows, line)
+        if name == "to_csv":
+            rows = self._require_list(values[0], line, name)
+            return self._to_csv_text(rows, line, name)
+        records = self._require_list(values[0], line, name)
+        return self._to_csv_records_text(records, line, name)
+
+    @staticmethod
+    def _parse_csv_rows(
+        text: str, line: int
+    ) -> list[tuple[list[str], int]]:
+        # 📊 先頭の BOM（表計算ソフトが付ける目印）は読み飛ばす。
+        # 改行は LF / CRLF / CR のどれでも行の区切りにし、引用符で
+        # 囲んだ中のカンマ・引用符（2 つ重ね）・改行は値の一部と
+        # して読む。空行は読み飛ばし（空の値 1 つだけの行は
+        # "" と書く）、列数が最初の行と違う行は書き間違いとして
+        # CSV の中の行番号付きで知らせる。
+        if text.startswith("\ufeff"):
+            text = text[1:]
+        reader = csv.reader(io.StringIO(text, newline=""), strict=True)
+        rows: list[tuple[list[str], int]] = []
+        try:
+            for row in reader:
+                if not row:
+                    continue
+                if rows and len(row) != len(rows[0][0]):
+                    raise AslRuntimeError(
+                        f"line {line}: CSV として読めません"
+                        f"（CSV の {reader.line_num} 行目は "
+                        f"{len(row)} 列ですが、最初の行は "
+                        f"{len(rows[0][0])} 列です）"
+                    )
+                rows.append((row, reader.line_num))
+        except csv.Error:
+            raise AslRuntimeError(
+                f"line {line}: CSV として読めません"
+                f"（CSV の {max(reader.line_num, 1)} 行目付近）"
+            ) from None
+        return rows
+
+    @staticmethod
+    def _csv_records(
+        rows: list[tuple[list[str], int]], line: int
+    ) -> list[dict[str, str]]:
+        # 📊 1 行目を見出しとして、残りの行を辞書にする。見出しが
+        # 空・重なっていると辞書で表せないため日本語エラーにする。
+        # 見出しだけ・空の CSV は空のリストを返す。
+        if not rows:
+            return []
+        header, header_line = rows[0]
+        seen: set[str] = set()
+        for key in header:
+            if not key:
+                raise AslRuntimeError(
+                    f"line {line}: CSV の見出しは空にできません"
+                    f"（CSV の {header_line} 行目）"
+                )
+            if key in seen:
+                raise AslRuntimeError(
+                    f"line {line}: CSV の見出し '{key}' が"
+                    f"重なっています（CSV の {header_line} 行目）"
+                )
+            seen.add(key)
+        return [
+            dict(zip(header, row, strict=True)) for row, _ in rows[1:]
+        ]
+
+    def _to_csv_text(
+        self, rows: list[object], line: int, name: str
+    ) -> str:
+        # 📊 行のリストを CSV 文字列にする。各行はリストで、列数は
+        # 最初の行にそろえる。空のリストは空の文字列を返す。
+        fields: list[list[str]] = []
+        for index, row in enumerate(rows, start=1):
+            if not isinstance(row, list):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の {index} 行目は"
+                    "リストで書いてください"
+                )
+            if not row:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の {index} 行目は"
+                    "空のリストにできません"
+                )
+            if fields and len(row) != len(fields[0]):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の {index} 行目は "
+                    f"{len(row)} 列ですが、最初の行は "
+                    f"{len(fields[0])} 列です"
+                )
+            fields.append(
+                [
+                    self._csv_field(value, line, name, index, column)
+                    for column, value in enumerate(row, start=1)
+                ]
+            )
+        return self._csv_text(fields)
+
+    def _to_csv_records_text(
+        self, records: list[object], line: int, name: str
+    ) -> str:
+        # 📊 辞書のリストを、見出し行付きの CSV 文字列にする。
+        # 見出しはキーが最初に現れた順に集め、無いキーの場所は
+        # 空の値にする。空のリストは空の文字列を返す。
+        if not records:
+            return ""
+        header: list[str] = []
+        for index, record in enumerate(records, start=1):
+            if not isinstance(record, dict):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の {index} 件目は"
+                    "辞書で書いてください"
+                )
+            for key in record:
+                if not key:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の見出しになるキーは"
+                        "空にできません"
+                    )
+                if key not in header:
+                    header.append(key)
+        if not header:
+            raise AslRuntimeError(
+                f"line {line}: {name} には見出しになるキーが"
+                "ありません"
+            )
+        fields = [header]
+        for index, record in enumerate(records, start=1):
+            assert isinstance(record, dict)
+            fields.append(
+                [
+                    self._csv_field(
+                        record.get(key, ""), line, name, index, column
+                    )
+                    for column, key in enumerate(header, start=1)
+                ]
+            )
+        return self._csv_text(fields)
+
+    @staticmethod
+    def _csv_field(
+        value: object, line: int, name: str, row: int, column: int
+    ) -> str:
+        # 📊 CSV の値にできるのは文字列・数値・真偽値だけ。真偽値は
+        # true / false、数値は表示形式で書く。リスト・辞書や
+        # 有限でない数値は、読み戻せなくなるため日本語エラー。
+        if isinstance(value, str):
+            text = value
+        elif isinstance(value, bool):
+            text = "true" if value else "false"
+        elif _is_number(value):
+            if isinstance(value, float) and not math.isfinite(value):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の {row} 行目 {column} 列目の"
+                    "数値が大きすぎて CSV にできません"
+                )
+            try:
+                text = str(value)
+            except ValueError:
+                # 📊 桁数の上限を超える整数など。
+                raise AslRuntimeError(
+                    f"line {line}: {name} の {row} 行目 {column} 列目の"
+                    "数値が大きすぎて CSV にできません"
+                ) from None
+        else:
+            raise AslRuntimeError(
+                f"line {line}: {name} の {row} 行目 {column} 列目に"
+                "書けるのは文字列か数値か真偽値だけです"
+            )
+        if "\x00" in text:
+            raise AslRuntimeError(
+                f"line {line}: {name} の {row} 行目 {column} 列目に"
+                "書けない文字が含まれています"
+            )
+        return text
+
+    @staticmethod
+    def _csv_text(fields: list[list[str]]) -> str:
+        # 📊 カンマ・引用符・改行を含む値と、前後に空白のある値は
+        # 引用符で囲み、中の引用符は 2 つ重ねる。行の区切りは
+        # LF で、最後の行にも付ける（空のリストは空の文字列）。
+        lines = []
+        for row in fields:
+            cells = []
+            for field in row:
+                if (
+                    field != field.strip()
+                    or any(char in field for char in ',"\r\n')
+                    or field.startswith("\ufeff")
+                    or (len(row) == 1 and not field)
+                ):
+                    cells.append('"' + field.replace('"', '""') + '"')
+                else:
+                    cells.append(field)
+            lines.append(",".join(cells))
+        return "".join(f"{text}\n" for text in lines)
 
     # 📌 ファイルの読み書き（Phase 12）と操作の拡充（Phase 25）
     def _file_builtin(

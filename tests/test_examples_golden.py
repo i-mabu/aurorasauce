@@ -277,6 +277,18 @@ EXPECTED = {
         "AURORA: false\n"
         "AURORA: もう消えています\n"
     ),
+    # 📊 作業フォルダ（一時フォルダ）に CSV を書いて読み戻す。
+    # say は CSV の末尾の改行の後ろにも改行を付ける。
+    "stock_table.asl": (
+        "AURORA: 名前,個数,メモ\n"
+        '卵,2,"冷蔵庫, 上段"\n'
+        "牛乳,1,開封済み\n"
+        "\n"
+        "AURORA: 卵\n"
+        "AURORA: 3\n"
+        'AURORA: ["名前", "個数", "メモ"]\n'
+        "AURORA: 列数が合いません\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

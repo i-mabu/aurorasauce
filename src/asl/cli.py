@@ -197,6 +197,11 @@ def run_repl(
                     "フォルダ作成、delete_file / rename_file / "
                     "copy_file / file_size でファイル操作ができます。"
                 )
+                print(
+                    "parse_csv(文字列) / to_csv(行のリスト) と、"
+                    "見出し行を使う parse_csv_records / "
+                    "to_csv_records で CSV を読み書きできます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
