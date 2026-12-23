@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.22.0 |
+| バージョン | v1.23.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -250,6 +250,23 @@
   レシピを定義した場合はそちらが優先される
 - `asl run examples/shelf.asl` による実行例
   （作業フォルダに `shelf` フォルダを作る）
+- CSV の読み書き（Phase 26）：`parse_csv(文字列)` で CSV を
+  行（文字列のリスト）のリストに、`to_csv(行のリスト)` で
+  CSV 文字列にできる。見出し行を使う形は
+  `parse_csv_records(文字列)`（1 行目を見出しとして辞書の
+  リストにする）と `to_csv_records(辞書のリスト)`（見出しは
+  キーが最初に現れた順、無いキーの場所は空の値）。区切りは
+  カンマだけで、読んだ値は変換せずすべて文字列にする
+  （数として使うときは `number` で変換）。引用符で囲んだ中の
+  カンマ・引用符（2 つ重ね）・改行は値の一部として読み、
+  書くときは必要な値だけ引用符で囲む。改行は LF / CRLF / CR、
+  先頭の BOM は読み飛ばし、空行も読み飛ばす。列数が最初の行と
+  違う行、空・重なった見出し、引用符の対応違い、リスト・辞書の
+  値などは行番号付きの日本語エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じで、`:help` に使い方を
+  表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/stock_table.asl` による実行例
+  （作業フォルダに `stock.csv` を作る）
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -286,6 +303,7 @@ asl run examples/gathering.asl
 asl run examples/counting.asl
 asl run examples/geometry.asl
 asl run examples/labels.asl
+asl run examples/stock_table.asl
 asl repl
 ```
 
