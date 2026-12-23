@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -338,6 +338,28 @@
   ない引数や引数の個数違いは行番号付きの日本語実行エラー
   （`try` / `rescue` で受け止められる）。対話モードでも同じ。
   同名のレシピを定義した場合はそちらが優先される。予約語ではない
+- 組み込みレシピ `list_files(フォルダ)` / `list_files()` /
+  `folder_exists(パス)` / `make_folder(パス)` /
+  `delete_file(パス)` / `rename_file(元, 先)` /
+  `copy_file(元, 先)` / `file_size(パス)`：ファイル操作の拡充。
+  `list_files` はフォルダ直下の名前だけを文字コード順の
+  リストで返し（引数なしは作業フォルダ。ファイルもフォルダも
+  隠しファイルも含み、入れ子はたどらない）、`folder_exists` は
+  フォルダとして存在するときだけ `true`、`make_folder` は
+  フォルダを 1 つ作ってパスを返す（すでにフォルダがあれば
+  そのまま成功し、親フォルダは作らない）。`delete_file` は
+  ファイルを削除してパスを返し、`rename_file` / `copy_file` は
+  名前変更・複写して移動先のパスを返し（複写はバイト列の
+  まま写す）、`file_size` は大きさをバイト数で返す。削除・
+  名前変更・複写・大きさはファイルだけが対象で、フォルダは
+  対象にしない（リンクはリンク自体が対象で、リンク先は
+  消したり動かしたりしない）。移動先・複写先にすでに何か
+  あれば上書きせず、無い対象・フォルダでない一覧対象・同じ
+  名前のファイルがあるフォルダ作成・親フォルダの無い作成・
+  空や文字列でないパスや引数の個数違いは行番号付きの日本語
+  実行エラー（`try` / `rescue` で受け止められる）。相対パスは
+  作業フォルダ基準で、対話モードでも同じ。同名のレシピを
+  定義した場合はそちらが優先される。予約語ではない
 - `ask 質問`：質問を表示して 1 行の入力を文字列で返す式。質問は因子
   （文字列・変数・括弧など）で書き、表示形式で出す。入力は変換しない。
   `ask` は予約語。入力先は評価器へ差し込める（既定は標準入力）
