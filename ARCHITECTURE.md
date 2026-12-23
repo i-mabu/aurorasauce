@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -503,6 +503,27 @@
   （`try` / `rescue` で受け止められる）。対話モードでも
   同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
+- 組み込みレシピ `weighted_choice(list, 重み)` /
+  `random_choices(list, 個数)` / `random_chance(確率)` /
+  `random_normal(平均, 標準偏差)` /
+  `random_triangular(下限, 上限[, 最頻値])` /
+  `random_exponential(平均)` / `random_poisson(平均)` /
+  `random_binomial(回数, 確率)` /
+  `random_geometric(確率)` / `roll_dice(個数, 面数)` /
+  `random_lottery(個数, 最大値)` /
+  `random_walk(歩数)`：乱数の拡充 2。重み付き・復元ありの
+  抽選、確率判定、正規・三角・指数・ポアソン・二項・幾何の
+  分布、サイコロ、宝くじ式の抽選（小さい順）、
+  ランダムウォーク。重みは候補と同じ個数の 0 以上の有限の
+  数値で合計は正、重み 0 の候補は選ばれない。確率は
+  0 から 1 まで（幾何分布は 0 より大きい）。個数・回数・
+  歩数の上限は 1000000、サイコロの個数は 10000、
+  ポアソン分布の平均は 100 まで。どれも既存の乱数と同じ
+  生成器の並びを使い、`seed` で種を固定すれば再現できる。
+  元のリストは変えない。形の違う入力や引数の個数違いは
+  行番号付きの日本語実行エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じ。同名のレシピを
+  定義した場合はそちらが優先される。予約語ではない
 - 組み込みレシピ `random_decimal()` /
   `random_decimal_between(下限, 上限)` /
   `random_choice(list)` / `random_sample(list, 個数)` /

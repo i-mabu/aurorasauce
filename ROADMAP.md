@@ -620,4 +620,24 @@
   行番号付きの日本語エラー（`try` / `rescue` で
   受け止められる）
 
+## 🎲 Phase 45: 乱数の拡充 2
+
+- ✅ `weighted_choice(list, 重み)`：重み付きの抽選
+  （重み 0 の候補は選ばれない）。
+  `random_choices(list, 個数)`：復元抽出。
+  `random_chance(確率)`：確率判定
+- ✅ `random_normal(平均, 標準偏差)`：正規分布。
+  `random_triangular(下限, 上限[, 最頻値])`：三角分布。
+  `random_exponential(平均)`：指数分布
+- ✅ `random_poisson(平均)`：ポアソン分布（平均は 0 から
+  100 まで）。`random_binomial(回数, 確率)`：二項分布。
+  `random_geometric(確率)`：幾何分布
+- ✅ `roll_dice(個数, 面数)`：サイコロの出目のリスト。
+  `random_lottery(個数, 最大値)`：宝くじ式の抽選
+  （小さい順）。`random_walk(歩数)`：ランダムウォーク
+- ✅ どれも同じ生成器の並びを使い、`seed` で種を固定
+  すれば再現できる。元のリストは変えない。形の違う入力は
+  行番号付きの日本語エラー（`try` / `rescue` で
+  受け止められる）
+
 大きな変更は ADR とテストを先に作成します。

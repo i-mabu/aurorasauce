@@ -1741,6 +1741,37 @@ say correlation(scores, temperatures);
   優先され、予約語ではない
 - サンプルは `examples/distribution.asl`
 
+## 🎲 Phase 45：乱数の拡充 2（実装済み、#45）
+
+```asl
+say weighted_choice(prizes, [1, 2, 7]);
+say random_normal(10, 2);
+say random_lottery(6, 43);
+```
+
+- 抽選は `weighted_choice`（重み付き。重みは候補と同じ
+  個数の 0 以上の有限の数値で合計は正、重み 0 の候補は
+  選ばれない）と `random_choices`（復元抽出。個数は
+  0 から 1000000 まで）。確率判定は `random_chance`
+  （確率は 0 から 1 まで。0 / 1 でも生成器は 1 手進む）
+- 分布は `random_normal`（Box-Muller 法。標準偏差は
+  0 以上）/ `random_triangular`（最頻値の省略時は中央）/
+  `random_exponential`（平均は正）/ `random_poisson`
+  （平均は 0 から 100 まで）/ `random_binomial`
+  （回数は 0 から 1000000 まで）/ `random_geometric`
+  （初めて成功するまでの回数。確率は 0 より大きい）
+- `roll_dice` は出目のリスト（個数は 0 から 10000 まで）、
+  `random_lottery` は 1 から最大値までを重複なしで引いた
+  小さい順のリスト、`random_walk` は 0 から 1 歩ごとに
+  +1 / -1 した位置のリスト（歩数は 0 から 1000000 まで）
+- どれも既存の乱数と同じ生成器の並びを使い、`seed` で
+  種を固定すれば再現できる。元のリストは変えない。
+  形の違う入力や引数の個数違いは、行番号付きの
+  日本語実行エラーで `try` / `rescue` で受け止められる。
+  対話モードでも同じで、`:help` にも説明を出す。同名の
+  レシピを定義した場合はそちらが優先され、予約語ではない
+- サンプルは `examples/raffle.asl`
+
 ## 🧱 実装方針
 
 - AST にノードを追加する
