@@ -192,6 +192,11 @@ def run_repl(
                     'pad_left("7", 3, "0") / pad_right / pad_center '
                     "で埋め、split_lines(文字列) で行への分割ができます。"
                 )
+                print(
+                    "list_files(フォルダ) で一覧、make_folder(パス) で"
+                    "フォルダ作成、delete_file / rename_file / "
+                    "copy_file / file_size でファイル操作ができます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

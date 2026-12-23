@@ -266,6 +266,17 @@ EXPECTED = {
         "AURORA: 3\n"
         "AURORA: 卵と牛乳と小麦粉\n"
     ),
+    # 📁 作業フォルダ（一時フォルダ）に棚を作って整理する。
+    "shelf.asl": (
+        'AURORA: ["egg.txt"]\n'
+        "AURORA: shelf/memo.txt\n"
+        "AURORA: shelf/shopping.txt\n"
+        'AURORA: ["egg.txt", "shopping.txt"]\n'
+        "AURORA: 8\n"
+        "AURORA: memo.txt\n"
+        "AURORA: false\n"
+        "AURORA: もう消えています\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

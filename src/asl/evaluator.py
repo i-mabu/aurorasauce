@@ -61,6 +61,10 @@
 # 文字列の拡充（Phase 24）の繰り返し・左右と中央への埋め・行への
 # 分割も組み込みレシピとして呼ぶ。幅は表示幅ではなく文字数で
 # 数え、繰り返しと埋めの結果は上限文字数までに抑える。
+# ファイル操作の拡充（Phase 25）の一覧・フォルダ作成・削除・
+# 名前変更・複写・大きさも組み込みレシピとして呼ぶ。上書きや
+# フォルダの削除のような取り返しのつかない操作は、行番号付きの
+# 日本語エラーで止める（黙って消したり上書きしたりしない）。
 
 import datetime
 import json
@@ -283,6 +287,15 @@ _BUILTIN_ARITY = {
     "write_file": 2,
     "append_file": 2,
     "file_exists": 1,
+    # 📁 ファイル操作の拡充（Phase 25）。list_files は引数なしで
+    # 作業フォルダの一覧を返す。
+    "list_files": (0, 1),
+    "folder_exists": 1,
+    "make_folder": 1,
+    "delete_file": 1,
+    "rename_file": 2,
+    "copy_file": 2,
+    "file_size": 1,
     "parse_json": 1,
     "to_json": 1,
     "sort": (1, 2),
@@ -340,7 +353,19 @@ _LIST_BUILTINS = frozenset(
 
 # 📁 ファイル読み書きの組み込み名。_builtin からまとめて振り分ける。
 _FILE_BUILTINS = frozenset(
-    {"read_file", "write_file", "append_file", "file_exists"}
+    {
+        "read_file",
+        "write_file",
+        "append_file",
+        "file_exists",
+        "list_files",
+        "folder_exists",
+        "make_folder",
+        "delete_file",
+        "rename_file",
+        "copy_file",
+        "file_size",
+    }
 )
 
 # 📅 日付・時刻の組み込み名。_builtin からまとめて振り分ける。
@@ -1707,7 +1732,7 @@ class Evaluator:
             finally:
                 seen.discard(id(value))
 
-    # 📌 ファイルの読み書き（Phase 12）
+    # 📌 ファイルの読み書き（Phase 12）と操作の拡充（Phase 25）
     def _file_builtin(
         self, name: str, values: list[object], line: int
     ) -> object:
@@ -1716,15 +1741,48 @@ class Evaluator:
         # 実行する場所から見た場所で扱う）。絶対パスも書ける。
         # 内容は UTF-8 の文字列で、改行変換はしない（バイト列の
         # まま読み書きするので、書いた内容をそのまま読み戻せる）。
-        path_text = self._require_path(values[0], line, name)
+        # 📁 list_files は引数なしで作業フォルダそのものを指す。
+        if name == "list_files" and not values:
+            path_text = "."
+        else:
+            path_text = self._require_path(values[0], line, name)
         path = Path(path_text)
-        if name == "file_exists":
-            # 📁 ファイルとして存在するときだけ true。フォルダや
-            # 壊れたリンクは false（エラーにはしない）。
+        if name in ("file_exists", "folder_exists"):
+            # 📁 ファイル（フォルダ）として存在するときだけ true。
+            # 反対の種類や壊れたリンクは false（エラーにしない）。
             try:
-                return path.is_file()
+                return (
+                    path.is_file()
+                    if name == "file_exists"
+                    else path.is_dir()
+                )
             except OSError:
                 return False
+        if name == "list_files":
+            return self._list_files(path, path_text, line)
+        if name == "make_folder":
+            return self._make_folder(path, path_text, line)
+        if name == "delete_file":
+            self._require_file(path, path_text, line, "削除できません")
+            try:
+                path.unlink()
+            except OSError as error:
+                raise AslRuntimeError(
+                    f"line {line}: "
+                    f"{self._file_error('削除できません', path_text, error)}"
+                ) from None
+            return path_text
+        if name == "file_size":
+            self._require_file(path, path_text, line, "大きさを読めません")
+            try:
+                return path.stat().st_size
+            except OSError as error:
+                raise AslRuntimeError(
+                    f"line {line}: "
+                    f"{self._file_error('大きさを読めません', path_text, error)}"
+                ) from None
+        if name in ("rename_file", "copy_file"):
+            return self._move_or_copy(name, values, path, path_text, line)
         if name == "read_file":
             try:
                 data = path.read_bytes()
@@ -1759,6 +1817,122 @@ class Evaluator:
             ) from None
         return text
 
+    # 📁 フォルダの中身の一覧（Phase 25）。直下の名前だけを
+    # 文字コード順に並べて返し、入れ子はたどらない。ファイルも
+    # フォルダも含み、隠しファイルも含む。
+    def _list_files(
+        self, path: Path, path_text: str, line: int
+    ) -> list[str]:
+        if not path.is_dir():
+            if path.is_symlink() or path.exists():
+                raise AslRuntimeError(
+                    f"line {line}: フォルダではありません: {path_text}"
+                )
+            raise AslRuntimeError(
+                f"line {line}: フォルダが見つかりません: {path_text}"
+            )
+        try:
+            return sorted(entry.name for entry in path.iterdir())
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: フォルダの一覧を読めません: "
+                f"{path_text} ({error})"
+            ) from None
+
+    # 📁 フォルダを 1 つ作る（Phase 25）。親フォルダは作らない
+    # （write_file と同じ）。すでにフォルダがあればそのまま
+    # 成功として扱い、ファイルがあればエラーで止める。
+    def _make_folder(
+        self, path: Path, path_text: str, line: int
+    ) -> str:
+        if path.is_dir():
+            return path_text
+        if path.is_symlink() or path.exists():
+            raise AslRuntimeError(
+                f"line {line}: フォルダを作れません"
+                f"（同じ名前のファイルがあります）: {path_text}"
+            )
+        try:
+            path.mkdir()
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: "
+                f"{self._folder_error(path_text, error)}"
+            ) from None
+        return path_text
+
+    # 📁 名前変更と複写（Phase 25）。移動先・複写先にすでに
+    # 何かあれば上書きせずエラーで止める（取り返しがつかない
+    # ため）。フォルダは対象にしない。
+    def _move_or_copy(
+        self,
+        name: str,
+        values: list[object],
+        path: Path,
+        path_text: str,
+        line: int,
+    ) -> str:
+        action = "名前を変更できません" if name == "rename_file" else "複写できません"
+        dest_text = self._require_path(values[1], line, name)
+        dest = Path(dest_text)
+        self._require_file(path, path_text, line, action)
+        if dest.is_symlink() or dest.exists():
+            raise AslRuntimeError(
+                f"line {line}: ファイル{action}"
+                f"（移動先にすでにあります）: {dest_text}"
+            )
+        try:
+            if name == "rename_file":
+                path.rename(dest)
+            else:
+                # 📁 "xb" で開くので、確認の後で作られたファイルも
+                # 上書きしない。内容はバイト列のまま写す。
+                data = path.read_bytes()
+                with dest.open("xb") as file:
+                    file.write(data)
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: {self._file_error(action, dest_text, error)}"
+            ) from None
+        return dest_text
+
+    # 📁 削除・名前変更・複写・大きさの対象がファイルか確かめる
+    # （Phase 25）。無い対象とフォルダはエラーで止める。
+    # リンクはリンク自体を対象にする（削除・名前変更では
+    # リンク先を消したり動かしたりしない）。
+    @staticmethod
+    def _require_file(
+        path: Path, path_text: str, line: int, action: str
+    ) -> None:
+        if path.is_symlink() or path.is_file():
+            return
+        if path.is_dir():
+            raise AslRuntimeError(
+                f"line {line}: ファイル{action}"
+                f"（フォルダです）: {path_text}"
+            )
+        if path.exists():
+            raise AslRuntimeError(
+                f"line {line}: ファイル{action}"
+                f"（ファイルではありません）: {path_text}"
+            )
+        raise AslRuntimeError(
+            f"line {line}: ファイルが見つかりません: {path_text}"
+        )
+
+    @staticmethod
+    def _folder_error(path_text: str, error: OSError) -> str:
+        # 📁 フォルダ作成の失敗を理由が分かる日本語にする。
+        if isinstance(error, FileNotFoundError):
+            return f"フォルダを作れません（親フォルダがありません）: {path_text}"
+        if isinstance(error, NotADirectoryError):
+            return f"フォルダを作れません（途中のフォルダがありません）: {path_text}"
+        if isinstance(error, PermissionError):
+            return f"フォルダを作れません（権限がありません）: {path_text}"
+        if isinstance(error, FileExistsError):
+            return f"フォルダを作れません（すでにあります）: {path_text}"
+        return f"フォルダを作れません: {path_text} ({error})"
+
     @staticmethod
     def _require_path(value: object, line: int, name: str) -> str:
         if not isinstance(value, str):
@@ -1791,6 +1965,8 @@ class Evaluator:
             )
         if isinstance(error, PermissionError):
             return f"ファイル{action}（権限がありません）: {path_text}"
+        if isinstance(error, FileExistsError):
+            return f"ファイル{action}（移動先にすでにあります）: {path_text}"
         return f"ファイル{action}: {path_text} ({error})"
 
     def _date_builtin(
