@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v1.28.0 |
+| バージョン | v1.29.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -355,6 +355,28 @@
   受け止められる）。対話モードでも同じで、`:help` に使い方を
   表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/monthly.asl` による実行例
+- 統計の拡充（Phase 32）：`median(list)` で中央値
+  （偶数個なら真ん中 2 つの平均）、`mode(list)` /
+  `modes(list)` で最頻値（同点のとき `mode` は一番小さい値、
+  `modes` は全部を小さい順のリスト。すべて 1 回ずつなら
+  `mode` は最小値、`modes` は全部の値）、
+  `variance(list)` / `standard_deviation(list)` で分散と
+  標準偏差（母集団。要素数で割る）、
+  `sample_variance(list)` /
+  `sample_standard_deviation(list)` で標本の分散と標準偏差
+  （要素数 - 1 で割る。2 個以上が必要）、
+  `quartiles(list)` で第 1 四分位数・中央値・第 3 四分位数の
+  リスト、`percentile(list, 百分位)` で百分位数
+  （0 は最小値、100 は最大値。要素と要素の間は線形補間）、
+  `minimum(list)` / `maximum(list)` でリストの最小と最大が
+  求められる。対象は数値だけ（真偽値は除く）の空でない
+  リストで、元のリストは並び替わらない。空のリスト、
+  数値でない・有限でない要素、範囲外の百分位、リストでない
+  引数や引数の個数違いは行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも同じで、
+  `:help` に使い方を表示する。同名のレシピを定義した場合は
+  そちらが優先される
+- `asl run examples/statistics.asl` による実行例
 - CLI のエラー境界：ファイルなし・構文エラー・実行エラーを日本語の短いメッセージで表示し、終了コード 1 で終わる（トレースバックは出さない）
 - `asl --version` によるバージョン表示
 - カバレッジ計測（下限 90%）と CLI の E2E テスト、依存関係監査
@@ -397,6 +419,7 @@ asl run examples/fingerprint.asl
 asl run examples/drawing.asl
 asl run examples/organizing.asl
 asl run examples/monthly.asl
+asl run examples/statistics.asl
 asl repl
 ```
 

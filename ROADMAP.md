@@ -343,4 +343,21 @@
   行番号付きの日本語エラー（`try` / `rescue` で
   受け止められる）
 
+## 📈 Phase 32: 統計の拡充
+
+- ✅ `median(list)`：中央値（偶数個なら真ん中 2 つの平均）。
+  `mode(list)` / `modes(list)`：最頻値（同点のとき `mode` は
+  一番小さい値、`modes` は全部を小さい順のリスト）
+- ✅ `variance(list)` / `standard_deviation(list)`：分散と
+  標準偏差（母集団）。`sample_variance(list)` /
+  `sample_standard_deviation(list)`：標本の分散と標準偏差
+  （要素数 - 1 で割る。2 個以上が必要）
+- ✅ `quartiles(list)`：第 1 四分位数・中央値・第 3 四分位数。
+  `percentile(list, 百分位)`：百分位数（要素と要素の間は
+  線形補間）。`minimum(list)` / `maximum(list)`：最小と最大
+- ✅ 対象は数値だけの空でないリストで、元のリストは
+  並び替わらない。空のリスト・数値でない要素・範囲外の
+  百分位は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
+
 大きな変更は ADR とテストを先に作成します。
