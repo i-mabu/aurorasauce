@@ -289,6 +289,18 @@ EXPECTED = {
         'AURORA: ["名前", "個数", "メモ"]\n'
         "AURORA: 列数が合いません\n"
     ),
+    "pattern.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 12\n"
+        'AURORA: ["12", "3"]\n'
+        'AURORA: ["2026-12-23", "2026", "12", "23"]\n'
+        "AURORA: 2026年12月23日\n"
+        "AURORA: 2026年12月23日\n"
+        'AURORA: ["卵", "牛乳", "小麦粉"]\n'
+        "AURORA: true\n"
+        "AURORA: そのパターンは使えません\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

@@ -68,6 +68,10 @@
 # CSV の読み書き（Phase 26）も組み込みレシピとして呼ぶ。行の
 # リストと、見出し行を使う辞書のリストの 2 形式を用意し、読んだ
 # 値はすべて文字列にする（数として使うときは number で変換）。
+# 正規表現（Phase 27）も組み込みレシピとして呼ぶ。一致確認・
+# 取り出し・置換・分割を用意し、終わらなくなるほど重いパターン
+# （繰り返すグループの中の繰り返しや選択肢、後方参照、先読み・
+# 後読みなど）は行番号付きの日本語エラーで止める。
 
 import csv
 import datetime
@@ -309,6 +313,16 @@ _BUILTIN_ARITY = {
     "to_csv": 1,
     "parse_csv_records": 1,
     "to_csv_records": 1,
+    # 🔎 正規表現（Phase 27）。最後の引数は省略できる指定
+    # （"i" 大小を区別しない・"m" ^ $ が行頭行末・"s" . が改行
+    # にも一致）。pattern_replace だけ置換後の文字列が間に入る。
+    "pattern_matches": (2, 3),
+    "pattern_full_matches": (2, 3),
+    "pattern_find": (2, 3),
+    "pattern_find_all": (2, 3),
+    "pattern_groups": (2, 3),
+    "pattern_replace": (3, 4),
+    "pattern_split": (2, 3),
     "sort": (1, 2),
     "sort_by": (2, 3),
     "unique": 1,
@@ -418,6 +432,20 @@ _TYPE_BUILTINS = frozenset(
     }
 )
 
+# 🔎 正規表現（Phase 27）の組み込み名。_builtin からまとめて
+# 振り分ける。
+_PATTERN_BUILTINS = frozenset(
+    {
+        "pattern_matches",
+        "pattern_full_matches",
+        "pattern_find",
+        "pattern_find_all",
+        "pattern_groups",
+        "pattern_replace",
+        "pattern_split",
+    }
+)
+
 # 📅 曜日は日本語で返す（月曜始まり）。datetime.weekday() の
 # 0（月曜）から 6（日曜）に対応する。
 _WEEKDAY_NAMES = (
@@ -465,6 +493,14 @@ _FORMAT_PRECISION_LIMIT = 100
 # 🔤 repeat_text と pad_left / pad_right / pad_center の結果の
 # 上限。書き間違いで巨大な文字列を作らないようにする。
 _TEXT_RESULT_LIMIT = 1_000_000
+
+# 🔎 正規表現（Phase 27）の上限。パターン・対象の文字列・繰り返し
+# 回数・結果の件数に歯止めを付け、書き間違いや重すぎるパターンで
+# 終わらなくならないようにする。置換結果は文字列の上限と同じ。
+_PATTERN_LIMIT = 500
+_PATTERN_TEXT_LIMIT = 100_000
+_PATTERN_REPEAT_LIMIT = 1000
+_PATTERN_RESULT_LIMIT = 100_000
 
 
 def _is_number(value: object) -> bool:
@@ -911,6 +947,8 @@ class Evaluator:
             "to_csv_records",
         ):
             return self._csv_builtin(name, values, line)
+        if name in _PATTERN_BUILTINS:
+            return self._pattern_builtin(name, values, line)
         if name in _DATE_BUILTINS:
             return self._date_builtin(name, values, line)
         if name in (
@@ -1964,6 +2002,430 @@ class Evaluator:
                     cells.append(field)
             lines.append(",".join(cells))
         return "".join(f"{text}\n" for text in lines)
+
+    # 📌 正規表現（Phase 27）
+    def _pattern_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔎 pattern_matches(文字列, パターン) のように、対象の
+        # 文字列を先に書く（contains / replace / split と同じ順）。
+        # 最後の引数は省略できる指定で、"i" は大小を区別しない、
+        # "m" は ^ $ が行頭・行末にも一致、"s" は . が改行にも
+        # 一致する。パターンの書き方は一般的な正規表現にそろえ、
+        # 文字列リテラルにそのまま書ける（\d は数字、\. は点）。
+        text = values[0]
+        if not isinstance(text, str):
+            raise AslRuntimeError(
+                f"line {line}: {name} に渡せるのは文字列だけです"
+            )
+        if len(text) > _PATTERN_TEXT_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は "
+                f"{_PATTERN_TEXT_LIMIT} 文字までです"
+            )
+        replacement: str | None = None
+        if name == "pattern_replace":
+            if not isinstance(values[2], str):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の置き換える文字列は"
+                    "文字列で書いてください"
+                )
+            replacement = values[2]
+            flag_values = values[3:]
+        else:
+            flag_values = values[2:]
+        pattern = self._compile_pattern(name, values[1], flag_values, line)
+        if name == "pattern_matches":
+            # 🔎 文字列のどこかに一致すれば true（全体でなくてよい）。
+            return pattern.search(text) is not None
+        if name == "pattern_full_matches":
+            # 🔎 文字列全体が一致したときだけ true。
+            return pattern.fullmatch(text) is not None
+        if name == "pattern_find":
+            # 🔎 最初に一致した部分を返す。一致しなければ空の文字列
+            # （空の部分に一致した場合も空の文字列になる。区別したい
+            # ときは pattern_matches / pattern_groups で確かめる）。
+            found = pattern.search(text)
+            return "" if found is None else found.group()
+        if name == "pattern_find_all":
+            # 🔎 一致した部分をすべて、現れた順にリストで返す。
+            result = [found.group() for found in pattern.finditer(text)]
+            if len(result) > _PATTERN_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_PATTERN_RESULT_LIMIT} 件までです"
+                )
+            return result
+        if name == "pattern_groups":
+            # 🔎 最初の一致を、全体・1 番目のグループ・2 番目…の順に
+            # リストで返す。一致しなければ空のリスト。一致しなかった
+            # グループ（(卵)? のような任意の部分）は空の文字列にする。
+            found = pattern.search(text)
+            if found is None:
+                return []
+            return [found.group()] + [
+                "" if group is None else group
+                for group in found.groups()
+            ]
+        if name == "pattern_split":
+            # 🔎 一致した部分を区切りにして分ける。空の部分も残す
+            # （split と同じ）。グループの中身は結果に入れない
+            # （re.split は入れてしまうため、一致位置から分ける）。
+            result = []
+            last = 0
+            for found in pattern.finditer(text):
+                result.append(text[last : found.start()])
+                last = found.end()
+            result.append(text[last:])
+            if len(result) > _PATTERN_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_PATTERN_RESULT_LIMIT} 件までです"
+                )
+            return result
+        # 🔎 pattern_replace は一致した部分をすべて置き換える。
+        assert replacement is not None
+        return self._pattern_replace(
+            pattern, text, replacement, name, line
+        )
+
+    def _compile_pattern(
+        self,
+        name: str,
+        value: object,
+        flag_values: list[object],
+        line: int,
+    ) -> re.Pattern[str]:
+        # 🔎 パターンと指定を確かめてから組み立てる。空のパターン、
+        # 長すぎるパターン、知らない指定、重すぎる形は、探し始める
+        # 前に行番号付きの日本語エラーで止める。
+        if not isinstance(value, str):
+            raise AslRuntimeError(
+                f"line {line}: {name} のパターンは"
+                "文字列で書いてください"
+            )
+        if not value:
+            raise AslRuntimeError(
+                f"line {line}: {name} のパターンは空にできません"
+            )
+        if len(value) > _PATTERN_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: {name} のパターンは "
+                f"{_PATTERN_LIMIT} 文字までです"
+            )
+        flags = 0
+        if flag_values:
+            flag_text = flag_values[0]
+            if not isinstance(flag_text, str):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の指定は"
+                    "文字列で書いてください"
+                )
+            known = {"i": re.IGNORECASE, "m": re.MULTILINE, "s": re.DOTALL}
+            for char in flag_text:
+                if char not in known:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の指定 '{char}' は"
+                        "使えません（i / m / s だけです）"
+                    )
+                if flags & known[char]:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の指定 '{char}' が"
+                        "重なっています"
+                    )
+                flags |= known[char]
+        self._check_pattern_weight(value, name, line)
+        try:
+            return re.compile(value, flags)
+        except re.error as error:
+            position = (error.pos or 0) + 1
+            raise AslRuntimeError(
+                f"line {line}: {name} のパターンが正しくありません"
+                f"（パターンの {position} 文字目付近: {error.msg}）"
+            ) from None
+
+    @classmethod
+    def _check_pattern_weight(
+        cls, pattern: str, name: str, line: int
+    ) -> None:
+        # 🔎 終わらなくなるほど重い形を、探し始める前に止める。
+        # 2 回以上繰り返すグループの中に繰り返しや選択肢（|）が
+        # ある形（(a+)+ や (a|aa)+ など）は、一致しない文字列で
+        # 試し方が爆発的に増えるため受け付けない。0 回か 1 回の
+        # グループ（([0-9]+)? など）は爆発しないため認める。
+        # 後方参照と先読み・
+        # 後読みも、重さと分かりにくさから受け付けない。繰り返し
+        # 回数の上限もここで確かめる。形そのものの誤り（括弧の
+        # 対応違いなど）は組み立て時のエラーに任せる。
+        # 💡 グループごとに「中に繰り返しがあるか」「中に選択肢が
+        # あるか」を覚え、閉じたグループへ繰り返しが付いた時点で
+        # 中身を確かめる。入れ子の内側の情報は外側へも伝える。
+        stack: list[list[bool]] = [[False, False]]
+        last_group: list[bool] | None = None
+        quantified = False
+        position = 0
+        while position < len(pattern):
+            char = pattern[position]
+            if char == "\\":
+                following = pattern[position + 1 : position + 2]
+                if following and following in "123456789":
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のパターンでは"
+                        "後方参照（\\1 など）は使えません"
+                    )
+                last_group = None
+                quantified = False
+                position += 2
+                continue
+            if char == "[":
+                position = cls._skip_character_class(pattern, position)
+                last_group = None
+                quantified = False
+                continue
+            if char == "(":
+                position, opened = cls._pattern_group_open(
+                    pattern, position, name, line
+                )
+                if opened:
+                    stack.append([False, False])
+                last_group = None
+                quantified = False
+                continue
+            if char == ")":
+                closed = stack.pop() if len(stack) > 1 else [False, False]
+                # 💡 内側の繰り返し・選択肢は、外側のグループの
+                # 中身としても数える（((a+))+ も止めるため）。
+                stack[-1][0] = stack[-1][0] or closed[0]
+                stack[-1][1] = stack[-1][1] or closed[1]
+                last_group = closed
+                quantified = False
+                position += 1
+                continue
+            if char == "|":
+                stack[-1][1] = True
+                last_group = None
+                quantified = False
+                position += 1
+                continue
+            if char in "*+?":
+                if quantified and char in "+?":
+                    # 💡 繰り返しの後ろの +（所有格）と ?（控えめ）は
+                    # 繰り返しそのものではなく、付け足しの指定。
+                    position += 1
+                    continue
+                if char in "*+":
+                    cls._check_quantified_group(last_group, name, line)
+                stack[-1][0] = True
+                quantified = True
+                position += 1
+                continue
+            if char == "{":
+                bounds = re.match(
+                    r"\{([0-9]*)(?:,([0-9]*))?\}", pattern[position:]
+                )
+                if bounds is not None and (
+                    bounds.group(1) or bounds.group(2)
+                ):
+                    for bound in bounds.groups():
+                        if bound and int(bound) > _PATTERN_REPEAT_LIMIT:
+                            raise AslRuntimeError(
+                                f"line {line}: {name} のパターンの"
+                                "繰り返し回数は "
+                                f"{_PATTERN_REPEAT_LIMIT} までです"
+                            )
+                    # 💡 上限が 1 回までの繰り返し（{0,1} や {1}）は
+                    # 重さが爆発しないため、グループの中身は問わない。
+                    upper = bounds.group(2)
+                    if "," in bounds.group(0):
+                        repeats = int(upper) if upper else None
+                    else:
+                        repeats = int(bounds.group(1))
+                    if repeats is None or repeats > 1:
+                        cls._check_quantified_group(
+                            last_group, name, line
+                        )
+                    stack[-1][0] = True
+                    quantified = True
+                    position += bounds.end()
+                    continue
+            last_group = None
+            quantified = False
+            position += 1
+
+    @staticmethod
+    def _check_quantified_group(
+        group: list[bool] | None, name: str, line: int
+    ) -> None:
+        # 🔎 2 回以上繰り返す相手がグループで、その中に繰り返しや
+        # 選択肢がある形は止める（重さの爆発を防ぐため）。
+        if group is not None and (group[0] or group[1]):
+            raise AslRuntimeError(
+                f"line {line}: {name} のパターンは重すぎるため"
+                "使えません（2 回以上繰り返すグループの中に"
+                "繰り返しや | は書けません）"
+            )
+
+    @staticmethod
+    def _skip_character_class(pattern: str, position: int) -> int:
+        # 🔎 [abc] の中は文字そのものとして読む（中の * や | は
+        # 繰り返し・選択肢ではない）。先頭の ] は文字として扱う。
+        position += 1
+        if pattern[position : position + 1] == "^":
+            position += 1
+        if pattern[position : position + 1] == "]":
+            position += 1
+        while position < len(pattern):
+            if pattern[position] == "\\":
+                position += 2
+                continue
+            if pattern[position] == "]":
+                return position + 1
+            position += 1
+        return position
+
+    @staticmethod
+    def _pattern_group_open(
+        pattern: str, position: int, name: str, line: int
+    ) -> tuple[int, bool]:
+        # 🔎 グループの始まりを読む。戻り値は次の位置と、閉じ括弧を
+        # 待つグループかどうか。先読み・後読み・後方参照・条件分岐は
+        # 受け付けず、(?i) のような指定だけの形はグループにしない。
+        rest = pattern[position:]
+        for prefix, label in (
+            ("(?=", "先読み（(?=...)）"),
+            ("(?!", "先読み（(?!...)）"),
+            ("(?<=", "後読み（(?<=...)）"),
+            ("(?<!", "後読み（(?<!...)）"),
+            ("(?P=", "後方参照（(?P=...)）"),
+            ("(?(", "条件分岐（(?(...)...)）"),
+        ):
+            if rest.startswith(prefix):
+                raise AslRuntimeError(
+                    f"line {line}: {name} のパターンでは"
+                    f"{label}は使えません"
+                )
+        if rest.startswith("(?#"):
+            # 💡 コメントは閉じ括弧まで読み飛ばす。
+            end = pattern.find(")", position)
+            return (len(pattern) if end == -1 else end + 1), False
+        flags_only = re.match(r"\(\?[aiLmsux-]+\)", rest)
+        if flags_only is not None:
+            return position + flags_only.end(), False
+        for prefix in ("(?:", "(?>", "(?P<", "(?<"):
+            if rest.startswith(prefix):
+                if prefix in ("(?P<", "(?<"):
+                    end = pattern.find(">", position)
+                    if end == -1:
+                        return len(pattern), True
+                    return end + 1, True
+                return position + len(prefix), True
+        scoped = re.match(r"\(\?[aiLmsux-]+:", rest)
+        if scoped is not None:
+            return position + scoped.end(), True
+        return position + 1, True
+
+    def _pattern_replace(
+        self,
+        pattern: re.Pattern[str],
+        text: str,
+        replacement: str,
+        name: str,
+        line: int,
+    ) -> str:
+        # 🔎 置き換える文字列では $0 が一致全体、$1 / ${1} が
+        # グループ、${名前} が名前付きグループ、$$ が $ そのもの。
+        # それ以外の $ は書き間違いとして止める（一致が無くても
+        # 先に確かめる）。結果は文字列の上限までにする。
+        pieces = self._replacement_pieces(pattern, replacement, name, line)
+        result: list[str] = []
+        total = 0
+        last = 0
+        for found in pattern.finditer(text):
+            chunk = text[last : found.start()] + "".join(
+                piece
+                if isinstance(piece, str)
+                else (found.group(piece) or "")
+                for piece in pieces
+            )
+            total += len(chunk)
+            if total > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            result.append(chunk)
+            last = found.end()
+        tail = text[last:]
+        if total + len(tail) > _TEXT_RESULT_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: {name} の結果は "
+                f"{_TEXT_RESULT_LIMIT} 文字までです"
+            )
+        result.append(tail)
+        return "".join(result)
+
+    @staticmethod
+    def _replacement_pieces(
+        pattern: re.Pattern[str],
+        replacement: str,
+        name: str,
+        line: int,
+    ) -> list[str | int]:
+        # 🔎 置き換える文字列を、文字そのものとグループ番号の並びに
+        # 分ける。無いグループを指す $ はここで止める。
+        pieces: list[str | int] = []
+        position = 0
+        while position < len(replacement):
+            char = replacement[position]
+            if char != "$":
+                pieces.append(char)
+                position += 1
+                continue
+            following = replacement[position + 1 : position + 2]
+            if following == "$":
+                pieces.append("$")
+                position += 2
+                continue
+            if following == "{":
+                end = replacement.find("}", position + 2)
+                if end == -1:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の置き換える文字列の "
+                        "${...} が閉じていません"
+                    )
+                key = replacement[position + 2 : end]
+                if key.isascii() and key.isdigit():
+                    number = int(key) if len(key) <= 9 else -1
+                    if number < 0 or number > pattern.groups:
+                        raise AslRuntimeError(
+                            f"line {line}: {name} の置き換える文字列の "
+                            f"${{{key}}} に対応するグループがありません"
+                        )
+                    pieces.append(number)
+                elif key in pattern.groupindex:
+                    pieces.append(pattern.groupindex[key])
+                else:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の置き換える文字列の "
+                        f"${{{key}}} に対応するグループがありません"
+                    )
+                position = end + 1
+                continue
+            if following and following in "0123456789":
+                number = int(following)
+                if number > pattern.groups:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の置き換える文字列の "
+                        f"${number} に対応するグループがありません"
+                    )
+                pieces.append(number)
+                position += 2
+                continue
+            raise AslRuntimeError(
+                f"line {line}: {name} の置き換える文字列では "
+                "$ の後ろに数字か {名前} か $ を書いてください"
+            )
+        return pieces
 
     # 📌 ファイルの読み書き（Phase 12）と操作の拡充（Phase 25）
     def _file_builtin(

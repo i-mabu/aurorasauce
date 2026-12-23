@@ -202,6 +202,12 @@ def run_repl(
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"
                 )
+                print(
+                    "pattern_matches(文字列, パターン) で正規表現の"
+                    "一致確認、pattern_find / pattern_find_all / "
+                    "pattern_groups で取り出し、pattern_replace で"
+                    "置換、pattern_split で分割ができます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
