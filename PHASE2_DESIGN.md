@@ -1568,6 +1568,42 @@ say add_business_days("2026-12-25", 1);
   レシピを定義した場合はそちらが優先され、予約語ではない
 - サンプルは `examples/timetable.asl`
 
+## 📁 Phase 40：ファイルとパスの拡充 2（実装済み、#40）
+
+```asl
+ensure_folder("storage/dry");
+touch_file("storage/empty.txt");
+say path_kind("storage/dry");
+say list_files_recursive("storage");
+say replace_extension("storage/beans.txt", "md");
+```
+
+- 存在と種類は `path_exists(パス)` / `path_kind(パス)`。
+  壊れたリンクも「ある」と数え、種類は「ファイル」/
+  「フォルダ」/「リンク」/「その他」/「なし」で、リンクを
+  先に見る（削除などリンク自体を対象にする流儀とそろえる）
+- 用意と削除は `touch_file(パス)`（空のファイルを用意し、
+  あれば中身を変えず更新日時だけ今にする。親は作らない）/
+  `ensure_folder(パス)`（途中のフォルダまで用意する。
+  `make_folder` と役割を分ける）/ `delete_folder(パス)`
+  （空のフォルダだけ。中身があるものやリンクは消さない）
+- 入れ子は `list_files_recursive(フォルダ)`（相対パス一覧。
+  引数なしで作業フォルダ、隠しファイルも含み、フォルダへの
+  リンクはたどらない。1000000 件まで）/
+  `folder_size(フォルダ)`（大きさの合計。リンクは数えない）/
+  `file_modified(パス)`（更新日時。`now` と同じ形）
+- パスの形だけを扱う操作は
+  `replace_extension(パス, 拡張子)`（点なし・点付きどちらも
+  よく、空の文字列で取り除く。隠しファイルの先頭の点は
+  名前の一部）/ `path_parts(パス)` / `normalize_path(パス)` /
+  `relative_path(パス, 基準フォルダ)`（絶対パス同士・
+  相対パス同士だけ、同じ場所は `.`）。実在は確かめない
+- 形の違う入力や引数の個数違いは、行番号付きの
+  日本語実行エラーで `try` / `rescue` で受け止められる
+- 対話モードでも同じで、`:help` にも説明を出す。同名の
+  レシピを定義した場合はそちらが優先され、予約語ではない
+- サンプルは `examples/storage.asl`
+
 ## 🧱 実装方針
 
 - AST にノードを追加する

@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -691,6 +691,27 @@
   実行エラー（`try` / `rescue` で受け止められる）。
   対話モードでも同じ。同名のレシピを定義した場合は
   そちらが優先される。予約語ではない
+- 組み込みレシピ `path_exists(パス)` / `path_kind(パス)` /
+  `touch_file(パス)` / `ensure_folder(パス)` /
+  `delete_folder(パス)` / `list_files_recursive(フォルダ)` /
+  `folder_size(フォルダ)` / `file_modified(パス)` /
+  `replace_extension(パス, 拡張子)` / `path_parts(パス)` /
+  `normalize_path(パス)` /
+  `relative_path(パス, 基準フォルダ)`：ファイルとパスの拡充 2。
+  存在確認は壊れたリンクも「ある」と数え、種類はリンクを
+  先に見る。空ファイルの用意は中身を変えず、フォルダの
+  用意は途中の分まで作り、フォルダの削除は空のときだけ
+  （中身があるものやリンクは消さない）。入れ子の一覧と
+  大きさは隠しファイルを含み、フォルダへのリンクは
+  たどらない（大きさではリンクを数えない）。更新日時は
+  `now` と同じ形。拡張子の付け替え・部分・整理・相対パスは
+  文字列だけを扱い実在は確かめず、相対パスは絶対パス同士・
+  相対パス同士だけを比べる。見つからない対象・中身のある
+  フォルダ・形の違う拡張子・空や文字列でないパスや引数の
+  個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。相対パスは
+  作業フォルダ基準で、対話モードでも同じ。同名のレシピを
+  定義した場合はそちらが優先される。予約語ではない
 - `ask 質問`：質問を表示して 1 行の入力を文字列で返す式。質問は因子
   （文字列・変数・括弧など）で書き、表示形式で出す。入力は変換しない。
   `ask` は予約語。入力先は評価器へ差し込める（既定は標準入力）
