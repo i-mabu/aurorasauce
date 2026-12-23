@@ -375,6 +375,18 @@ EXPECTED = {
         "AURORA: [8, 6, 9, 6, 7, 10, 6, 8]\n"
         "AURORA: 点数がまだありません\n"
     ),
+    "notes.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 2\n"
+        "AURORA: 2\n"
+        "AURORA: 卵と牛\n"
+        "AURORA: 乳と卵\n"
+        'AURORA: ["卵", "牛乳", "小麦粉"]\n'
+        "AURORA: 3\n"
+        'AURORA: ["今日の献立は", "卵と牛乳を使", "います"]\n'
+        "AURORA: 卵 牛乳 / 小麦粉 / 砂糖\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

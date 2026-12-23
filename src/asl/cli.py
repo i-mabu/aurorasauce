@@ -246,6 +246,14 @@ def run_repl(
                     "で暦の確認ができます。"
                 )
                 print(
+                    "starts_with / ends_with(文字列, 部分) で先頭・"
+                    "末尾の確認、count_text / find_text(文字列, 部分) "
+                    "で出現回数と位置、take_text / drop_text"
+                    "(文字列, 文字数) で先頭からの切り取り、"
+                    "split_words(文字列) で単語への分割、"
+                    "wrap_text(文字列, 幅) で折り返しができます。"
+                )
+                print(
                     "median(list) で中央値、mode / modes(list) で"
                     "最頻値、variance / standard_deviation(list) で"
                     "分散と標準偏差（sample_ の付く方は標本）、"

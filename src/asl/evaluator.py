@@ -84,6 +84,10 @@
 # 辞書の結合・絞り込み・組への変換と、リストの切り取り・
 # 平ら化・分割・対応付けを用意し、どれも元の値は変えずに
 # 新しい辞書・リストや値を返す（中身は参照で受け渡す）。
+# 文字列の拡充 2（Phase 33）も組み込みレシピとして呼ぶ。
+# 先頭・末尾の確認、出現回数と位置、先頭からの切り取り、
+# 単語への分割、指定した文字数への折り返しを用意する。
+# 文字数は表示幅ではなく count と同じ数え方にする。
 
 import base64
 import binascii
@@ -255,6 +259,16 @@ _BUILTIN_ARITY = {
     "pad_right": (2, 3),
     "pad_center": (2, 3),
     "split_lines": 1,
+    # 🔤 文字列の拡充 2（Phase 33）。先頭・末尾の確認、出現回数
+    # と位置、先頭からの切り取り、単語分割、折り返し。
+    "starts_with": 2,
+    "ends_with": 2,
+    "count_text": 2,
+    "find_text": 2,
+    "take_text": 2,
+    "drop_text": 2,
+    "split_words": 1,
+    "wrap_text": 2,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -1267,16 +1281,59 @@ class Evaluator:
             left = padding // 2
             return fill * left + text + fill * (padding - left)
         if name == "split_lines":
-            # 🔤 改行は LF / CRLF / CR のどれでも行の区切りにする。
-            # 最後の改行の後ろに空の行は作らず、空の文字列は
-            # 0 行として扱う。途中の空行はそのまま残す。
-            if not text:
-                return []
-            normalized = text.replace("\r\n", "\n").replace("\r", "\n")
-            lines = normalized.split("\n")
-            if normalized.endswith("\n"):
-                lines.pop()
-            return lines
+            return self._split_lines(text)
+        if name in ("starts_with", "ends_with"):
+            part = self._require_string(values[1], line, name)
+            # 🔤 空の文字列は、どの文字列の先頭・末尾にもある
+            # ものとして扱う（contains の空の部分と同じ考え方）。
+            if name == "starts_with":
+                return text.startswith(part)
+            return text.endswith(part)
+        if name in ("count_text", "find_text"):
+            part = self._require_string(values[1], line, name)
+            if not part:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の探す文字列は"
+                    "空にできません"
+                )
+            # 🔤 出現回数は重ならないように左から数える
+            # （"aaa" の中の "aa" は 1 回）。位置は添字と同じ
+            # 0 始まりで、無ければ -1 を返す。
+            if name == "count_text":
+                return text.count(part)
+            return text.find(part)
+        if name in ("take_text", "drop_text"):
+            count = self._require_integer(
+                values[1], line, name, "文字数"
+            )
+            if count < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の文字数は "
+                    "0 以上で書いてください"
+                )
+            # 🔤 文字数より多く指定したら、ある分だけを返す
+            # （リストの take / drop と同じ流儀）。
+            if name == "take_text":
+                return text[:count]
+            return text[count:]
+        if name == "split_words":
+            # 🔤 空白（半角・全角の空白、タブ、改行）の連続を
+            # 区切りにし、前後の空白は読み飛ばす。空白だけの
+            # 文字列と空の文字列は、どちらも空のリスト。
+            return text.split()
+        if name == "wrap_text":
+            width = self._require_integer(values[1], line, name, "幅")
+            if width < 1:
+                raise AslRuntimeError(
+                    f"line {line}: wrap_text の幅は "
+                    "1 以上で書いてください"
+                )
+            if width > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: wrap_text の幅は "
+                    f"{_TEXT_RESULT_LIMIT} までです"
+                )
+            return self._wrap_text(text, width)
         # 🔤 split は区切りで分けてリストにする。空の区切りは弾く。
         separator = self._require_string(values[1], line, name)
         if not separator:
@@ -3925,6 +3982,52 @@ class Evaluator:
         value = ((value ^ (value >> 30)) * 0xBF58476D1CE4E5B9) & _MASK64
         value = ((value ^ (value >> 27)) * 0x94D049BB133111EB) & _MASK64
         return value ^ (value >> 31)
+
+    @staticmethod
+    def _split_lines(text: str) -> list[str]:
+        # 🔤 改行は LF / CRLF / CR のどれでも行の区切りにする。
+        # 最後の改行の後ろに空の行は作らず、空の文字列は
+        # 0 行として扱う。途中の空行はそのまま残す。
+        if not text:
+            return []
+        normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+        lines = normalized.split("\n")
+        if normalized.endswith("\n"):
+            lines.pop()
+        return lines
+
+    @classmethod
+    def _wrap_text(cls, text: str, width: int) -> list[str]:
+        # 🔤 折り返しは行のリストで返す。幅は表示幅ではなく
+        # 文字数で数える。元の改行は段落の区切りとして保ち
+        # （空行は空の行のまま）、段落の中では空白の連続を
+        # 半角空白 1 つにそろえて単語の境目で折る。幅より
+        # 長い単語（空白の無い日本語の文など）は文字の境目で
+        # 切り、最後の切れ端には次の単語を続けられる。
+        wrapped: list[str] = []
+        for paragraph in cls._split_lines(text):
+            words = paragraph.split()
+            if not words:
+                wrapped.append("")
+                continue
+            current = ""
+            for word in words:
+                while len(word) > width:
+                    if current:
+                        wrapped.append(current)
+                        current = ""
+                    wrapped.append(word[:width])
+                    word = word[width:]
+                if not current:
+                    current = word
+                elif len(current) + 1 + len(word) <= width:
+                    current = f"{current} {word}"
+                else:
+                    wrapped.append(current)
+                    current = word
+            if current:
+                wrapped.append(current)
+        return wrapped
 
     @staticmethod
     def _require_number(
