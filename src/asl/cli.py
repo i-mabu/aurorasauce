@@ -297,6 +297,20 @@ def run_repl(
                     "ハッシュ値) で比較ができます。"
                 )
                 print(
+                    "hash_sha224 / hash_sha3_256 / "
+                    "hash_sha3_512 で別の方式のハッシュ、"
+                    "is_valid_base64_url / is_valid_base32 で検証、"
+                    "encode_base32 / decode_base32、"
+                    "base64_to_base64_url / "
+                    "base64_url_to_base64 / hex_to_base64_url / "
+                    "base64_url_to_hex で形の変換、"
+                    "encode_url_plus / decode_url_plus で空白を "
+                    "+ にする URL 符号化、checksum_matches(文字列, "
+                    "数[, 種類]) でチェックサムの比較、"
+                    "hash_matches の 3 つ目の引数で方式の指定が"
+                    "できます。"
+                )
+                print(
                     "random_decimal() で 0 以上 1 未満の小数、"
                     "random_decimal_between(下限, 上限) で範囲の小数、"
                     "random_choice(list) で 1 つ選択、"
