@@ -326,6 +326,26 @@ EXPECTED = {
         "小麦粉\n"
         "AURORA: 回数が合いません\n"
     ),
+    "timetable.asl": (
+        "AURORA: 2026年12月23日（水曜日）\n"
+        "AURORA: 水\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 357\n"
+        "AURORA: 52\n"
+        "AURORA: 4\n"
+        "AURORA: 2026-12-21\n"
+        "AURORA: 2026-12-27\n"
+        "AURORA: 2026-01-01\n"
+        "AURORA: 2026-12-31\n"
+        "AURORA: 90\n"
+        "AURORA: 26\n"
+        "AURORA: 3\n"
+        "AURORA: 1時間30分\n"
+        "AURORA: 2026-12-28\n"
+        "AURORA: 1\n"
+        "AURORA: その先は数えられません\n"
+    ),
     # 📁 作業フォルダ（一時フォルダ）に棚を作って整理する。
     "shelf.asl": (
         'AURORA: ["egg.txt"]\n'

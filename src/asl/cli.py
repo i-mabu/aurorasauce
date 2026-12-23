@@ -253,6 +253,19 @@ def run_repl(
                     "で暦の確認ができます。"
                 )
                 print(
+                    "weekday_short / is_weekday / date_text(日付) で"
+                    "曜日の短縮・平日・日本語表記、day_of_year / "
+                    "week_of_year / quarter(日付) で年内の位置、"
+                    "start_of_week / end_of_week / start_of_year / "
+                    "end_of_year(日付) で週・年の初めと終わり、"
+                    "minutes_between / hours_between / "
+                    "weeks_between(開始, 終了) で期間の長さ、"
+                    "duration_text(秒数) で期間の日本語表記、"
+                    "add_business_days(日付, 数) / "
+                    "business_days_between(開始, 終了) で土日を"
+                    "除く営業日の加減ができます。"
+                )
+                print(
                     "starts_with / ends_with(文字列, 部分) で先頭・"
                     "末尾の確認、count_text / find_text(文字列, 部分) "
                     "で出現回数と位置、take_text / drop_text"

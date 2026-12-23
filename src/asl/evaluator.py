@@ -92,6 +92,9 @@
 # 切り捨て除算・符号・範囲への収めと確認・線形補間と
 # 範囲の変換・最大公約数と最小公倍数・偶奇・桁数を
 # 指定した丸めを用意する。
+# 日付と時刻の拡充 2（Phase 39）も組み込みレシピとして
+# 呼ぶ。曜日の短縮・平日判定、年内の位置、週・年の初めと
+# 終わり、期間の長さと日本語表記、営業日の加減を用意する。
 
 import base64
 import binascii
@@ -428,6 +431,26 @@ _BUILTIN_ARITY = {
     "days_in_month": 1,
     "start_of_month": 1,
     "end_of_month": 1,
+    # 📅 日付と時刻の拡充 2（Phase 39）。曜日の短縮・平日、
+    # 年内の通日・ISO 週・四半期、週（月曜始まり）・年の
+    # 初めと終わり、分・時間・週の差、期間と日付の日本語
+    # 表記、土日を除く営業日の加減と数え上げ。
+    "weekday_short": 1,
+    "is_weekday": 1,
+    "day_of_year": 1,
+    "week_of_year": 1,
+    "quarter": 1,
+    "start_of_week": 1,
+    "end_of_week": 1,
+    "start_of_year": 1,
+    "end_of_year": 1,
+    "minutes_between": 2,
+    "hours_between": 2,
+    "weeks_between": 2,
+    "duration_text": 1,
+    "date_text": 1,
+    "add_business_days": 2,
+    "business_days_between": 2,
     "read_file": 1,
     "write_file": 2,
     "append_file": 2,
@@ -625,6 +648,22 @@ _DATE_BUILTINS = frozenset(
         "days_in_month",
         "start_of_month",
         "end_of_month",
+        "weekday_short",
+        "is_weekday",
+        "day_of_year",
+        "week_of_year",
+        "quarter",
+        "start_of_week",
+        "end_of_week",
+        "start_of_year",
+        "end_of_year",
+        "minutes_between",
+        "hours_between",
+        "weeks_between",
+        "duration_text",
+        "date_text",
+        "add_business_days",
+        "business_days_between",
     }
 )
 
@@ -4347,6 +4386,111 @@ class Evaluator:
             if has_time:
                 return self._format_moment(shifted)
             return shifted.date().isoformat()
+        if name in (
+            "weekday_short",
+            "is_weekday",
+            "day_of_year",
+            "week_of_year",
+            "quarter",
+            "date_text",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            if name == "weekday_short":
+                # 📅 曜日を 1 文字で返す（月・火・…・日）。
+                return _WEEKDAY_NAMES[moment.weekday()][0]
+            if name == "is_weekday":
+                # 📅 平日は月曜から金曜（is_weekend の反対）。
+                return moment.weekday() < 5
+            if name == "day_of_year":
+                # 📅 年の初めから数えた通日（1 月 1 日が 1）。
+                return moment.timetuple().tm_yday
+            if name == "week_of_year":
+                # 📅 ISO 週番号（月曜始まり）。年初・年末は
+                # 前年・翌年の週に属することがある。
+                return moment.isocalendar()[1]
+            if name == "quarter":
+                # 📅 四半期（1〜3 月が 1、10〜12 月が 4）。
+                return (moment.month - 1) // 3 + 1
+            # 📅 date_text は日本語の日付表記（時刻は見ない）。
+            return (
+                f"{moment.year}年{moment.month}月{moment.day}日"
+                f"（{_WEEKDAY_NAMES[moment.weekday()]}）"
+            )
+        if name in (
+            "start_of_week",
+            "end_of_week",
+            "start_of_year",
+            "end_of_year",
+        ):
+            moment, has_time = self._parse_moment(values[0], line, name)
+            if name in ("start_of_week", "end_of_week"):
+                # 📅 週は月曜始まり・日曜終わり
+                # （weekday_number と同じ流儀）。
+                offset = moment.weekday()
+                if name == "end_of_week":
+                    offset -= 6
+                try:
+                    shifted = moment - datetime.timedelta(days=offset)
+                except OverflowError:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果が日付の範囲を"
+                        "超えました"
+                    ) from None
+            elif name == "start_of_year":
+                shifted = moment.replace(month=1, day=1)
+            else:
+                shifted = moment.replace(month=12, day=31)
+            # 📅 日付だけの入力は日付のまま、日時入力は時刻を
+            # 保ったまま日時で返す。
+            if has_time:
+                return self._format_moment(shifted)
+            return shifted.date().isoformat()
+        if name in (
+            "minutes_between",
+            "hours_between",
+            "weeks_between",
+            "business_days_between",
+        ):
+            start, _ = self._parse_moment(values[0], line, name)
+            end, _ = self._parse_moment(values[1], line, name)
+            if name == "weeks_between":
+                # 📅 日付部分だけの差を週に直す（時刻は見ない。
+                # まるごとでない週は 0 の側へ切り捨てる）。
+                days = (end.date() - start.date()).days
+                weeks = abs(days) // 7
+                return -weeks if days < 0 else weeks
+            if name == "business_days_between":
+                return self._business_days_between(
+                    start.date(), end.date()
+                )
+            # 📅 分・時間は秒の差からまるごとの数を数える
+            # （0 の側へ切り捨てる。日付だけの入力は 0 時）。
+            difference = end - start
+            seconds = difference.days * 86400 + difference.seconds
+            unit = 60 if name == "minutes_between" else 3600
+            whole = abs(seconds) // unit
+            return -whole if seconds < 0 else whole
+        if name == "add_business_days":
+            moment, has_time = self._parse_moment(values[0], line, name)
+            amount = self._require_integer(
+                values[1], line, name, "足す数"
+            )
+            shifted = self._shift_business_days(moment, amount)
+            if shifted is None:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            # 📅 日付だけの入力は日付のまま、日時入力は時刻を
+            # 保ったまま日時で返す。
+            if has_time:
+                return self._format_moment(shifted)
+            return shifted.date().isoformat()
+        if name == "duration_text":
+            seconds = self._require_integer(
+                values[0], line, name, "秒数"
+            )
+            return self._duration_text(seconds)
         if name in ("days_between", "seconds_between"):
             start, _ = self._parse_moment(values[0], line, name)
             end, _ = self._parse_moment(values[1], line, name)
@@ -4485,6 +4629,72 @@ class Evaluator:
         if anchor is None or anchor.date() > end:
             months -= 1
         return months
+
+    @staticmethod
+    def _duration_text(seconds: int) -> str:
+        # 📅 秒数を「1日2時間3分4秒」の形にする。0 の単位は
+        # 省き、0 秒だけは「0秒」。負の数は先頭に - を付ける。
+        if seconds == 0:
+            return "0秒"
+        sign = "-" if seconds < 0 else ""
+        rest = abs(seconds)
+        parts = []
+        for unit, label in (
+            (86400, "日"),
+            (3600, "時間"),
+            (60, "分"),
+            (1, "秒"),
+        ):
+            amount, rest = divmod(rest, unit)
+            if amount:
+                parts.append(f"{amount}{label}")
+        return sign + "".join(parts)
+
+    @staticmethod
+    def _shift_business_days(
+        moment: datetime.datetime, amount: int
+    ) -> datetime.datetime | None:
+        # 📅 土日を飛ばして営業日を足す・引く。着いた日が平日
+        # のときだけ数え、0 は週末でもそのまま返す。日付の
+        # 範囲（1 年から 9999 年）を超えたら None。
+        if amount == 0:
+            return moment
+        step = 1 if amount > 0 else -1
+        remaining = abs(amount)
+        current = moment
+        try:
+            # 📅 7 日進む間に平日は必ず 5 日あるので、残りが
+            # 5 より多い間は週単位で跳ばす（最後の 5 日以内は
+            # 1 日ずつ数えて、週末に着かないようにする）。
+            while remaining > 5:
+                current += datetime.timedelta(days=7 * step)
+                remaining -= 5
+            while remaining:
+                current += datetime.timedelta(days=step)
+                if current.weekday() < 5:
+                    remaining -= 1
+        except OverflowError:
+            return None
+        return current
+
+    @staticmethod
+    def _business_days_between(
+        start: datetime.date, end: datetime.date
+    ) -> int:
+        # 📅 開始の日を含まず、終了の日を含む営業日（平日）の
+        # 数。逆向きは符号を変えた同じ数にするので、
+        # add_business_days と往復できる。
+        if end < start:
+            return -Evaluator._business_days_between(end, start)
+        days = (end - start).days
+        weeks, rest = divmod(days, 7)
+        # 📅 まるごとの週は 1 週に平日が 5 日。残りは終了の
+        # 日から遡って平日を数える。
+        count = weeks * 5
+        for offset in range(rest):
+            if (end - datetime.timedelta(days=offset)).weekday() < 5:
+                count += 1
+        return count
 
     @staticmethod
     def _to_number(value: object, line: int) -> int | float:
