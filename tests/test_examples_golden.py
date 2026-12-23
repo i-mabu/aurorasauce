@@ -257,6 +257,15 @@ EXPECTED = {
         "AURORA: log10(1000) は3\n"
         "AURORA: 底 2 の対数 log(8, 2) は3\n"
     ),
+    "labels.asl": (
+        "AURORA: ------------\n"
+        "AURORA: 007\n"
+        "AURORA: 卵・・・\n"
+        "AURORA: ==献立==\n"
+        'AURORA: ["卵", "牛乳", "小麦粉"]\n'
+        "AURORA: 3\n"
+        "AURORA: 卵と牛乳と小麦粉\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

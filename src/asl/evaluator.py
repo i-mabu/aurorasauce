@@ -58,6 +58,9 @@
 # {} に値を埋め込む。{0} の位置指定や {:.2f} のような小数点以下
 # の桁数、幅・寄せ・符号・桁区切り・百分率も書ける。書式の
 # 誤りは行番号付きの日本語エラーにする。
+# 文字列の拡充（Phase 24）の繰り返し・左右と中央への埋め・行への
+# 分割も組み込みレシピとして呼ぶ。幅は表示幅ではなく文字数で
+# 数え、繰り返しと埋めの結果は上限文字数までに抑える。
 
 import datetime
 import json
@@ -217,6 +220,13 @@ _BUILTIN_ARITY = {
     "lower": 1,
     "split": 2,
     "join": 2,
+    # 🔤 文字列の拡充（Phase 24）。埋める文字は省略でき、省略した
+    # 場合は半角空白で埋める。
+    "repeat_text": 2,
+    "pad_left": (2, 3),
+    "pad_right": (2, 3),
+    "pad_center": (2, 3),
+    "split_lines": 1,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -415,6 +425,10 @@ _FORMAT_SPEC = re.compile(
 # 文字列を作らないようにする。
 _FORMAT_WIDTH_LIMIT = 1000
 _FORMAT_PRECISION_LIMIT = 100
+
+# 🔤 repeat_text と pad_left / pad_right / pad_center の結果の
+# 上限。書き間違いで巨大な文字列を作らないようにする。
+_TEXT_RESULT_LIMIT = 1_000_000
 
 
 def _is_number(value: object) -> bool:
@@ -945,6 +959,70 @@ class Evaluator:
                 )
             # 🔤 終了位置の文字は含めない（添字と同じ 0 始まり）。
             return text[start:end]
+        if name == "repeat_text":
+            times = self._require_integer(
+                values[1], line, name, "回数"
+            )
+            if times < 0:
+                raise AslRuntimeError(
+                    f"line {line}: repeat_text の回数は "
+                    "0 以上で書いてください"
+                )
+            if text and times > _TEXT_RESULT_LIMIT // len(text):
+                raise AslRuntimeError(
+                    f"line {line}: repeat_text の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            return text * times
+        if name in ("pad_left", "pad_right", "pad_center"):
+            width = self._require_integer(values[1], line, name, "幅")
+            if width < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の幅は "
+                    "0 以上で書いてください"
+                )
+            if width > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の幅は "
+                    f"{_TEXT_RESULT_LIMIT} までです"
+                )
+            fill = " "
+            if len(values) == 3:
+                if not isinstance(values[2], str):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の埋める文字は"
+                        "文字列で書いてください"
+                    )
+                fill = values[2]
+                if len(fill) != 1:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の埋める文字は "
+                        "1 文字で書いてください"
+                    )
+            # 🔤 幅は表示幅ではなく文字数で数える。すでに幅以上
+            # なら切り詰めず、そのまま返す。
+            padding = width - len(text)
+            if padding <= 0:
+                return text
+            if name == "pad_left":
+                return fill * padding + text
+            if name == "pad_right":
+                return text + fill * padding
+            # 🔤 中央へ埋めるとき、余りが奇数なら右側を 1 文字
+            # 多くする（format の中央寄せと同じ）。
+            left = padding // 2
+            return fill * left + text + fill * (padding - left)
+        if name == "split_lines":
+            # 🔤 改行は LF / CRLF / CR のどれでも行の区切りにする。
+            # 最後の改行の後ろに空の行は作らず、空の文字列は
+            # 0 行として扱う。途中の空行はそのまま残す。
+            if not text:
+                return []
+            normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+            lines = normalized.split("\n")
+            if normalized.endswith("\n"):
+                lines.pop()
+            return lines
         # 🔤 split は区切りで分けてリストにする。空の区切りは弾く。
         separator = self._require_string(values[1], line, name)
         if not separator:

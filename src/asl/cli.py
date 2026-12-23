@@ -187,6 +187,11 @@ def run_repl(
                     "tan(角度) で三角関数（角度はラジアン）、"
                     "exp(数値) / log(数値) で指数・対数を計算できます。"
                 )
+                print(
+                    'repeat_text("-", 3) で文字列の繰り返し、'
+                    'pad_left("7", 3, "0") / pad_right / pad_center '
+                    "で埋め、split_lines(文字列) で行への分割ができます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
