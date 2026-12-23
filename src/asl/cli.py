@@ -630,6 +630,20 @@ def run_repl(
                     "2 つの値の割合の差が求められます。"
                 )
                 print(
+                    "is_abundant_number / is_deficient_number(整数) で"
+                    "過剰数・不足数の判定、aliquot_sum(整数) で自分を"
+                    "除く約数の合計、mobius_function / "
+                    "liouville_function(整数) で素因数の個数から決まる"
+                    "-1 / 0 / 1、integer_log2(整数) で 2 の何乗まで"
+                    "収まるか、bit_count / bit_length(整数) で 2 進数の"
+                    "1 の個数と桁数、trailing_zeros(整数) で末尾に"
+                    "並ぶ 0 の個数、one_bit_ratio(整数) で 1 の割合、"
+                    "percent_point_change(もと, あと) で割合のポイントの"
+                    "差、percent_to_ratio(割合) で割合から比への変換、"
+                    "remaining_percent(使った分, 全体) で残りの割合が"
+                    "求められます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "

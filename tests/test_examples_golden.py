@@ -1289,6 +1289,26 @@ EXPECTED = {
         'AURORA: ["あお", "そら", "うみ", "かぜ", "ほし"]\n'
         "AURORA: 形は正の数値が必要です\n"
     ),
+    "apportioning.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: 16\n"
+        "AURORA: 28\n"
+        "AURORA: -1\n"
+        "AURORA: 0\n"
+        "AURORA: -1\n"
+        "AURORA: -1\n"
+        "AURORA: 9\n"
+        "AURORA: 3\n"
+        "AURORA: 4\n"
+        "AURORA: 3\n"
+        "AURORA: 0.75\n"
+        "AURORA: 5.0\n"
+        "AURORA: 0.125\n"
+        "AURORA: 85.0\n"
+        "AURORA: 0 は渡せません\n"
+    ),
 }
 
 

@@ -585,6 +585,20 @@ _BUILTIN_ARITY = {
     "is_palindrome_number": 1,
     "fraction_to_percent": 2,
     "percent_difference": 2,
+    # 🔢 整数と割合の拡充 4（Phase 79）。数論、2 進数の桁、割合。
+    "is_abundant_number": 1,
+    "is_deficient_number": 1,
+    "aliquot_sum": 1,
+    "mobius_function": 1,
+    "liouville_function": 1,
+    "integer_log2": 1,
+    "bit_count": 1,
+    "bit_length": 1,
+    "trailing_zeros": 1,
+    "one_bit_ratio": 1,
+    "percent_point_change": 2,
+    "percent_to_ratio": 1,
+    "remaining_percent": 2,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -2435,6 +2449,19 @@ class Evaluator:
             "is_palindrome_number",
             "fraction_to_percent",
             "percent_difference",
+            "is_abundant_number",
+            "is_deficient_number",
+            "aliquot_sum",
+            "mobius_function",
+            "liouville_function",
+            "integer_log2",
+            "bit_count",
+            "bit_length",
+            "trailing_zeros",
+            "one_bit_ratio",
+            "percent_point_change",
+            "percent_to_ratio",
+            "remaining_percent",
             "pi",
             "e",
             "tau",
@@ -13597,6 +13624,19 @@ class Evaluator:
             "is_palindrome_number",
             "fraction_to_percent",
             "percent_difference",
+            "is_abundant_number",
+            "is_deficient_number",
+            "aliquot_sum",
+            "mobius_function",
+            "liouville_function",
+            "integer_log2",
+            "bit_count",
+            "bit_length",
+            "trailing_zeros",
+            "one_bit_ratio",
+            "percent_point_change",
+            "percent_to_ratio",
+            "remaining_percent",
         ):
             return self._integer_percent_builtin(name, values, line)
         if name in (
@@ -13944,6 +13984,22 @@ class Evaluator:
         # 🔢 整数と割合の拡充 2（Phase 57）。整数まわりは整数値の
         # 小数も受け付け、割合まわりは有限の数値だけを扱う。
         if name in (
+            "is_abundant_number",
+            "is_deficient_number",
+            "aliquot_sum",
+            "mobius_function",
+            "liouville_function",
+            "integer_log2",
+            "bit_count",
+            "bit_length",
+            "trailing_zeros",
+            "one_bit_ratio",
+            "percent_point_change",
+            "percent_to_ratio",
+            "remaining_percent",
+        ):
+            return self._integer_percent4_builtin(name, values, line)
+        if name in (
             "is_triangular_number",
             "triangular_number",
             "combinations",
@@ -14200,6 +14256,115 @@ class Evaluator:
         if rest > 1:
             result -= result // rest
         return result
+
+    def _integer_percent4_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 整数と割合の拡充 4（Phase 79）。数論、2 進数の桁、
+        # 割合。整数まわりは整数値の小数も受け付け、割合まわりは
+        # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 と同じ。
+        if name == "percent_to_ratio":
+            percent = self._finite_number(values[0], line, name)
+            return percent / 100
+        if name in ("percent_point_change", "remaining_percent"):
+            left = self._finite_number(values[0], line, name)
+            right = self._finite_number(values[1], line, name)
+            if name == "percent_point_change":
+                # 🔢 割合そのものの差（ポイント）で、変化率とは違う。
+                result = right - left
+            else:
+                if right == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: remaining_percent の全体に "
+                        "0 は渡せません"
+                    )
+                result = (right - left) / right * 100
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "integer_log2":
+            if value < 1:
+                raise AslRuntimeError(
+                    f"line {line}: integer_log2 の値は 1 以上で"
+                    "書いてください"
+                )
+            # 🔢 2 の何乗まで収まるか（切り捨て）。大きな整数でも
+            # 溢れないよう、2 進数の桁数から求める。
+            return value.bit_length() - 1
+        if name in ("bit_count", "bit_length", "one_bit_ratio"):
+            # 🔢 符号は見ず、絶対値の 2 進数で数える。
+            target = abs(value)
+            if name == "bit_count":
+                return target.bit_count()
+            if name == "bit_length":
+                return target.bit_length()
+            if target == 0:
+                return 0.0
+            return target.bit_count() / target.bit_length()
+        if name == "trailing_zeros":
+            if value == 0:
+                raise AslRuntimeError(
+                    f"line {line}: trailing_zeros に 0 は渡せません"
+                )
+            target = abs(value)
+            return (target & -target).bit_length() - 1
+        # 🔢 約数の合計と素因数の個数は、試し割りが終わる範囲に
+        # 限る（divisor_sum / totient と同じ）。
+        if name in (
+            "is_abundant_number",
+            "is_deficient_number",
+            "aliquot_sum",
+        ):
+            if name == "aliquot_sum":
+                if value == 0 or abs(value) > 10**12:
+                    raise AslRuntimeError(
+                        f"line {line}: aliquot_sum の値は 0 でない "
+                        "1000000000000 以下の整数で書いてください"
+                    )
+                # 🔢 自分自身を除く正の約数の合計（完全数なら
+                # その数自身と等しくなる）。
+                target = abs(value)
+                return self._divisor_sum(target) - target
+            if value <= 0:
+                return False
+            if value > 10**12:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の値は "
+                    "1000000000000 以下で書いてください"
+                )
+            proper = self._divisor_sum(value) - value
+            if name == "is_abundant_number":
+                return proper > value
+            return proper < value
+        # 🔢 メビウス関数とリウヴィル関数は 1 以上だけ。
+        if not 1 <= value <= 10**12:
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は 1 から "
+                "1000000000000 までで書いてください"
+            )
+        rest = value
+        divisor = 2
+        distinct = 0
+        total = 0
+        while divisor * divisor <= rest:
+            if rest % divisor == 0:
+                distinct += 1
+                while rest % divisor == 0:
+                    rest //= divisor
+                    total += 1
+                    if name == "mobius_function" and total > distinct:
+                        # 🔢 同じ素数を 2 回以上含めば 0。
+                        return 0
+            divisor += 1 if divisor == 2 else 2
+        if rest > 1:
+            distinct += 1
+            total += 1
+        if name == "mobius_function":
+            return -1 if distinct % 2 else 1
+        return -1 if total % 2 else 1
 
     @staticmethod
     def _divisor_sum(target: int) -> int:
