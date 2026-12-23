@@ -579,4 +579,22 @@
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
 
+## 🔐 Phase 43: 符号化とハッシュの拡充
+
+- ✅ `hash_sha384(文字列)`：96 桁のハッシュ。
+  `checksum_crc32(文字列)` / `checksum_adler32(文字列)`：
+  壊れていないかを確認する短い数（0 以上の整数）
+- ✅ `is_valid_base64(文字列)` / `is_valid_hex(文字列)` /
+  `is_valid_url_encoded(文字列)`：形として読めるかの検証
+- ✅ `encode_base64_url(文字列)` /
+  `decode_base64_url(文字列)`：URL に置ける Base64。
+  `base64_to_hex(文字列)` / `hex_to_base64(文字列)`：
+  文字列に戻さない形の変換
+- ✅ `encode_html(文字列)` / `decode_html(文字列)`：
+  HTML の中で文字として表示される形との往復
+- ✅ `hash_matches(文字列, ハッシュ値)`：長さから方式を
+  決めた比較（大文字・小文字は区別しない）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
+
 大きな変更は ADR とテストを先に作成します。

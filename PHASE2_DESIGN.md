@@ -1673,6 +1673,40 @@ say is_valid_pattern("(a+)+");
   レシピを定義した場合はそちらが優先され、予約語ではない
 - サンプルは `examples/searching.asl`
 
+## 🔐 Phase 43：符号化とハッシュの拡充（実装済み、#43）
+
+```asl
+say hash_matches(note, hash_sha256(note));
+say is_valid_base64("5Y21");
+say encode_base64_url("卵?牛乳");
+say base64_to_hex("5Y21");
+say encode_html("<卵> & 牛乳");
+```
+
+- ハッシュは `hash_sha384`（96 桁）を追加し、方式を名前に
+  入れる流儀を保つ。チェックサムは `checksum_crc32` /
+  `checksum_adler32`（0 以上の整数）で、壊れていないかの
+  確認用。改ざんの防止には使えないことを明記する
+- 検証は `is_valid_base64` / `is_valid_hex` /
+  `is_valid_url_encoded`。形として読めるかだけを返し、
+  中身が文字列として読めるかは見ない（`is_valid_json` と
+  同じ流儀で、文字列でない引数だけエラー）
+- URL 用 Base64 は `-` と `_` を使い `=` の埋めは付けない。
+  復号では埋めが有ってもよく、標準の `+` と `/` は
+  受け付けない（形の取り違えに気づけるようにする）
+- `base64_to_hex` / `hex_to_base64` は文字列に戻さず、
+  バイト列のまま形だけ変える。`encode_html` /
+  `decode_html` は HTML の中で文字として表示される形との
+  往復
+- `hash_matches(文字列, ハッシュ値)` は長さ（64 / 96 /
+  128 桁）から方式を決め、大文字・小文字は区別しない。
+  比べ方はかかる時間が位置で変わらない方法にする
+- 形の違う入力や引数の個数違いは、行番号付きの
+  日本語実行エラーで `try` / `rescue` で受け止められる。
+  対話モードでも同じで、`:help` にも説明を出す。同名の
+  レシピを定義した場合はそちらが優先され、予約語ではない
+- サンプルは `examples/sealing.asl`
+
 ## 🧱 実装方針
 
 - AST にノードを追加する

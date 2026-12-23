@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -463,6 +463,25 @@
   1000000 文字まで。文字列でない引数や引数の個数違いも同じく
   日本語エラー。対話モードでも同じ。同名のレシピを定義した
   場合はそちらが優先される。予約語ではない
+- 組み込みレシピ `hash_sha384(文字列)` /
+  `checksum_crc32(文字列)` / `checksum_adler32(文字列)` /
+  `is_valid_base64(文字列)` / `is_valid_hex(文字列)` /
+  `is_valid_url_encoded(文字列)` /
+  `encode_base64_url(文字列)` / `decode_base64_url(文字列)` /
+  `base64_to_hex(文字列)` / `hex_to_base64(文字列)` /
+  `encode_html(文字列)` / `decode_html(文字列)` /
+  `hash_matches(文字列, ハッシュ値)`：符号化とハッシュの
+  拡充。チェックサムは 0 以上の整数で、改ざんの防止には
+  使えない。形の検証は中身が文字列として読めるかまでは
+  見ない。URL 用 Base64 は `-` と `_` を使い `=` の埋めは
+  付けない（復号では埋めが有ってもよく、標準の `+` と `/`
+  は受け付けない）。形の変換は文字列に戻さない。
+  `hash_matches` は長さ（64 / 96 / 128 桁）から方式を
+  決め、大文字・小文字は区別しない。形の違う入力・
+  文字列でない引数や引数の個数違いは行番号付きの
+  日本語実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合は
+  そちらが優先される。予約語ではない
 - 組み込みレシピ `random_decimal()` /
   `random_decimal_between(下限, 上限)` /
   `random_choice(list)` / `random_sample(list, 個数)` /
