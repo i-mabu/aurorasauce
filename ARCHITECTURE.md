@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -318,6 +318,26 @@
   実行エラー（`try` / `rescue` で受け止められる）。対話モード
   でも同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
+- 組み込みレシピ `repeat_text(文字列, 回数)` /
+  `pad_left(文字列, 幅)` / `pad_left(文字列, 幅, 埋める文字)` /
+  `pad_right(文字列, 幅)` / `pad_right(文字列, 幅, 埋める文字)` /
+  `pad_center(文字列, 幅)` /
+  `pad_center(文字列, 幅, 埋める文字)` /
+  `split_lines(文字列)`：文字列の拡充。`repeat_text` は文字列を
+  指定した回数だけ繰り返す（0 回・空の文字列は空の文字列。
+  整数値の小数も可）。`pad_left` / `pad_right` / `pad_center` は
+  指定した文字数まで左・右・中央へ埋める（埋める文字は省略
+  でき、省略時は半角空白。指定する場合は 1 文字だけ。すでに
+  幅以上なら切り詰めずそのまま返し、中央で余りが奇数なら
+  右側を 1 文字多くする）。幅は表示幅ではなく文字数で数える
+  （全角文字も 1 文字）。`split_lines` は改行（LF / CRLF / CR）
+  ごとに分けてリストにする（最後の改行の後ろに空の行は
+  作らず、空の文字列は 0 行、途中の空行は残る）。繰り返しと
+  埋めの結果は 100 万文字までで、大きすぎる結果・負の回数や
+  幅・整数でない回数や幅・1 文字でない埋める文字・文字列で
+  ない引数や引数の個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも同じ。
+  同名のレシピを定義した場合はそちらが優先される。予約語ではない
 - `ask 質問`：質問を表示して 1 行の入力を文字列で返す式。質問は因子
   （文字列・変数・括弧など）で書き、表示形式で出す。入力は変換しない。
   `ask` は予約語。入力先は評価器へ差し込める（既定は標準入力）
