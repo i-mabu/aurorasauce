@@ -1073,3 +1073,28 @@
   混ぜ合わせ
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔢 Phase 68: 整数と割合の拡充 3
+
+- ✅ `is_triangular_number(整数)` /
+  `triangular_number(整数)`：三角数の判定と計算
+  （負の数は `false`、計算は 0 から 1000000 まで）
+- ✅ `combinations(全体, 選ぶ個数)` /
+  `permutations(全体, 選ぶ個数)`：組み合わせと順列
+  （全体は 0 から 1000 まで、選ぶ個数は 0 から全体まで）
+- ✅ `totient(整数)`：互いに素な数の個数
+  （1 から 1000000000000 まで）。
+  `divisor_count(整数)` / `divisor_sum(整数)`：
+  約数の個数と合計（負の数は絶対値）。
+  `is_perfect_number(整数)`：完全数の判定
+  （0 以下は `false`）
+- ✅ `digital_root(整数)`：桁の和の繰り返し（符号は
+  見ない）。`reverse_digits(整数)`：桁の逆転
+  （符号は保つ）。`is_palindrome_number(整数)`：
+  回文数の判定（負の数は `false`）
+- ✅ `fraction_to_percent(分子, 分母)`：分数から割合への
+  変換（分母に 0 は渡せない）。
+  `percent_difference(a, b)`：2 つの値の割合の差
+  （絶対値の平均で割る。どちらも 0 なら 0）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
