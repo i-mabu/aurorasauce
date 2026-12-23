@@ -1141,6 +1141,21 @@ _BUILTIN_ARITY = {
     "cohens_d": 2,
     "dense_ranks": 1,
     "competition_ranks": 1,
+    # 📈 統計の拡充 5（Phase 77）。累積平均・五数要約・
+    # 集中度・順位の関係・効果量・回帰による予測。
+    "cumulative_average": 1,
+    "five_number_summary": 1,
+    "quartile_deviation": 1,
+    "bowley_skewness": 1,
+    "median_skewness": 1,
+    "herfindahl_index": 1,
+    "simpson_diversity": 1,
+    "top_share": 2,
+    "kendall_tau": 2,
+    "mann_whitney_u": 2,
+    "cliffs_delta": 2,
+    "hedges_g": 2,
+    "linear_predict": 3,
     "args": 0,
     "env": (1, 2),
     "has_env": 1,
@@ -1234,6 +1249,19 @@ _STATISTICS_BUILTINS = frozenset(
         "cohens_d",
         "dense_ranks",
         "competition_ranks",
+        "cumulative_average",
+        "five_number_summary",
+        "quartile_deviation",
+        "bowley_skewness",
+        "median_skewness",
+        "herfindahl_index",
+        "simpson_diversity",
+        "top_share",
+        "kendall_tau",
+        "mann_whitney_u",
+        "cliffs_delta",
+        "hedges_g",
+        "linear_predict",
     }
 )
 
@@ -3680,6 +3708,138 @@ class Evaluator:
                     "0 から 100 の間で書いてください"
                 )
             return self._percentile_value(ordered, percent, line)
+        if name == "cumulative_average":
+            # 📈 先頭からその位置までの平均を順に返す。
+            # 最後の値は全体の平均と一致する。
+            try:
+                result = []
+                total = 0
+                for position, item in enumerate(target, start=1):
+                    total += item
+                    result.append(
+                        self._finite_statistic(
+                            total / position, line
+                        )
+                    )
+                return result
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in (
+            "five_number_summary",
+            "quartile_deviation",
+            "bowley_skewness",
+        ):
+            first = self._percentile_value(ordered, 25, line)
+            center = self._percentile_value(ordered, 50, line)
+            third = self._percentile_value(ordered, 75, line)
+            if name == "five_number_summary":
+                # 📈 最小値・第 1 四分位数・中央値・第 3
+                # 四分位数・最大値。四分位数は quartiles と
+                # 同じ線形補間で求める。
+                return [
+                    ordered[0],
+                    first,
+                    center,
+                    third,
+                    ordered[-1],
+                ]
+            if name == "quartile_deviation":
+                # 📈 四分位範囲の半分。中央の半分の散らばり。
+                return self._finite_statistic(
+                    (third - first) / 2, line
+                )
+            # 📈 四分位数から求める歪み。-1 から 1 の範囲で、
+            # 正なら右に裾が長い。四分位範囲が 0 では
+            # 割る数が無く求められない。
+            if third == first:
+                raise AslRuntimeError(
+                    f"line {line}: 四分位範囲が 0 のリストの"
+                    "bowley_skewness は求められません"
+                )
+            result = (third + first - 2 * center) / (
+                third - first
+            )
+            return max(
+                -1.0,
+                min(1.0, self._finite_statistic(result, line)),
+            )
+        if name == "median_skewness":
+            # 📈 平均と中央値の差を標準偏差で割った歪み
+            # （ピアソンの第 2 歪度）。正なら平均が中央値より
+            # 大きく右に裾が長い。一定の値だけなら求められない。
+            try:
+                mean = sum(target) / len(target)
+                squared = sum(
+                    (item - mean) ** 2 for item in target
+                ) / len(target)
+                if squared == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: 一定の値だけのリストの"
+                        "median_skewness は求められません"
+                    )
+                center = self._percentile_value(ordered, 50, line)
+                return self._finite_statistic(
+                    3 * (mean - center) / math.sqrt(squared),
+                    line,
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in (
+            "herfindahl_index",
+            "simpson_diversity",
+            "top_share",
+        ):
+            if any(item < 0 for item in target):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "0 以上の数値だけのリストです"
+                )
+            try:
+                total = sum(target)
+                if total == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の合計は"
+                        "正の数値にしてください"
+                    )
+                if name == "top_share":
+                    count = self._require_integer(
+                        values[1], line, name, "個数"
+                    )
+                    if count < 1 or count > len(target):
+                        raise AslRuntimeError(
+                            f"line {line}: top_share の個数は "
+                            "1 以上で要素数以下にしてください"
+                        )
+                    # 📈 大きい方から数えた上位の合計が全体に
+                    # 占める割合。全部数えれば 1。
+                    return self._finite_statistic(
+                        sum(ordered[-count:]) / total, line
+                    )
+                # 📈 割合の 2 乗の合計が集中度（1 つに集まれば
+                # 1、均等なら要素数の逆数）。1 から引いたものが
+                # 多様さで、1 つに集まれば 0。
+                concentration = sum(
+                    (item / total) ** 2 for item in target
+                )
+                if name == "herfindahl_index":
+                    return self._finite_statistic(
+                        concentration, line
+                    )
+                return self._finite_statistic(
+                    1 - concentration, line
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "linear_predict":
+            return self._linear_predict(
+                target, values[1], values[2], line
+            )
         if name in (
             "covariance",
             "sample_covariance",
@@ -3688,8 +3848,12 @@ class Evaluator:
             "linear_intercept",
             "r_squared",
             "spearman_correlation",
+            "kendall_tau",
+            "mann_whitney_u",
+            "cliffs_delta",
             "pooled_standard_deviation",
             "cohens_d",
+            "hedges_g",
         ):
             return self._paired_statistics(
                 name, target, values[1], line
@@ -4240,7 +4404,15 @@ class Evaluator:
         # に対応付け、プールした標準偏差と効果量だけは長さの
         # 違う 2 つの集まりを比べる。
         other = self._require_numeric_list(other_value, line, name)
-        if name in ("pooled_standard_deviation", "cohens_d"):
+        if name in ("mann_whitney_u", "cliffs_delta"):
+            return self._group_rank_statistics(
+                name, target, other, line
+            )
+        if name in (
+            "pooled_standard_deviation",
+            "cohens_d",
+            "hedges_g",
+        ):
             if len(target) < 2 or len(other) < 2:
                 raise AslRuntimeError(
                     f"line {line}: {name} のリストには"
@@ -4259,6 +4431,8 @@ class Evaluator:
                 f"line {line}: {name} には "
                 "2 個以上の数値が必要です"
             )
+        if name == "kendall_tau":
+            return self._kendall_tau(target, other, line)
         if name in (
             "linear_slope",
             "linear_intercept",
@@ -4401,10 +4575,154 @@ class Evaluator:
                     return 0.0
                 raise AslRuntimeError(
                     f"line {line}: ばらつきの無いリスト同士の"
-                    "cohens_d は求められません"
+                    f"{name} は求められません"
                 )
+            effect = (mean - other_mean) / pooled
+            if name == "hedges_g":
+                # 📈 要素数が少ないときの偏りを補正した効果量。
+                # cohens_d より少し小さく、要素数が増えるほど
+                # 近づく。
+                effect *= 1 - 3 / (
+                    4 * (len(target) + len(other)) - 9
+                )
+            return self._finite_statistic(effect, line)
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
+
+    def _kendall_tau(
+        self,
+        target: list[int | float],
+        other: list[int | float],
+        line: int,
+    ) -> int | float:
+        # 📈 2 つの値の組ごとに大小の向きがそろうかを見る
+        # 順位相関（tau-b）。-1 から 1 の範囲で、同点の組は
+        # そろったとも逆とも数えず、分母で割り引く。どちらか
+        # が全部同点なら求められない。組の数が膨らみすぎる
+        # 場合は知らせる。
+        if len(target) < 2:
+            raise AslRuntimeError(
+                f"line {line}: kendall_tau には "
+                "2 個以上の数値が必要です"
+            )
+        if len(target) * (len(target) - 1) // 2 > 1000000:
+            raise AslRuntimeError(
+                f"line {line}: kendall_tau の要素数が"
+                "多すぎます"
+            )
+        concordant = 0
+        discordant = 0
+        tied_target = 0
+        tied_other = 0
+        for first in range(len(target)):
+            for second in range(first + 1, len(target)):
+                target_order = (target[first] > target[second]) - (
+                    target[first] < target[second]
+                )
+                other_order = (other[first] > other[second]) - (
+                    other[first] < other[second]
+                )
+                if target_order == 0 and other_order == 0:
+                    continue
+                if target_order == 0:
+                    tied_target += 1
+                elif other_order == 0:
+                    tied_other += 1
+                elif target_order == other_order:
+                    concordant += 1
+                else:
+                    discordant += 1
+        pairs = concordant + discordant
+        denominator = math.sqrt(
+            (pairs + tied_target) * (pairs + tied_other)
+        )
+        if denominator == 0:
+            raise AslRuntimeError(
+                f"line {line}: 一定の値だけのリストを含む"
+                "kendall_tau は求められません"
+            )
+        result = (concordant - discordant) / denominator
+        return max(-1.0, min(1.0, result))
+
+    def _group_rank_statistics(
+        self,
+        name: str,
+        target: list[int | float],
+        other: list[int | float],
+        line: int,
+    ) -> int | float:
+        # 📈 2 つの集まりの全ての組み合わせで大小を比べる。
+        # mann_whitney_u は 1 つ目の値が大きい組み合わせの
+        # 数（同じ値の組み合わせは 0.5 と数える）。
+        # cliffs_delta は大きい組み合わせと小さい組み合わせ
+        # の差の割合で、-1 から 1 の範囲。長さは違っていて
+        # もよい。組み合わせが膨らみすぎる場合は知らせる。
+        if len(target) * len(other) > 1000000:
+            raise AslRuntimeError(
+                f"line {line}: {name} の要素数が多すぎます"
+            )
+        greater = 0
+        less = 0
+        equal = 0
+        for item in target:
+            for pair in other:
+                if item > pair:
+                    greater += 1
+                elif item < pair:
+                    less += 1
+                else:
+                    equal += 1
+        if name == "mann_whitney_u":
+            return greater + equal / 2
+        return (greater - less) / (len(target) * len(other))
+
+    def _linear_predict(
+        self,
+        target: list[int | float],
+        other_value: object,
+        value: object,
+        line: int,
+    ) -> int | float:
+        # 📈 回帰直線（linear_slope / linear_intercept と同じ
+        # 直線）で、横軸の値に対する縦軸の予測値を返す。
+        other = self._require_numeric_list(
+            other_value, line, "linear_predict"
+        )
+        if len(target) != len(other):
+            raise AslRuntimeError(
+                f"line {line}: linear_predict の 2 つのリストは"
+                "同じ長さにしてください"
+            )
+        if not _is_number(value) or (
+            isinstance(value, float) and not math.isfinite(value)
+        ):
+            raise AslRuntimeError(
+                f"line {line}: linear_predict の値は"
+                "有限の数値で書いてください"
+            )
+        if len(target) < 2:
+            raise AslRuntimeError(
+                f"line {line}: linear_predict には "
+                "2 個以上の数値が必要です"
+            )
+        try:
+            mean = sum(target) / len(target)
+            other_mean = sum(other) / len(other)
+            spread = sum((item - mean) ** 2 for item in target)
+            if spread == 0:
+                raise AslRuntimeError(
+                    f"line {line}: 一定の値だけのリストを"
+                    "横軸にしたlinear_predictは求められません"
+                )
+            paired = sum(
+                (item - mean) * (pair - other_mean)
+                for item, pair in zip(target, other, strict=True)
+            )
+            slope = paired / spread
             return self._finite_statistic(
-                (mean - other_mean) / pooled, line
+                other_mean + slope * (value - mean), line
             )
         except OverflowError:
             raise AslRuntimeError(

@@ -553,6 +553,20 @@ def run_repl(
                     "求められます。"
                 )
                 print(
+                    "cumulative_average(list) で累積平均、"
+                    "five_number_summary(list) で五数要約、"
+                    "quartile_deviation(list) で四分位偏差、"
+                    "bowley_skewness / median_skewness(list) で"
+                    "歪み、herfindahl_index / "
+                    "simpson_diversity(list) で集中度と多様さ、"
+                    "top_share(list, 個数) で上位の割合、"
+                    "kendall_tau(list, list) で順位相関、"
+                    "mann_whitney_u / cliffs_delta(list, list) で"
+                    "2 つの集まりの大小、hedges_g(list, list) で"
+                    "補正した効果量、linear_predict(list, list, 値) で"
+                    "回帰直線による予測が求められます。"
+                )
+                print(
                     "divide_trunc(a, b) で 0 の側へ切り捨てる除算、"
                     "sign(数値) で符号、clamp(値, 下限, 上限) で"
                     "範囲への収め、between(値, 下限, 上限) で"

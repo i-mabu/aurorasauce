@@ -1253,6 +1253,24 @@ EXPECTED = {
         "AURORA: 卵 =\n"
         "AURORA: 鍵が必要です\n"
     ),
+    "comparing.asl": (
+        "AURORA: [6, 8, 7, 9, 8, 10]\n"
+        "AURORA: [6.0, 7.0, 7.0, 7.5, 7.6, 8.0]\n"
+        "AURORA: [6, 7.25, 8, 8.75, 10]\n"
+        "AURORA: 0.75\n"
+        "AURORA: 0.3333333333333333\n"
+        "AURORA: 0.9486832980505138\n"
+        "AURORA: 0.625\n"
+        "AURORA: 0.375\n"
+        "AURORA: 0.3958333333333333\n"
+        "AURORA: 0.6900655593423543\n"
+        "AURORA: 8.5\n"
+        "AURORA: 0.8888888888888888\n"
+        "AURORA: 1.6\n"
+        "AURORA: 10.2\n"
+        "AURORA: [6, 8, 7, 9, 8, 10]\n"
+        "AURORA: 歪みは求められません\n"
+    ),
 }
 
 
