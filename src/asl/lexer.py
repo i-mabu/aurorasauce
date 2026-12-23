@@ -49,6 +49,8 @@ _KEYWORDS = {
     "recipe": TokenType.RECIPE,
     "serve": TokenType.SERVE,
     "ask": TokenType.ASK,
+    "try": TokenType.TRY,
+    "rescue": TokenType.RESCUE,
     "true": TokenType.TRUE,
     "false": TokenType.FALSE,
 }

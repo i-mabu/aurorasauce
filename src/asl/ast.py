@@ -146,3 +146,14 @@ class ExprStatement:
 class ServeStatement:
     expression: object
     line: int
+
+
+# 🛟 エラー処理。try の中で実行エラーが起きたら rescue へ進む。
+# error_name を書いた場合は、行番号付きのエラーメッセージを
+# 文字列としてその名前で受け取れる（rescue の中だけ）。
+@dataclass(frozen=True)
+class TryStatement:
+    body: list[object]
+    error_name: str | None
+    rescue_body: list[object]
+    line: int

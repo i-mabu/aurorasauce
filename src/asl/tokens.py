@@ -17,6 +17,8 @@ class TokenType(Enum):
     RECIPE = auto()
     SERVE = auto()
     ASK = auto()
+    TRY = auto()
+    RESCUE = auto()
     TRUE = auto()
     FALSE = auto()
     # 💡 リテラルと名前

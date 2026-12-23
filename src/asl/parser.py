@@ -28,6 +28,7 @@ from .ast import (
     SayStatement,
     ServeStatement,
     StringLiteral,
+    TryStatement,
 )
 from .tokens import Token, TokenType
 
@@ -98,6 +99,8 @@ class Parser:
             return self._recipe()
         if self._at(TokenType.SERVE):
             return self._serve()
+        if self._at(TokenType.TRY):
+            return self._try()
         if self.expression_statements:
             value = self._expression()
             self._semicolon()
@@ -106,7 +109,7 @@ class Parser:
         token = self.tokens[self.index]
         raise SyntaxError(
             f"line {token.line}: 文は say / add / 代入 / 呼び出し / if / "
-            "repeat / recipe / serve から始めてください"
+            "repeat / recipe / serve / try から始めてください"
         )
 
     def _say(self) -> SayStatement:
@@ -242,6 +245,23 @@ class Parser:
         value = self._expression()
         self._semicolon()
         return ServeStatement(value, keyword.line)
+
+    def _try(self) -> TryStatement:
+        keyword = self._expect(TokenType.TRY, "try の後に '{' が必要です")
+        self._expect(TokenType.LBRACE, "try の後に '{' が必要です")
+        body = self._block()
+        # 🛟 rescue は必須。名前を書くとエラーメッセージを受け取れる。
+        self._expect(
+            TokenType.RESCUE, "try のブロックの後に rescue が必要です"
+        )
+        error_name = None
+        if self._at(TokenType.IDENT):
+            error_name = self._take().lexeme
+        self._expect(
+            TokenType.LBRACE, "rescue の後に '{' が必要です"
+        )
+        rescue_body = self._block()
+        return TryStatement(body, error_name, rescue_body, keyword.line)
 
     def _call_statement(self) -> CallStatement:
         # 🍳 戻り値を使わない呼び出しも文として書ける。

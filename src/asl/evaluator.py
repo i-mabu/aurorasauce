@@ -8,10 +8,13 @@
 # 辞書の 5 種。リストと辞書は参照で受け渡し、代入・引数・戻り値で
 # 写しは作らない（書き換えは同じ値を見る全員に届く）。
 # Python の bool は int のサブクラスなので、数値として扱う箇所では
-# 必ず先に bool を弾く。誤りは行番号付きの日本語 RuntimeError。
+# 必ず先に bool を弾く。誤りは行番号付きの日本語の実行エラー。
 # 文字列操作と変換も組み込みレシピとして呼ぶ（Phase 5）。文字列は
 # 書き換えられない値で、添字では 1 文字を取り出すだけにする。
 # 辞書（Phase 6）のキーは文字列だけで、基本操作も組み込みレシピ。
+# エラー処理（Phase 7）の try / rescue が受け止めるのは、言語の
+# 実行エラー（AslRuntimeError）だけ。構文エラー・Ctrl-C・深すぎる
+# 再帰・内部の不具合は受け止めず、そのまま外へ出す。
 
 import math
 import re
@@ -38,7 +41,25 @@ from .ast import (
     SayStatement,
     ServeStatement,
     StringLiteral,
+    TryStatement,
 )
+
+
+class AslRuntimeError(RuntimeError):
+    """言語の実行エラー。try / rescue で受け止められるのはこれだけ。
+
+    Python の RuntimeError のサブクラスなので、CLI の既存の
+    エラー境界（日本語表示＋終了コード 1）はそのまま働く。
+    """
+
+
+class InputEndedError(AslRuntimeError):
+    """ask の入力が終わっていた（EOF）ことを表す実行エラー。
+
+    ファイル実行では通常の実行エラーとして終了コード 1 になり、
+    対話モードではセッションの終了として扱えるよう型を分ける。
+    try の中では rescue で受け止めて代わりの処理へ進める。
+    """
 
 
 class Environment:
@@ -57,7 +78,7 @@ class Environment:
         # 🍳 同じスコープでの再宣言だけを弾く。レシピ内で外と同名の
         # 材料を用意するのは、ローカルで隠す形として認める。
         if name in self.bindings:
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: 変数 '{name}' はすでに定義されています"
             )
         self.bindings[name] = value
@@ -71,7 +92,7 @@ class Environment:
             # そちらを書き換える。外の値は変わらない。
             self.bindings[name] = value
             return
-        raise RuntimeError(
+        raise AslRuntimeError(
             f"line {line}: 変数 '{name}' は定義されていません"
         )
 
@@ -80,7 +101,7 @@ class Environment:
             return self.bindings[name]
         if self.parent is not None:
             return self.parent.lookup(name, line)
-        raise RuntimeError(
+        raise AslRuntimeError(
             f"line {line}: 変数 '{name}' は定義されていません"
         )
 
@@ -92,14 +113,6 @@ class _ServeSignal(Exception):
         super().__init__()
         self.value = value
         self.line = line
-
-
-class InputEndedError(RuntimeError):
-    """ask の入力が終わっていた（EOF）ことを表す実行エラー。
-
-    ファイル実行では通常の実行エラーとして終了コード 1 になり、
-    対話モードではセッションの終了として扱えるよう型を分ける。
-    """
 
 
 # 🍳 serve のないレシピが「値を返さなかった」ことを表す目印。
@@ -157,7 +170,7 @@ class Evaluator:
         except _ServeSignal as signal:
             # 🍳 Parser が弾く形だが、AST を直接渡された場合も
             # 日本語の実行エラーにする。
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {signal.line}: serve はレシピの中で使ってください"
             ) from None
 
@@ -198,7 +211,7 @@ class Evaluator:
             if isinstance(target, str):
                 # 🔤 文字列は書き換えられない。位置の確認の後・右辺の
                 # 評価の前に弾く（ask の入力を無駄に消費しないため）。
-                raise RuntimeError(
+                raise AslRuntimeError(
                     f"line {statement.line}: "
                     "文字列の文字は書き換えられません"
                     "（replace で新しい文字列を作ってください）"
@@ -233,6 +246,9 @@ class Evaluator:
             value = self._value(statement.expression, env)
             print(self._display(value))
             return
+        if isinstance(statement, TryStatement):
+            self._execute_try(statement, env)
+            return
         if isinstance(statement, ServeStatement):
             raise _ServeSignal(
                 self._value(statement.expression, env), statement.line
@@ -240,9 +256,45 @@ class Evaluator:
 
         raise RuntimeError("unknown AST node")
 
+    def _execute_try(
+        self, statement: TryStatement, env: Environment
+    ) -> None:
+        try:
+            self._execute_all(statement.body, env)
+        except AslRuntimeError as error:
+            # 🛟 受け止めるのは言語の実行エラーだけ。serve の合図
+            # （_ServeSignal）・構文エラー・Ctrl-C・深すぎる再帰は
+            # ここを通らず、そのまま外へ進む。エラーまでに実行された
+            # 文の効果は残り、rescue の後は次の文へ進む。
+            self._execute_rescue(statement, env, error)
+
+    def _execute_rescue(
+        self,
+        statement: TryStatement,
+        env: Environment,
+        error: AslRuntimeError,
+    ) -> None:
+        name = statement.error_name
+        if name is None:
+            self._execute_all(statement.rescue_body, env)
+            return
+        # 🛟 エラーメッセージは rescue の中だけ、その名前で読める。
+        # 同名の変数があっても一時的に隠し、終わったら元へ戻す
+        # （rescue の中でその名前へ代入しても外へは残らない）。
+        had_value = name in env.bindings
+        previous = env.bindings.get(name)
+        env.bindings[name] = str(error)
+        try:
+            self._execute_all(statement.rescue_body, env)
+        finally:
+            if had_value:
+                env.bindings[name] = previous
+            else:
+                env.bindings.pop(name, None)
+
     def _define_recipe(self, statement: RecipeDef) -> None:
         if statement.name in self.recipes:
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {statement.line}: "
                 f"レシピ '{statement.name}' はすでに定義されています"
             )
@@ -253,12 +305,12 @@ class Evaluator:
         if recipe is None and call.name in _BUILTIN_ARITY:
             return self._builtin(call, env)
         if recipe is None:
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {call.line}: "
                 f"レシピ '{call.name}' は定義されていません"
             )
         if len(call.arguments) != len(recipe.parameters):
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {call.line}: レシピ '{call.name}' の引数は "
                 f"{len(recipe.parameters)} 個ですが、"
                 f"{len(call.arguments)} 個渡されています"
@@ -277,7 +329,7 @@ class Evaluator:
     def _builtin(self, call: CallExpr, env: Environment) -> object:
         arity = _BUILTIN_ARITY[call.name]
         if len(call.arguments) != arity:
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {call.line}: {call.name} の引数は "
                 f"{arity} 個ですが、{len(call.arguments)} 個渡されています"
             )
@@ -289,7 +341,7 @@ class Evaluator:
             # 🔤 要素数・文字数・組の数は同じ count で数える。
             if isinstance(values[0], (list, str, dict)):
                 return len(values[0])
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: count に渡せるのは"
                 "リストか文字列か辞書だけです"
             )
@@ -306,7 +358,7 @@ class Evaluator:
                 return key in target
             # 📖 remove は取り除いた値を返す（pop と同じ流儀）。
             if key not in target:
-                raise RuntimeError(
+                raise AslRuntimeError(
                     f"line {line}: キー '{key}' は辞書にありません"
                 )
             return target.pop(key)
@@ -319,7 +371,7 @@ class Evaluator:
                 return target
             # 🧺 pop は末尾の要素を取り除いて返す。
             if not target:
-                raise RuntimeError(
+                raise AslRuntimeError(
                     f"line {line}: 空のリストから pop はできません"
                 )
             return target.pop()
@@ -349,7 +401,7 @@ class Evaluator:
             old = self._require_string(values[1], line, name)
             new = self._require_string(values[2], line, name)
             if not old:
-                raise RuntimeError(
+                raise AslRuntimeError(
                     f"line {line}: replace の探す文字列は空にできません"
                 )
             return text.replace(old, new)
@@ -357,12 +409,12 @@ class Evaluator:
             start = self._slice_position(values[1], line, "開始位置")
             end = self._slice_position(values[2], line, "終了位置")
             if start > end:
-                raise RuntimeError(
+                raise AslRuntimeError(
                     f"line {line}: slice の開始位置は終了位置以下で"
                     "書いてください"
                 )
             if end > len(text):
-                raise RuntimeError(
+                raise AslRuntimeError(
                     f"line {line}: slice の終了位置 {end} は範囲外です"
                     f"（文字は {len(text)} 文字です）"
                 )
@@ -371,7 +423,7 @@ class Evaluator:
         # 🔤 split は区切りで分けてリストにする。空の区切りは弾く。
         separator = self._require_string(values[1], line, name)
         if not separator:
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: split の区切りは空にできません"
             )
         return text.split(separator)
@@ -383,12 +435,12 @@ class Evaluator:
         if _is_number(value):
             return value
         if not isinstance(value, str):
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: number に渡せるのは文字列か数値だけです"
             )
         text = value.strip()
         if not _NUMBER_TEXT.fullmatch(text):
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: '{value}' を数値に変換できません"
             )
         try:
@@ -397,26 +449,26 @@ class Evaluator:
             )
         except ValueError:
             # 🔢 Python の変換上限を超える桁数など。
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: 数値が大きすぎます"
             ) from None
         if isinstance(result, float) and not math.isfinite(result):
-            raise RuntimeError(f"line {line}: 数値が大きすぎます")
+            raise AslRuntimeError(f"line {line}: 数値が大きすぎます")
         return result
 
     @staticmethod
     def _slice_position(value: object, line: int, label: str) -> int:
         if not _is_number(value):
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: slice の{label}は数値で書いてください"
             )
         if isinstance(value, float) and not value.is_integer():
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: slice の{label}は整数で書いてください"
             )
         position = int(value)
         if position < 0:
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: slice の{label}は 0 以上で書いてください"
             )
         return position
@@ -424,7 +476,7 @@ class Evaluator:
     @staticmethod
     def _require_list(value: object, line: int, name: str) -> list:
         if not isinstance(value, list):
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: {name} に渡せるのはリストだけです"
             )
         return value
@@ -432,7 +484,7 @@ class Evaluator:
     @staticmethod
     def _require_dict(value: object, line: int, name: str) -> dict:
         if not isinstance(value, dict):
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: {name} に渡せるのは辞書だけです"
             )
         return value
@@ -440,7 +492,7 @@ class Evaluator:
     @staticmethod
     def _require_key(value: object, line: int, name: str) -> str:
         if not isinstance(value, str):
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: {name} のキーは文字列で書いてください"
             )
         return value
@@ -448,7 +500,7 @@ class Evaluator:
     @staticmethod
     def _require_string(value: object, line: int, name: str) -> str:
         if not isinstance(value, str):
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: {name} に渡せるのは文字列だけです"
             )
         return value
@@ -467,34 +519,34 @@ class Evaluator:
         # すべて日本語エラーにする。辞書への代入だけは、無いキーでも
         # 新しい組を作れるのでエラーにしない。
         if not isinstance(target, (list, str, dict)):
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: 添字で取り出せるのは"
                 "リストか文字列か辞書だけです"
             )
         index = self._value(index_expr, env)
         if isinstance(target, dict):
             if not isinstance(index, str):
-                raise RuntimeError(
+                raise AslRuntimeError(
                     f"line {line}: 辞書のキーは文字列で書いてください"
                 )
             if not for_assign and index not in target:
-                raise RuntimeError(
+                raise AslRuntimeError(
                     f"line {line}: キー '{index}' は辞書にありません"
                 )
             return index
         if not _is_number(index):
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: 添字は数値で書いてください"
             )
         if isinstance(index, float) and not index.is_integer():
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: 添字は整数で書いてください"
             )
         position = int(index)
         if position < 0 or position >= len(target):
             unit = "文字" if isinstance(target, str) else "個"
             noun = "文字" if isinstance(target, str) else "要素"
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: 添字 {position} は範囲外です"
                 f"（{noun}は {len(target)} {unit}です）"
             )
@@ -503,7 +555,7 @@ class Evaluator:
     def _execute_if(self, statement: IfStatement, env: Environment) -> None:
         condition = self._value(statement.condition, env)
         if not isinstance(condition, bool):
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {statement.line}: "
                 "if の条件は true か false で書いてください"
             )
@@ -518,18 +570,18 @@ class Evaluator:
         line = statement.line
         count = self._value(statement.count, env)
         if not _is_number(count):
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: repeat の回数は数値で書いてください"
             )
         # ⚠️ 小数の整数チェックは float.is_integer() で行う。
         # inf / nan は False を返すので「整数で書いてください」に倒れ、
         # int() 変換時の OverflowError / ValueError を避けられる。
         if isinstance(count, float) and not count.is_integer():
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: repeat の回数は整数で書いてください"
             )
         if count < 0:
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: repeat の回数は 0 以上で書いてください"
             )
         for _ in range(int(count)):
@@ -558,7 +610,7 @@ class Evaluator:
             for key_expr, value_expr in expression.entries:
                 key = self._value(key_expr, env)
                 if not isinstance(key, str):
-                    raise RuntimeError(
+                    raise AslRuntimeError(
                         f"line {expression.line}: "
                         "辞書のキーは文字列で書いてください"
                     )
@@ -576,7 +628,7 @@ class Evaluator:
         if isinstance(expression, CallExpr):
             value = self._call(expression, env)
             if value is _NO_VALUE:
-                raise RuntimeError(
+                raise AslRuntimeError(
                     f"line {expression.line}: "
                     f"レシピ '{expression.name}' は値を返しません"
                     "（serve がありません）"
@@ -621,15 +673,15 @@ class Evaluator:
                 # 右側の値で上書きし、元の 2 つは変わらない。
                 return {**left, **right}
             if isinstance(left, dict):
-                raise RuntimeError(
+                raise AslRuntimeError(
                     f"line {line}: 辞書に足せるのは辞書か文字列だけです"
                 )
             if isinstance(left, list) or isinstance(right, list):
-                raise RuntimeError(
+                raise AslRuntimeError(
                     f"line {line}: リストに足せるのはリストか文字列だけです"
                 )
             if isinstance(right, dict):
-                raise RuntimeError(
+                raise AslRuntimeError(
                     f"line {line}: 辞書に足せるのは辞書か文字列だけです"
                 )
             return self._arithmetic(left, right, operator, line)
@@ -640,7 +692,7 @@ class Evaluator:
 
         if operator in ("<", "<=", ">", ">="):
             if not _is_number(left) or not _is_number(right):
-                raise RuntimeError(f"line {line}: 比べられるのは数値だけです")
+                raise AslRuntimeError(f"line {line}: 比べられるのは数値だけです")
             if operator == "<":
                 return left < right
             if operator == "<=":
@@ -655,7 +707,7 @@ class Evaluator:
         self, left: object, right: object, operator: str, line: int
     ) -> int | float:
         if not _is_number(left) or not _is_number(right):
-            raise RuntimeError(f"line {line}: 計算できるのは数値だけです")
+            raise AslRuntimeError(f"line {line}: 計算できるのは数値だけです")
         try:
             if operator == "+":
                 return left + right
@@ -665,17 +717,17 @@ class Evaluator:
                 return left * right
             if operator == "/":
                 if right == 0:
-                    raise RuntimeError(
+                    raise AslRuntimeError(
                         f"line {line}: 0 で割ることはできません"
                     )
                 return left / right
         except OverflowError:
             # 🔢 巨大な整数と小数の混合演算など、float 化できない計算。
-            raise RuntimeError(
+            raise AslRuntimeError(
                 f"line {line}: 計算結果が大きすぎます"
             ) from None
 
-        raise RuntimeError(f"line {line}: 知らない演算子 '{operator}' です")
+        raise AslRuntimeError(f"line {line}: 知らない演算子 '{operator}' です")
 
     @classmethod
     def _equal(

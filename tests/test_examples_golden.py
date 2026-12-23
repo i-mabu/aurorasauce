@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STDIN = {
     "chat.asl": "オーロラ\nオーロラ\n",
     "seasoning.asl": "3\n",
+    "recovery.asl": "たくさん\n",
 }
 
 EXPECTED = {
@@ -80,6 +81,14 @@ EXPECTED = {
         "AURORA: 1\n"
         'AURORA: {"卵": 5, "小麦粉": 3, "砂糖": 1}\n'
         'AURORA: {"卵": 5, "小麦粉": 3}\n'
+    ),
+    # 🛟 ask の質問は改行なしで表示されるため、出力にもそのまま続く。
+    "recovery.asl": (
+        "卵は何個？ AURORA: 数にできなかったので、2個にします\n"
+        "AURORA: line 4: 'たくさん' を数値に変換できません\n"
+        "AURORA: 卵は2個です\n"
+        "AURORA: 0人では分けられません\n"
+        "AURORA: 最後まで作れました\n"
     ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"

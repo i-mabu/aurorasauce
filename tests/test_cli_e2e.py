@@ -139,11 +139,11 @@ def test_e2e_version():
     assert result.stdout.startswith("asl ")
 
 
-def test_e2e_version_is_1_1_0():
+def test_e2e_version_is_1_4_0():
     result = run_cli("--version")
 
     assert result.returncode == 0
-    assert result.stdout == "asl 1.3.0\n"
+    assert result.stdout == "asl 1.4.0\n"
 
 
 def test_e2e_no_command_exits_with_usage():
@@ -221,3 +221,42 @@ def test_e2e_repl_eof_ends_cleanly():
 
     assert result.returncode == 0
     assert "AURORA: こんにちは" in result.stdout
+
+
+def test_e2e_try_rescue_recovers_from_bad_input():
+    result = run_cli("run", "examples/recovery.asl", stdin="たくさん\n")
+
+    assert result.returncode == 0
+    assert "数にできなかったので、2個にします" in result.stdout
+    assert "最後まで作れました" in result.stdout
+    assert result.stderr == ""
+
+
+def test_e2e_syntax_error_inside_try_is_not_rescued(tmp_path):
+    result = run_cli(
+        "run",
+        _write(tmp_path, 'try { say "a" } rescue { say "b"; }\n'),
+    )
+
+    assert result.returncode == 1
+    assert "構文エラー" in result.stderr
+    assert "AURORA: b" not in result.stdout
+    assert "Traceback" not in result.stderr
+
+
+def test_e2e_repl_multiline_try_rescue():
+    result = run_cli(
+        "repl",
+        stdin=(
+            "try {\n"
+            "  say 10 / 0;\n"
+            "} rescue problem {\n"
+            "  say problem;\n"
+            "}\n"
+            ":quit\n"
+        ),
+    )
+
+    assert result.returncode == 0
+    assert "AURORA: line 2: 0 で割ることはできません\n" in result.stdout
+    assert result.stderr == ""

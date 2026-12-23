@@ -56,6 +56,8 @@ _CONTINUATION_TAILS = frozenset(
         TokenType.RECIPE,
         TokenType.SERVE,
         TokenType.ASK,
+        TokenType.TRY,
+        TokenType.RESCUE,
     }
 )
 
@@ -67,6 +69,13 @@ def _is_incomplete(source: str) -> bool:
     except SyntaxError as error:
         # 💬 閉じていない文字列は次の行で閉じられる。
         return str(error).endswith("unterminated string")
+
+    # 🛟 try のブロックだけでは rescue が続くので、rescue が
+    # 現れるまでは入力の続きとして読む。
+    if any(token.type is TokenType.TRY for token in tokens) and not any(
+        token.type is TokenType.RESCUE for token in tokens
+    ):
+        return True
 
     depth = 0
     for token in tokens:
@@ -95,7 +104,7 @@ def run_repl(input_fn: Callable[[str], str] | None = None) -> int:
 
     :quit と入力の終わり（EOF）で終了し、終了コードは 0。
     構文・実行エラーは表示して次の入力を受け付ける。複数行の
-    ブロック（if / repeat / recipe）は閉じ括弧が揃うまで読み続ける。
+    ブロック（if / repeat / recipe / try）は閉じ括弧が揃うまで読み続ける。
     """
     read_line = input if input_fn is None else input_fn
     evaluator = Evaluator(input_fn=read_line)
@@ -126,7 +135,7 @@ def run_repl(input_fn: Callable[[str], str] | None = None) -> int:
             if command == ":help":
                 print("say \"こんにちは\"; のように文を入力すると実行されます。")
                 print("式だけ（例: 1 + 2）でも値を表示します。';' は省略できます。")
-                print("if / repeat / recipe は複数行で入力できます。")
+                print("if / repeat / recipe / try は複数行で入力できます。")
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
