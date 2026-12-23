@@ -733,4 +733,23 @@
   形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
 
+
+## 🧾 Phase 52: データ形式の拡充 2
+
+- ✅ `is_valid_json_lines(文字列)`：JSON Lines の検証。
+  `sort_json(文字列[, 幅])` / `to_json_sorted(値[, 幅])`：
+  キーを文字コード順に並び替えた JSON。
+  `json_keys(文字列)`：辞書の JSON のキー一覧
+- ✅ `csv_shape(文字列[, 区切り])`：見出し行も含めた行数と列数。
+  `csv_to_json(文字列[, 区切り])` /
+  `json_to_csv(文字列[, 区切り])`：JSON と CSV の相互変換
+- ✅ `parse_query_string(文字列)` / `to_query_string(dict)`：
+  クエリ文字列。`parse_key_values(文字列)` /
+  `to_key_values(dict)`：キーと値の行
+- ✅ `parse_markdown_table(文字列)` /
+  `to_markdown_table(行のリスト)`：Markdown 表
+- ✅ 重なったキーや列数の違いなど、情報が失われる形は知らせる。
+  形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
+
 大きな変更は ADR とテストを先に作成します。

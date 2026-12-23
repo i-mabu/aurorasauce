@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -917,6 +917,30 @@
   読み書き 4 件は 2 番目の引数で区切り文字を指定できる
   （省略時はカンマ。1 文字かタブ区切りの `"tab"`。
   引用符・改行などは使えない）。形の違う入力や引数の
+  個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも
+  同じ。同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
+- 組み込みレシピ `is_valid_json_lines(文字列)` /
+  `sort_json(文字列[, 幅])` / `to_json_sorted(値[, 幅])` /
+  `json_keys(文字列)` / `csv_shape(文字列[, 区切り])` /
+  `csv_to_json(文字列[, 区切り])` /
+  `json_to_csv(文字列[, 区切り])` /
+  `parse_query_string(文字列)` / `to_query_string(dict)` /
+  `parse_key_values(文字列)` / `to_key_values(dict)` /
+  `parse_markdown_table(文字列)` /
+  `to_markdown_table(行のリスト)`：データ形式の拡充 2。
+  JSON Lines の検証は読み取りと同じ決まりで、空の文字列は
+  true、null を含む行は false。キーの並び替えは入れ子の辞書も
+  含めて文字コード順で、字下げの幅は 0 から 8、省略時 2。
+  CSV の形は見出し行も行数に数え、空の CSV は行数・列数とも 0。
+  JSON と CSV の変換では、CSV は見出し行を使う辞書のリスト、
+  JSON は辞書のリストか行のリストだけを受け付ける。
+  クエリ文字列は先頭の ? を読み飛ばし、+ を空白として読み、
+  = の無い組は空の値にする。キーと値の行は空行と # で始まる行を
+  読み飛ばす。Markdown 表は 1 行目を見出し、2 行目を --- の
+  区切りとし、セル中の | は \| で表す。重なったキーや列数の
+  違いなど、情報が失われる形は知らせる。形の違う入力や引数の
   個数違いは行番号付きの日本語実行エラー
   （`try` / `rescue` で受け止められる）。対話モードでも
   同じ。同名のレシピを定義した場合はそちらが優先される。
