@@ -322,6 +322,27 @@ EXPECTED = {
         "AURORA: 1.15\n"
         "AURORA: 選べるものがありません\n"
     ),
+    "organizing.asl": (
+        'AURORA: {"卵": 2, "牛乳": 2, "小麦粉": 3, "砂糖": 1}\n'
+        'AURORA: {"卵": 2, "牛乳": 1, "小麦粉": 3}\n'
+        'AURORA: {"砂糖": 1, "卵": 2}\n'
+        'AURORA: {"卵": 2, "小麦粉": 3, "砂糖": 1}\n'
+        "AURORA: 0\n"
+        'AURORA: [{"key": "卵", "value": 2}, '
+        '{"key": "砂糖", "value": 1}]\n'
+        "AURORA: true\n"
+        "AURORA: 卵\n"
+        "AURORA: 塩\n"
+        'AURORA: ["卵", "牛乳"]\n'
+        'AURORA: ["砂糖", "塩"]\n'
+        'AURORA: [["卵", "牛乳"], ["小麦粉", "砂糖"], ["塩"]]\n'
+        'AURORA: ["卵", "牛乳", "小麦粉", "砂糖", "塩"]\n'
+        'AURORA: ["卵", "牛乳", "小麦粉"]\n'
+        'AURORA: [["卵", 2], ["牛乳", 1]]\n'
+        'AURORA: ["卵", "牛乳", "小麦粉"]\n'
+        "AURORA: 6\n"
+        "AURORA: 塩はまだありません\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

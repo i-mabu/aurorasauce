@@ -80,6 +80,10 @@
 # 小数の乱数と、リストからの選択・抽出・並び替えを用意し、
 # 種は整数のほか文字列でも固定できる。どれも既存の random /
 # seed と同じ生成器の並びを使い、種を固定すれば再現できる。
+# 辞書とリストの拡充（Phase 30）も組み込みレシピとして呼ぶ。
+# 辞書の結合・絞り込み・組への変換と、リストの切り取り・
+# 平ら化・分割・対応付けを用意し、どれも元の値は変えずに
+# 新しい辞書・リストや値を返す（中身は参照で受け渡す）。
 
 import base64
 import binascii
@@ -255,6 +259,24 @@ _BUILTIN_ARITY = {
     "values": 1,
     "has": 2,
     "remove": 2,
+    # 📖 辞書とリストの拡充（Phase 30）。辞書は結合・既定値付き
+    # の取り出し・キーの絞り込み・組のリストとの相互変換、
+    # リストは先頭と末尾・切り取り・平ら化・分割・対応付けと
+    # 辞書リストからの値の取り出し。どれも元の値は変えない。
+    "merge_dicts": 2,
+    "get_or": 3,
+    "pick": 2,
+    "omit": 2,
+    "entries": 1,
+    "from_entries": 1,
+    "first": 1,
+    "last": 1,
+    "take": 2,
+    "drop": 2,
+    "flatten": 1,
+    "chunk": 2,
+    "zip_lists": 2,
+    "pluck": 2,
     "floor": 1,
     "ceil": 1,
     "trunc": 1,
@@ -499,6 +521,27 @@ _RANDOM_BUILTINS = frozenset(
         "random_choice",
         "random_sample",
         "random_shuffle",
+    }
+)
+
+# 📖 辞書とリストの拡充（Phase 30）の組み込み名。_builtin から
+# まとめて振り分ける。
+_COLLECTION_BUILTINS = frozenset(
+    {
+        "merge_dicts",
+        "get_or",
+        "pick",
+        "omit",
+        "entries",
+        "from_entries",
+        "first",
+        "last",
+        "take",
+        "drop",
+        "flatten",
+        "chunk",
+        "zip_lists",
+        "pluck",
     }
 )
 
@@ -1006,6 +1049,8 @@ class Evaluator:
             return self._file_builtin(name, values, line)
         if name in _LIST_BUILTINS:
             return self._list_builtin(name, values, line)
+        if name in _COLLECTION_BUILTINS:
+            return self._collection_builtin(name, values, line)
         if name in ("parse_json", "to_json"):
             return self._json_builtin(name, values, line)
         if name in (
@@ -1753,6 +1798,194 @@ class Evaluator:
             raise AslRuntimeError(
                 f"line {line}: 計算結果が大きすぎます"
             ) from None
+
+    # 📌 辞書とリストの拡充（Phase 30）
+    def _collection_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 辞書の結合・絞り込みと、リストの変換・絞り込み。
+        # push / pop / remove と違い、どれも元の辞書・リストは
+        # 変えず、新しい辞書・リストや値を返す。中身の値は
+        # 添字で取り出すのと同じく参照で受け渡す。無いキーや
+        # 形の違う要素は、黙って飛ばさず行番号付き日本語エラー
+        # にする（書き間違いに気付けるようにするため）。
+        if name in (
+            "merge_dicts",
+            "get_or",
+            "pick",
+            "omit",
+            "entries",
+        ):
+            return self._dict_expansion_builtin(name, values, line)
+        if name == "from_entries":
+            return self._from_entries_builtin(values[0], line)
+        target = self._require_list(values[0], line, name)
+        if name in ("first", "last"):
+            if not target:
+                raise AslRuntimeError(
+                    f"line {line}: 空のリストの{name}は"
+                    "取り出せません"
+                )
+            return target[0] if name == "first" else target[-1]
+        if name in ("take", "drop"):
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            if count < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の個数は "
+                    "0 以上で書いてください"
+                )
+            # 🧺 要素数より多く指定したら、ある分だけを返す
+            # （take は全部、drop は空のリスト）。
+            if name == "take":
+                return list(target[:count])
+            return list(target[count:])
+        if name == "flatten":
+            # 🧺 1 段だけ平らにする。要素がリストでなければ
+            # 形の違いとして知らせる（黙ってそのまま残さない）。
+            flattened: list[object] = []
+            for index, item in enumerate(target, start=1):
+                if not isinstance(item, list):
+                    raise AslRuntimeError(
+                        f"line {line}: flatten の {index} 番目は"
+                        "リストで書いてください"
+                    )
+                flattened.extend(item)
+            return flattened
+        if name == "chunk":
+            size = self._require_integer(
+                values[1], line, name, "大きさ"
+            )
+            if size < 1:
+                raise AslRuntimeError(
+                    f"line {line}: chunk の大きさは "
+                    "1 以上で書いてください"
+                )
+            return [
+                list(target[start : start + size])
+                for start in range(0, len(target), size)
+            ]
+        if name == "zip_lists":
+            other = self._require_list(values[1], line, name)
+            if len(target) != len(other):
+                raise AslRuntimeError(
+                    f"line {line}: zip_lists の 2 つのリストは"
+                    "同じ長さで書いてください"
+                    f"（{len(target)} 個と {len(other)} 個です）"
+                )
+            return [
+                [left, right]
+                for left, right in zip(target, other, strict=True)
+            ]
+        # 🧺 pluck は辞書のリストから、同じキーの値を順に集める。
+        key = self._require_key(values[1], line, name)
+        plucked: list[object] = []
+        for item in target:
+            if not isinstance(item, dict):
+                raise AslRuntimeError(
+                    f"line {line}: pluck できるのは"
+                    "辞書だけのリストです"
+                )
+            if key not in item:
+                raise AslRuntimeError(
+                    f"line {line}: キー '{key}' は辞書にありません"
+                )
+            plucked.append(item[key])
+        return plucked
+
+    def _dict_expansion_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 結合は辞書同士の + と同じで、同じキーは右側の値に
+        # なり、並びは左の順のまま新しいキーが後ろに付く。
+        target = self._require_dict(values[0], line, name)
+        if name == "merge_dicts":
+            other = self._require_dict(values[1], line, name)
+            return {**target, **other}
+        if name == "get_or":
+            key = self._require_key(values[1], line, name)
+            return target[key] if key in target else values[2]
+        if name == "entries":
+            # 📖 tally / group_by と同じく、組は key / value の
+            # 辞書で表す（入れた順のまま）。
+            return [
+                {"key": key, "value": value}
+                for key, value in target.items()
+            ]
+        # 📖 pick は指定したキーだけを、指定した順に残す。
+        # omit は指定したキーだけを取り除き、元の並びを保つ。
+        # 重なった指定は 1 回分として扱う。無いキーは書き間違い
+        # として知らせる（remove と同じ流儀）。
+        wanted = self._require_key_list(values[1], line, name)
+        for key in wanted:
+            if key not in target:
+                raise AslRuntimeError(
+                    f"line {line}: キー '{key}' は辞書にありません"
+                )
+        if name == "pick":
+            return {key: target[key] for key in wanted}
+        omitted = set(wanted)
+        return {
+            key: value
+            for key, value in target.items()
+            if key not in omitted
+        }
+
+    def _from_entries_builtin(
+        self, value: object, line: int
+    ) -> dict[str, object]:
+        # 📖 entries の逆向き。要素は key / value だけを持つ
+        # 辞書で、キーは文字列。重なったキーは黙って上書きせず
+        # 知らせる（entries から戻すときに組を失わないため）。
+        entries = self._require_list(value, line, "from_entries")
+        result: dict[str, object] = {}
+        for index, entry in enumerate(entries, start=1):
+            if not isinstance(entry, dict):
+                raise AslRuntimeError(
+                    f"line {line}: from_entries の {index} 番目は"
+                    "辞書で書いてください"
+                )
+            if set(entry) != {"key", "value"}:
+                raise AslRuntimeError(
+                    f"line {line}: from_entries の {index} 番目は"
+                    "key と value だけを持つ辞書で書いてください"
+                )
+            key = entry["key"]
+            if not isinstance(key, str):
+                raise AslRuntimeError(
+                    f"line {line}: from_entries の {index} 番目の"
+                    "key は文字列で書いてください"
+                )
+            if key in result:
+                raise AslRuntimeError(
+                    f"line {line}: from_entries のキー '{key}' が"
+                    "重なっています"
+                )
+            result[key] = entry["value"]
+        return result
+
+    @staticmethod
+    def _require_key_list(
+        value: object, line: int, name: str
+    ) -> list[str]:
+        # 📖 pick / omit のキーの指定は文字列のリストで書く。
+        # 重なった指定は最初の 1 回だけを残す。
+        if not isinstance(value, list):
+            raise AslRuntimeError(
+                f"line {line}: {name} のキーは"
+                "文字列のリストで書いてください"
+            )
+        keys: list[str] = []
+        for index, key in enumerate(value, start=1):
+            if not isinstance(key, str):
+                raise AslRuntimeError(
+                    f"line {line}: {name} のキーの {index} 番目は"
+                    "文字列で書いてください"
+                )
+            if key not in keys:
+                keys.append(key)
+        return keys
 
     # 📌 JSON の読み書き（Phase 13）
     def _json_builtin(

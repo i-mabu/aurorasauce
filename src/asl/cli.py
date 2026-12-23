@@ -222,6 +222,21 @@ def run_repl(
                     "random_shuffle(list) で並び替えができます。"
                     'seed(42) や seed("言葉") で種を固定できます。'
                 )
+                print(
+                    "merge_dicts(a, b) で辞書の結合、"
+                    'get_or(dict, "キー", 既定値) で既定値付きの'
+                    "取り出し、pick / omit でキーの絞り込み、"
+                    "entries / from_entries で組のリストとの"
+                    "変換ができます。"
+                )
+                print(
+                    "first(list) / last(list) で先頭と末尾、"
+                    "take / drop で切り取り、flatten(list) で"
+                    "1 段の平ら化、chunk(list, 大きさ) で分割、"
+                    "zip_lists(a, b) で対応付け、"
+                    'pluck(list, "キー") で辞書リストから値を'
+                    "集められます。元の値は変わりません。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
