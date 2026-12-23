@@ -214,6 +214,14 @@ def run_repl(
                     "encode_hex / decode_hex、encode_url / "
                     "decode_url で符号化と復号ができます。"
                 )
+                print(
+                    "random_decimal() で 0 以上 1 未満の小数、"
+                    "random_decimal_between(下限, 上限) で範囲の小数、"
+                    "random_choice(list) で 1 つ選択、"
+                    "random_sample(list, 個数) で重複なしの抽出、"
+                    "random_shuffle(list) で並び替えができます。"
+                    'seed(42) や seed("言葉") で種を固定できます。'
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

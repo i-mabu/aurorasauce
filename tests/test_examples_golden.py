@@ -312,6 +312,16 @@ EXPECTED = {
         "AURORA: 卵 牛乳\n"
         "AURORA: その形は読めません\n"
     ),
+    # 🎲 文字列の種で並びを固定している。
+    "drawing.asl": (
+        "AURORA: 小麦粉\n"
+        'AURORA: ["牛乳", "卵"]\n'
+        'AURORA: ["卵", "牛乳", "砂糖", "小麦粉"]\n'
+        'AURORA: ["卵", "牛乳", "小麦粉", "砂糖"]\n'
+        "AURORA: 0.30\n"
+        "AURORA: 1.15\n"
+        "AURORA: 選べるものがありません\n"
+    ),
     "stirring.asl": (
         "AURORA: かき混ぜる\n"
         "AURORA: かき混ぜる\n"

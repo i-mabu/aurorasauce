@@ -76,6 +76,10 @@
 # 文字列を UTF-8 のバイト列として扱い、ハッシュは小文字の
 # 16 進数、符号化は Base64・16 進数・URL の形で返す。
 # どれも暗号化ではない（符号化は誰でも戻せる）。
+# 乱数と種の拡充（Phase 29）も組み込みレシピとして呼ぶ。
+# 小数の乱数と、リストからの選択・抽出・並び替えを用意し、
+# 種は整数のほか文字列でも固定できる。どれも既存の random /
+# seed と同じ生成器の並びを使い、種を固定すれば再現できる。
 
 import base64
 import binascii
@@ -281,6 +285,13 @@ _BUILTIN_ARITY = {
     "log2": 1,
     "random": 2,
     "seed": 1,
+    # 🎲 乱数と種の拡充（Phase 29）。小数の乱数と、リストから
+    # の選択・重複なしの抽出・並び替え。元のリストは変えない。
+    "random_decimal": 0,
+    "random_decimal_between": 2,
+    "random_choice": 1,
+    "random_sample": 2,
+    "random_shuffle": 1,
     "today": 0,
     "now": 0,
     "date": 3,
@@ -474,6 +485,20 @@ _ENCODING_BUILTINS = frozenset(
         "decode_hex",
         "encode_url",
         "decode_url",
+    }
+)
+
+# 🎲 乱数（Phase 9 / 29）の組み込み名。_builtin からまとめて
+# 振り分ける。どれも同じ生成器の並びを使う。
+_RANDOM_BUILTINS = frozenset(
+    {
+        "random",
+        "seed",
+        "random_decimal",
+        "random_decimal_between",
+        "random_choice",
+        "random_sample",
+        "random_shuffle",
     }
 )
 
@@ -1023,10 +1048,10 @@ class Evaluator:
             "log",
             "log10",
             "log2",
-            "random",
-            "seed",
         ):
             return self._numeric_builtin(name, values, line)
+        if name in _RANDOM_BUILTINS:
+            return self._random_builtin(name, values, line)
         if name == "number":
             return self._to_number(values[0], line)
         if name == "text":
@@ -3030,13 +3055,29 @@ class Evaluator:
             raise AslRuntimeError(f"line {line}: 数値が大きすぎます")
         return result
 
-    def _numeric_builtin(
+    def _random_builtin(
         self, name: str, values: list[object], line: int
-    ) -> int | float:
-        # 🔢 数値まわりの組み込み。引数は数値だけを受け付け
-        # （真偽値・文字列はエラー）、丸めの結果は整数で返す。
+    ) -> object:
+        # 🎲 乱数の組み込み。整数・小数・リストからの選択は
+        # すべて同じ生成器の並びを使うので、seed で種を固定
+        # すれば呼び出しの順番どおりに再現できる。
         if name == "seed":
-            seed = self._require_integer(values[0], line, name, "種")
+            value = values[0]
+            if isinstance(value, str):
+                # 🎲 文字列の種は UTF-8 の SHA-256 の先頭 8 バイト
+                # を状態にする。同じ文字列からは常に同じ並びに
+                # なり、Python のバージョンにもよらない。
+                digest = hashlib.sha256(value.encode("utf-8")).digest()
+                self._random_state = int.from_bytes(
+                    digest[:8], "big"
+                )
+                return value
+            if not _is_number(value):
+                raise AslRuntimeError(
+                    f"line {line}: seed の種は整数か文字列で"
+                    "書いてください"
+                )
+            seed = self._require_integer(value, line, name, "種")
             self._random_state = seed & _MASK64
             # 🎲 渡した種をそのまま返す（文としても式としても使える）。
             return seed
@@ -3053,6 +3094,109 @@ class Evaluator:
                     f"line {line}: random の範囲が大きすぎます"
                 )
             return low + self._random_below(high - low + 1)
+        if name == "random_decimal":
+            return self._random_unit()
+        if name == "random_decimal_between":
+            low = self._finite_bound(values[0], line, name, "下限")
+            high = self._finite_bound(values[1], line, name, "上限")
+            if low > high:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の下限は上限以下で"
+                    "書いてください"
+                )
+            width = high - low
+            if not math.isfinite(width):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の範囲が大きすぎます"
+                )
+            # 🎲 下限と上限が同じでも生成器は 1 手進める
+            # （random(5, 5) と同じ流儀）。
+            unit = self._random_unit()
+            if width == 0:
+                return low
+            result = low + width * unit
+            # 🎲 丸めで上限そのものになったら、上限未満の
+            # 一番近い小数へ戻す（上限は含めない約束を守る）。
+            if result >= high:
+                result = math.nextafter(high, low)
+            if result < low:
+                result = low
+            return result
+        items = self._require_list(values[0], line, name)
+        if name == "random_choice":
+            if not items:
+                raise AslRuntimeError(
+                    f"line {line}: random_choice の空のリストからは"
+                    "選べません"
+                )
+            return items[self._random_below(len(items))]
+        if name == "random_sample":
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            if count < 0 or count > len(items):
+                raise AslRuntimeError(
+                    f"line {line}: random_sample の個数は 0 から "
+                    f"{len(items)} までで書いてください"
+                )
+            # 🎲 位置の並びの先頭 count 個を、残りから選んで
+            # 入れ替える（重複なしの抽出）。元のリストは変えず、
+            # 要素そのものは参照で渡す。
+            positions = list(range(len(items)))
+            for index in range(count):
+                chosen = index + self._random_below(
+                    len(items) - index
+                )
+                positions[index], positions[chosen] = (
+                    positions[chosen],
+                    positions[index],
+                )
+            return [items[position] for position in positions[:count]]
+        # 🎲 random_shuffle は写しを後ろから入れ替える
+        # （Fisher-Yates）。元のリストは変えない。
+        shuffled = list(items)
+        for index in range(len(shuffled) - 1, 0, -1):
+            chosen = self._random_below(index + 1)
+            shuffled[index], shuffled[chosen] = (
+                shuffled[chosen],
+                shuffled[index],
+            )
+        return shuffled
+
+    @staticmethod
+    def _finite_bound(
+        value: object, line: int, name: str, label: str
+    ) -> float:
+        # 🎲 小数の乱数の下限・上限。数値でない・無限大・
+        # 小数に直せないほど大きい値は日本語エラーにする。
+        if not _is_number(value):
+            raise AslRuntimeError(
+                f"line {line}: {name} の{label}は数値で"
+                "書いてください"
+            )
+        try:
+            result = float(value)
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: {name} の{label}が大きすぎます"
+            ) from None
+        if not math.isfinite(result):
+            raise AslRuntimeError(
+                f"line {line}: {name} の{label}は有限の数値で"
+                "書いてください"
+            )
+        return result
+
+    def _random_unit(self) -> float:
+        # 🎲 0 以上 1 未満の小数。生成器の上位 53 ビットを使い、
+        # 小数の仮数部にちょうど収まる刻みにする。
+        return (self._next_random() >> 11) * (1.0 / (1 << 53))
+
+    def _numeric_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> int | float:
+        # 🔢 数値まわりの組み込み。引数は数値だけを受け付け
+        # （真偽値・文字列はエラー）、丸めの結果は整数で返す。
         if name in ("min", "max"):
             left = self._require_number(values[0], line, name)
             right = self._require_number(values[1], line, name)
