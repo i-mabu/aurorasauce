@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -1038,6 +1038,30 @@
   （`try` / `rescue` で受け止められる）。対話モードでも
   同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
+- 組み込みレシピ `is_valid_query_string(文字列)` /
+  `is_valid_key_values(文字列)` /
+  `is_valid_markdown_table(文字列)` /
+  `is_valid_ini(文字列)` / `parse_ini(文字列)` /
+  `to_ini(dict)` / `json_lines_to_json(文字列[, 幅])` /
+  `json_to_json_lines(文字列)` /
+  `csv_to_markdown_table(文字列[, 区切り])` /
+  `markdown_table_to_csv(文字列[, 区切り])` /
+  `format_csv(文字列[, 区切り])` /
+  `sort_csv(文字列, 列[, 区切り])` / `json_depth(値)`：
+  データ形式の拡充 3。検証は読み取りと同じ決まりで、
+  重なったキーなどは false。INI はセクション名をキー、
+  キーと値の辞書を値とする辞書と行き来し、空行と
+  # / ; で始まる行は読み飛ばす。セクションの外のキーや
+  重なったセクション・キーは知らせる。JSON Lines と JSON、
+  CSV と Markdown 表の変換は既存の読み書きの決まりを
+  そのまま使う。CSV の整形は引用符や改行の形をそろえ、
+  並び替えは見出しの列（名前か 0 始まりの位置）の
+  文字列の文字コード順で、同じ値の行は元の順のまま。
+  JSON の深さは数値・文字列・真偽値が 0、空のリスト・
+  辞書が 1。形の違う入力や引数の個数違いは行番号付きの
+  日本語実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合は
+  そちらが優先される。予約語ではない
 - 組み込みレシピ `pattern_count(文字列, パターン)` /
   `pattern_find_last` / `pattern_position` /
   `pattern_last_position` / `pattern_groups_all` /

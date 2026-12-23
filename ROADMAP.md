@@ -961,3 +961,24 @@
   （同点は名前の小さい方、無ければ `None`）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧾 Phase 63: データ形式の拡充 3
+
+- ✅ `is_valid_query_string(文字列)` /
+  `is_valid_key_values(文字列)` /
+  `is_valid_markdown_table(文字列)` /
+  `is_valid_ini(文字列)`：既存形式の検証
+- ✅ `parse_ini(文字列)` / `to_ini(dict)`：INI の読み書き
+  （セクションの外のキーや重なりは知らせる）
+- ✅ `json_lines_to_json(文字列[, 幅])` /
+  `json_to_json_lines(文字列)`：JSON Lines と JSON の変換
+- ✅ `csv_to_markdown_table(文字列[, 区切り])` /
+  `markdown_table_to_csv(文字列[, 区切り])`：
+  CSV と Markdown 表の変換
+- ✅ `format_csv(文字列[, 区切り])`：CSV の整形。
+  `sort_csv(文字列, 列[, 区切り])`：見出しの列による
+  並び替え（同じ値の行は元の順のまま）
+- ✅ `json_depth(値)`：入れ子の深さ
+  （数値・文字列・真偽値は 0、空のリスト・辞書は 1）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
