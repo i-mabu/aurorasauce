@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v2.23.0 |
+| バージョン | v2.24.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -775,6 +775,8 @@
 - `asl run examples/inventorying.asl` による実行例
 - 🔤 文字列の拡充 11（Phase 126）：抽出は `center_chars(文字列)` で中央の文字（奇数個なら真ん中の 1 文字、偶数個なら真ん中の 2 文字。空の文字列はエラー）、`center_words(文字列)` で中央の単語のリスト（奇数個なら 1 個、偶数個なら 2 個。単語が無ければエラー）、`every_nth_word(文字列, 間隔)` / `every_nth_char(文字列, 間隔)` で先頭から間隔ごとの単語・文字（間隔は 1 以上）、`words_at_least_length(文字列, 長さ)` / `words_at_most_length(文字列, 長さ)` で長さが指定以上・以下の単語のリスト（長さは 0 以上で、同じ長さの単語も含め、並びは元の順）が得られます。変換は `reverse_range_chars(文字列, 開始位置, 終了位置)` で開始位置から終了位置の手前までの文字だけの逆順（位置は 0 始まりで範囲外はエラー、空の範囲は写し）、`reverse_each_word(文字列)` で単語ごとの文字の逆順、`sort_words_by_length(文字列)` で長さの短い順の単語のリスト（同じ長さは元の順）、`wrap_words(文字列, 前に付ける文字列, 後ろに付ける文字列)` で各単語の前後への文字列の追加（付ける文字列は空でもよい）ができます。判定・集計は `count_vowels(文字列)` / `count_consonants(文字列)` で英字の母音・子音の件数（y は子音、英字以外は数えない）、`is_all_same_char(文字列)` で全ての文字が同じか（1 文字は true、空の文字列は false）が求められます。単語の分け方は `split_words` と同じで、元の文字列は変えない。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/captioning.asl` による実行例
+- 📅 日付と時刻の拡充 10（Phase 127）：判定は `is_first_day_of_fiscal_year(日付)` / `is_last_day_of_fiscal_year(日付)` で年度（4 月始まり・翌年 3 月終わり）の初め・終わりか、`is_first_day_of_fiscal_half_year(日付)` / `is_last_day_of_fiscal_half_year(日付)` で年度の半期（4〜9 月・10〜翌年 3 月）の初め・終わりかが分かります（時刻は見ない）。計算は `add_centuries(日付, 足す数)` で世紀（100 年）の加減（足した先にその日が無ければ月末へ寄せ、うるう日はうるう年でない年では 2 月末日。日時入力は時刻を保つ。日付の範囲を超える場合はエラー）、`centuries_between(日付, 日付)` でまるごとの世紀の差（日付部分だけを見て、まるごとでない分は 0 の側へ切り捨てる）が求められます。集計は `days_in_fiscal_half_year(日付)` / `days_remaining_in_fiscal_half_year(日付)` で年度の半期の日数と終わりまでの残り日数（その日自身は数えず、終わりの日は 0）、`business_days_in_fiscal_half_year(日付)` / `weekend_days_in_fiscal_half_year(日付)` でその営業日と週末の日数（祝日は見ない）、`weekday_count_in_fiscal_quarter(日付, 曜日番号)` / `weekday_count_in_fiscal_half_year(日付, 曜日番号)` で年度の四半期・半期のその曜日の数（曜日番号は月曜が 1・日曜が 7）が分かります。変換は `fiscal_half_year(日付)` で年度の半期の番号（4〜9 月が 1、10〜翌年 3 月が 2）が得られます。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/centuries.asl` による実行例
 - `asl run examples/sampling.asl` による実行例
 - `asl run examples/gauging.asl` による実行例
 - `asl run examples/identifying.asl` による実行例

@@ -2471,3 +2471,25 @@
   英字の母音・子音の件数と同じ文字だけかの判定
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📅 Phase 127: 日付と時刻の拡充 10
+
+- ✅ `is_first_day_of_fiscal_year(日付)` /
+  `is_last_day_of_fiscal_year(日付)` /
+  `is_first_day_of_fiscal_half_year(日付)` /
+  `is_last_day_of_fiscal_half_year(日付)`：
+  年度と年度の半期の初め・終わりの判定
+- ✅ `add_centuries(日付, 足す数)` /
+  `centuries_between(日付, 日付)`：
+  世紀（100 年）の加減とまるごとの世紀の差
+- ✅ `days_in_fiscal_half_year(日付)` /
+  `days_remaining_in_fiscal_half_year(日付)` /
+  `business_days_in_fiscal_half_year(日付)` /
+  `weekend_days_in_fiscal_half_year(日付)`：
+  年度の半期の日数・残り日数・営業日と週末の日数
+- ✅ `weekday_count_in_fiscal_quarter(日付, 曜日番号)` /
+  `weekday_count_in_fiscal_half_year(日付, 曜日番号)` /
+  `fiscal_half_year(日付)`：
+  年度の四半期と半期の曜日の数と、年度の半期の番号
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

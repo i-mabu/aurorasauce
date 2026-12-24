@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## v2.24.0（2026-12-24）
+
+### 追加
+
+- 📅 日付と時刻の拡充 10（Phase 127）：判定は `is_first_day_of_fiscal_year(日付)` / `is_last_day_of_fiscal_year(日付)` で年度（4 月始まり・翌年 3 月終わり）の初め・終わりか、`is_first_day_of_fiscal_half_year(日付)` / `is_last_day_of_fiscal_half_year(日付)` で年度の半期（4〜9 月・10〜翌年 3 月）の初め・終わりかが分かります（時刻は見ない）。計算は `add_centuries(日付, 足す数)` で世紀（100 年）の加減（足した先にその日が無ければ月末へ寄せ、うるう日はうるう年でない年では 2 月末日。日時入力は時刻を保つ。日付の範囲を超える場合はエラー）、`centuries_between(日付, 日付)` でまるごとの世紀の差（日付部分だけを見て、まるごとでない分は 0 の側へ切り捨てる）が求められます。集計は `days_in_fiscal_half_year(日付)` / `days_remaining_in_fiscal_half_year(日付)` で年度の半期の日数と終わりまでの残り日数（その日自身は数えず、終わりの日は 0）、`business_days_in_fiscal_half_year(日付)` / `weekend_days_in_fiscal_half_year(日付)` でその営業日と週末の日数（祝日は見ない）、`weekday_count_in_fiscal_quarter(日付, 曜日番号)` / `weekday_count_in_fiscal_half_year(日付, 曜日番号)` で年度の四半期・半期のその曜日の数（曜日番号は月曜が 1・日曜が 7）が分かります。変換は `fiscal_half_year(日付)` で年度の半期の番号（4〜9 月が 1、10〜翌年 3 月が 2）が得られます。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#127）
+- 🧪 サンプル `examples/centuries.asl` を追加
+
+### 変更
+
+- 📅 バージョンを `2.23.0` から `2.24.0` に更新（`asl --version` の表示も `asl 2.24.0` になる）
+
 ## v2.23.0（2026-12-24）
 
 ### 追加
