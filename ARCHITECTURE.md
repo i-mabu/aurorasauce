@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -848,6 +848,43 @@
   1・日曜が 7）、ISO 週表記からの日付
   （`iso_week_text` の逆向きで、年の境目では暦の年が
   前後することがある）。形の違う入力や引数の個数違いは
+  行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モード
+  でも同じ。同名のレシピを定義した場合はそちらが
+  優先される。予約語ではない
+- 組み込みレシピ `is_regular_file(パス)` /
+  `is_regular_folder(パス)` /
+  `is_newer_file(パス, パス)` /
+  `is_larger_file(パス, パス)` /
+  `has_same_extension(パス, パス)` /
+  `has_same_folder(パス, パス)` /
+  `parent_path(パス)` /
+  `insert_path_part(パス, 位置, 部分)` /
+  `remove_path_part(パス, 位置)` /
+  `replace_path_part(パス, 位置, 部分)` /
+  `count_hidden_entries([フォルダ])` /
+  `count_symlinks([フォルダ])` /
+  `total_file_size([フォルダ])`：
+  ファイルとパスの拡充 7。
+  リンクでない通常のファイル・フォルダかの判定
+  （無いものや種類の違うものは `false`）、
+  新しい・大きいファイルかの比較（リンク先の
+  ファイル同士で比べ、同じなら `false`。無いものや
+  フォルダはエラー）、拡張子・置き場所の一致
+  （実在は確かめず `.` や `..` を整理して比べ、
+  大文字・小文字は区別する。絶対パスと相対パスの
+  置き場所は `false`）、整理後の親フォルダ
+  （名前だけのパスや `.` は `.`、ルートはルート
+  そのもの）、ルートを除く 0 始まりの位置の部分の
+  差し込み・取り除き・付け替え（差し込みは末尾の
+  次の位置まで、取り除きと付け替えは既存の位置だけ。
+  部分は区切りを含まない 1 つの名前で `.` や `..` は
+  書けず、範囲外はエラー。唯一の部分を取り除くと
+  `.`、ルート直下の部分を取り除くとルートになる）、
+  直下の隠しもの・リンクの件数と通常ファイルの
+  大きさの合計（隠しファイルも含み、リンクと入れ子は
+  数えず、空のフォルダは 0。引数なしは作業フォルダ）。
+  形の違う入力や引数の個数違いは
   行番号付きの日本語実行エラー
   （`try` / `rescue` で受け止められる）。対話モード
   でも同じ。同名のレシピを定義した場合はそちらが
