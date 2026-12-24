@@ -1509,6 +1509,23 @@ _BUILTIN_ARITY = {
     "list_larger_files": 2,
     "count_larger_files": 2,
     "extension_average_sizes": (0, 1),
+    # 📁 ファイルとパスの拡充 11（Phase 139）。前半・後半・
+    # 偶奇位置の部分の抽出、最短・最長の部分の取り除き、
+    # 範囲の並び替えと回転、長さ範囲の部分と件数、部分の
+    # 種類数、指定より小さいファイルの一覧と件数。
+    "first_half_path_parts": 1,
+    "second_half_path_parts": 1,
+    "even_index_path_parts": 1,
+    "odd_index_path_parts": 1,
+    "remove_shortest_path_part": 1,
+    "remove_longest_path_part": 1,
+    "sort_range_path_parts": 3,
+    "rotate_range_path_parts": 4,
+    "path_parts_between_lengths": 3,
+    "count_path_parts_between": 3,
+    "count_distinct_path_parts": 1,
+    "list_smaller_files": 2,
+    "count_smaller_files": 2,
     "parse_json": 1,
     "to_json": 1,
     # 🧾 データ形式の拡充（Phase 41）。JSON の検証・整形・
@@ -2469,6 +2486,19 @@ _FILE_BUILTINS = frozenset(
         "list_larger_files",
         "count_larger_files",
         "extension_average_sizes",
+        "first_half_path_parts",
+        "second_half_path_parts",
+        "even_index_path_parts",
+        "odd_index_path_parts",
+        "remove_shortest_path_part",
+        "remove_longest_path_part",
+        "sort_range_path_parts",
+        "rotate_range_path_parts",
+        "path_parts_between_lengths",
+        "count_path_parts_between",
+        "count_distinct_path_parts",
+        "list_smaller_files",
+        "count_smaller_files",
     }
 )
 
@@ -18904,6 +18934,20 @@ class Evaluator:
             "unique_path_parts",
         ):
             return self._path_expansion10(name, values, line)
+        if name in (
+            "first_half_path_parts",
+            "second_half_path_parts",
+            "even_index_path_parts",
+            "odd_index_path_parts",
+            "remove_shortest_path_part",
+            "remove_longest_path_part",
+            "sort_range_path_parts",
+            "rotate_range_path_parts",
+            "path_parts_between_lengths",
+            "count_path_parts_between",
+            "count_distinct_path_parts",
+        ):
+            return self._path_expansion11(name, values, line)
         if name in ("current_folder", "home_folder"):
             return str(
                 Path.cwd() if name == "current_folder" else Path.home()
@@ -19029,6 +19073,10 @@ class Evaluator:
             "extension_average_sizes",
         ):
             return self._file_expansion10(
+                name, values, path, path_text, line
+            )
+        if name in ("list_smaller_files", "count_smaller_files"):
+            return self._file_expansion11(
                 name, values, path, path_text, line
             )
         if name in (
@@ -20840,6 +20888,171 @@ class Evaluator:
         return {
             key: totals[key] / counts[key] for key in sorted(totals)
         }
+
+    # 📁 前半・後半・偶奇位置の部分の抽出、最短・最長の
+    # 部分の取り除き、範囲の並び替えと回転、長さ範囲の
+    # 部分と件数、部分の種類数（Phase 139）。実在は確かめず
+    # `.` や `..` を整理してから部分に分け、絶対パスは
+    # ルートを保つ。奇数個では真ん中の部分を前半に入れる。
+    def _path_expansion11(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        target_text = self._require_path(values[0], line, name)
+        normalized = os.path.normpath(target_text)
+        normalized_path = Path(normalized)
+        anchor = normalized_path.anchor
+        parts = [
+            part
+            for part in normalized_path.parts
+            if part != anchor
+        ]
+        if normalized == ".":
+            parts = []
+
+        def rebuild(new_parts: list[str]) -> str:
+            if anchor:
+                return str(Path(anchor, *new_parts))
+            return str(Path(*new_parts)) if new_parts else "."
+
+        if name in (
+            "first_half_path_parts",
+            "second_half_path_parts",
+        ):
+            middle = (len(parts) + 1) // 2
+            if name == "first_half_path_parts":
+                return parts[:middle]
+            return parts[middle:]
+        if name in (
+            "even_index_path_parts",
+            "odd_index_path_parts",
+        ):
+            start = 0 if name == "even_index_path_parts" else 1
+            return parts[start::2]
+        if name in (
+            "remove_shortest_path_part",
+            "remove_longest_path_part",
+        ):
+            if not parts:
+                raise AslRuntimeError(
+                    f"line {line}: {name} のパスには"
+                    "取り除ける部分がありません"
+                )
+            lengths = [len(part) for part in parts]
+            target = (
+                min(lengths)
+                if name == "remove_shortest_path_part"
+                else max(lengths)
+            )
+            removed = list(parts)
+            del removed[lengths.index(target)]
+            return rebuild(removed)
+        if name in (
+            "sort_range_path_parts",
+            "rotate_range_path_parts",
+        ):
+            start = self._require_integer(
+                values[1], line, name, "開始位置"
+            )
+            end = self._require_integer(
+                values[2], line, name, "終了位置"
+            )
+            if start < 0 or end < start or end > len(parts):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の範囲が範囲外です"
+                    f"（0 から {len(parts)} までで、"
+                    "開始位置は終了位置以下です）"
+                )
+            changed = list(parts)
+            if name == "sort_range_path_parts":
+                changed[start:end] = sorted(parts[start:end])
+            else:
+                shift = self._require_integer(
+                    values[3], line, name, "ずらす数"
+                )
+                segment = parts[start:end]
+                if segment:
+                    offset = shift % len(segment)
+                    changed[start:end] = (
+                        segment[offset:] + segment[:offset]
+                    )
+            return rebuild(changed)
+        if name in (
+            "path_parts_between_lengths",
+            "count_path_parts_between",
+        ):
+            lower = self._require_integer(
+                values[1], line, name, "下限"
+            )
+            upper = self._require_integer(
+                values[2], line, name, "上限"
+            )
+            if lower < 0 or upper < lower:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の長さの範囲が"
+                    "範囲外です（下限・上限は 0 以上で、"
+                    "下限は上限以下です）"
+                )
+            matched = [
+                part
+                for part in parts
+                if lower <= len(part) <= upper
+            ]
+            if name == "path_parts_between_lengths":
+                return matched
+            return len(matched)
+        return len(set(parts))
+
+    # 📁 指定より小さいファイルの一覧と件数（Phase 139）。
+    # 直下の通常ファイルだけが対象で、隠しファイルも含み、
+    # リンクと入れ子は数えない。同じ大きさのファイルは
+    # 「より小さい」に含めない。
+    def _file_expansion11(
+        self,
+        name: str,
+        values: list[object],
+        path: Path,
+        path_text: str,
+        line: int,
+    ) -> object:
+        threshold = self._require_integer(
+            values[1], line, name, "大きさ"
+        )
+        if threshold < 0:
+            raise AslRuntimeError(
+                f"line {line}: {name} の大きさが範囲外です"
+                "（0 以上です）"
+            )
+        if not path.is_dir():
+            if path.is_symlink() or path.exists():
+                raise AslRuntimeError(
+                    f"line {line}: フォルダではありません: {path_text}"
+                )
+            raise AslRuntimeError(
+                f"line {line}: フォルダが見つかりません: {path_text}"
+            )
+        try:
+            entries = list(path.iterdir())
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: フォルダの一覧を読めません: "
+                f"{path_text} ({error})"
+            ) from None
+        try:
+            files = [
+                (entry, entry.stat().st_size)
+                for entry in entries
+                if entry.is_file() and not entry.is_symlink()
+            ]
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: ファイルの情報を読めません: "
+                f"{path_text} ({error})"
+            ) from None
+        if name == "list_smaller_files":
+            return sorted(
+                entry.name for entry, size in files if size < threshold
+            )
+        return sum(1 for _entry, size in files if size < threshold)
 
     # 📁 名前変更と複写（Phase 25）。移動先・複写先にすでに
     # 何かあれば上書きせずエラーで止める（取り返しがつかない

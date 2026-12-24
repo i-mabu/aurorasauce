@@ -302,6 +302,21 @@ def run_repl(
                     "集計が分かります。"
                 )
                 print(
+                    "first_half_path_parts / "
+                    "second_half_path_parts / "
+                    "even_index_path_parts / "
+                    "odd_index_path_parts で部分の抽出、"
+                    "remove_shortest_path_part / "
+                    "remove_longest_path_part / "
+                    "sort_range_path_parts / "
+                    "rotate_range_path_parts で部分の編集、"
+                    "path_parts_between_lengths / "
+                    "count_path_parts_between / "
+                    "count_distinct_path_parts / "
+                    "list_smaller_files / count_smaller_files で"
+                    "部分と直下の大きさの集計が分かります。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"

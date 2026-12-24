@@ -1959,6 +1959,20 @@ EXPECTED = {
         "AURORA: journal/memo.txt\n"
         "AURORA: 取り出せる部分がありません\n"
     ),
+    "wayfinding.asl": (
+        'AURORA: ["journal", "2026"]\n'
+        'AURORA: ["12", "memo.txt"]\n'
+        'AURORA: ["journal", "12"]\n'
+        'AURORA: ["2026", "memo.txt"]\n'
+        "AURORA: journal/memo.txt\n"
+        "AURORA: journal/a\n"
+        "AURORA: journal/notes/memo.txt\n"
+        "AURORA: journal/12/memo.txt/2026\n"
+        'AURORA: ["bb", "ccc"]\n'
+        "AURORA: 2\n"
+        "AURORA: 2\n"
+        "AURORA: 取り除ける部分がありません\n"
+    ),
     "centuries.asl": (
         "AURORA: true\n"
         "AURORA: true\n"
