@@ -1717,6 +1717,26 @@ _BUILTIN_ARITY = {
     "pattern_mask_nth": (3, 4, 5),
     "pattern_wrap_first_match": (4, 5),
     "pattern_wrap_last_match": (4, 5),
+    # 🔎 正規表現の拡充 9（Phase 130）。中央・n 個おき・長さの
+    # 範囲・後ろから n 番目の抽出、一致ごとの反転と長さ順の
+    # 並び替え、n 番目の囲みと範囲のマスク、空・空でない一致の
+    # 件数、長さの最大・最小、間の部分の長さの合計。指定は
+    # 最後の引数に書く。範囲のマスクだけ、伏せる文字を省略
+    # できるため引数が 4 個から 6 個までになる（指定だけを
+    # 書く場合は伏せる文字も書く）。
+    "pattern_center_matches": (2, 3),
+    "pattern_every_nth_match": (3, 4),
+    "pattern_matches_length_between": (4, 5),
+    "pattern_nth_from_end_match": (3, 4),
+    "pattern_reverse_each_match": (2, 3),
+    "pattern_sort_matches_by_length": (2, 3),
+    "pattern_wrap_nth_match": (5, 6),
+    "pattern_mask_between": (4, 5, 6),
+    "pattern_count_empty_matches": (2, 3),
+    "pattern_count_nonempty_matches": (2, 3),
+    "pattern_max_match_length": (2, 3),
+    "pattern_min_match_length": (2, 3),
+    "pattern_total_gap_length": (2, 3),
     # 🔐 ハッシュと符号化（Phase 28）。文字列を UTF-8 として扱う。
     "hash_sha256": 1,
     "hash_sha512": 1,
@@ -2596,6 +2616,19 @@ _PATTERN_BUILTINS = frozenset(
         "pattern_mask_nth",
         "pattern_wrap_first_match",
         "pattern_wrap_last_match",
+        "pattern_center_matches",
+        "pattern_every_nth_match",
+        "pattern_matches_length_between",
+        "pattern_nth_from_end_match",
+        "pattern_reverse_each_match",
+        "pattern_sort_matches_by_length",
+        "pattern_wrap_nth_match",
+        "pattern_mask_between",
+        "pattern_count_empty_matches",
+        "pattern_count_nonempty_matches",
+        "pattern_max_match_length",
+        "pattern_min_match_length",
+        "pattern_total_gap_length",
     }
 )
 
@@ -14093,7 +14126,7 @@ class Evaluator:
             )
         return 0
 
-    # 📌 正規表現（Phase 27 / 42 / 53 / 64 / 75 / 86 / 97 / 108）
+    # 📌 正規表現（Phase 27 / 42 / 53 / 64 / 75 / 86 / 97 / 108 / 119 / 130）
     def _pattern_builtin(
         self, name: str, values: list[object], line: int
     ) -> object:
@@ -14390,6 +14423,74 @@ class Evaluator:
                 name, values[2], "何番目か", 1, line
             )
             flag_values = values[3:]
+        elif name in (
+            "pattern_every_nth_match",
+            "pattern_nth_from_end_match",
+        ):
+            # 🔎 n 個おきの間隔と後ろからの何番目かは 1 以上の
+            # 整数（1 個おきは全件、後ろから 1 番目は最後）。
+            label = (
+                "間隔"
+                if name == "pattern_every_nth_match"
+                else "何番目か"
+            )
+            limit = self._pattern_limit(name, values[2], label, 1, line)
+            flag_values = values[3:]
+        elif name == "pattern_matches_length_between":
+            # 🔎 長さの範囲は 0 以上の整数で、両端を含む。大きい
+            # 側は小さい側以上で書く。
+            limit = self._pattern_limit(
+                name, values[2], "短い側の長さ", 0, line
+            )
+            end_limit = self._pattern_limit(
+                name, values[3], "長い側の長さ", 0, line
+            )
+            if end_limit < limit:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の長い側の長さは"
+                    "短い側の長さ以上で書いてください"
+                )
+            flag_values = values[4:]
+        elif name == "pattern_wrap_nth_match":
+            # 🔎 囲むのは n 番目（1 始まり）の一致だけ。前後に
+            # 付ける文字列はどちらも文字列で書く（空でもよい）。
+            limit = self._pattern_limit(
+                name, values[2], "何番目か", 1, line
+            )
+            for label, value in (
+                ("前に付ける文字列", values[3]),
+                ("後ろに付ける文字列", values[4]),
+            ):
+                if not isinstance(value, str):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の{label}は"
+                        "文字列で書いてください"
+                    )
+            flag_values = values[5:]
+        elif name == "pattern_mask_between":
+            # 🔎 伏せるのは n 番目から m 番目まで（どちらも
+            # 1 始まりで両端を含む）の一致。伏せる文字は
+            # 1 文字で、省略時は *（指定を書く場合は伏せる
+            # 文字も書く）。
+            limit = self._pattern_limit(
+                name, values[2], "開始の何番目か", 1, line
+            )
+            end_limit = self._pattern_limit(
+                name, values[3], "終了の何番目か", 1, line
+            )
+            if end_limit < limit:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の終了の何番目かは"
+                    "開始の何番目か以上で書いてください"
+                )
+            if len(values) > 4:
+                if not isinstance(values[4], str) or len(values[4]) != 1:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の伏せる文字は "
+                        "1 文字で書いてください"
+                    )
+                mask = values[4]
+            flag_values = values[5:]
         elif name == "pattern_mask_nth":
             # 🔎 伏せるのは n 番目（1 始まり）の一致だけ。伏せる
             # 文字は 1 文字で、省略時は *（指定を書く場合は
@@ -15073,6 +15174,121 @@ class Evaluator:
                 if name == "pattern_wrap_first_match"
                 else found_matches[-1]
             )
+            return (
+                text[: found.start()]
+                + left
+                + found.group()
+                + right
+                + text[found.end() :]
+            )
+        if name in (
+            "pattern_center_matches",
+            "pattern_every_nth_match",
+            "pattern_matches_length_between",
+            "pattern_nth_from_end_match",
+            "pattern_reverse_each_match",
+            "pattern_sort_matches_by_length",
+            "pattern_wrap_nth_match",
+            "pattern_mask_between",
+            "pattern_count_empty_matches",
+            "pattern_count_nonempty_matches",
+            "pattern_max_match_length",
+            "pattern_min_match_length",
+            "pattern_total_gap_length",
+        ):
+            # 🔎 中央は奇数件で 1 件・偶数件で 2 件、n 個おきは
+            # 最初の一致から数える。長さの範囲は両端を含み、
+            # 後ろから n 番目は対象が無ければ空の文字列。一致
+            # ごとの反転はその場で文字を逆にし、長さ順は同じ
+            # 長さでは現れた順を保つ。n 番目の囲みと範囲の
+            # マスクは対象の一致が無ければそのまま返す。長さの
+            # 最大・最小は一致が無ければ -1（空の部分への一致の
+            # 0 と区別する）。間の部分の合計は最初と最後の外側を
+            # 含めず、一致が 1 件以下なら 0。
+            found_matches = list(pattern.finditer(text))
+            if len(found_matches) > _PATTERN_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_PATTERN_RESULT_LIMIT} 件までです"
+                )
+            matches = [found.group() for found in found_matches]
+            if name == "pattern_center_matches":
+                if not matches:
+                    return []
+                middle = len(matches) // 2
+                if len(matches) % 2:
+                    return [matches[middle]]
+                return [matches[middle - 1], matches[middle]]
+            if name == "pattern_every_nth_match":
+                assert limit is not None
+                return matches[::limit]
+            if name == "pattern_matches_length_between":
+                assert limit is not None and end_limit is not None
+                return [
+                    match
+                    for match in matches
+                    if limit <= len(match) <= end_limit
+                ]
+            if name == "pattern_nth_from_end_match":
+                assert limit is not None
+                if limit > len(matches):
+                    return ""
+                return matches[-limit]
+            if name == "pattern_sort_matches_by_length":
+                return sorted(matches, key=len)
+            if name == "pattern_count_empty_matches":
+                return sum(1 for match in matches if match == "")
+            if name == "pattern_count_nonempty_matches":
+                return sum(1 for match in matches if match != "")
+            if name in (
+                "pattern_max_match_length",
+                "pattern_min_match_length",
+            ):
+                if not matches:
+                    return -1
+                lengths = [len(match) for match in matches]
+                if name == "pattern_max_match_length":
+                    return max(lengths)
+                return min(lengths)
+            if name == "pattern_total_gap_length":
+                return sum(
+                    found_matches[index].start()
+                    - found_matches[index - 1].end()
+                    for index in range(1, len(found_matches))
+                )
+            if name == "pattern_reverse_each_match":
+                result = []
+                last = 0
+                for found in found_matches:
+                    result.append(text[last : found.start()])
+                    result.append(found.group()[::-1])
+                    last = found.end()
+                result.append(text[last:])
+                return "".join(result)
+            if name == "pattern_mask_between":
+                assert limit is not None and end_limit is not None
+                result = []
+                last = 0
+                for number, found in enumerate(found_matches, 1):
+                    result.append(text[last : found.start()])
+                    if limit <= number <= end_limit:
+                        result.append(mask * len(found.group()))
+                    else:
+                        result.append(found.group())
+                    last = found.end()
+                result.append(text[last:])
+                return "".join(result)
+            assert limit is not None
+            if limit > len(found_matches):
+                return text
+            left, right = values[3], values[4]
+            assert isinstance(left, str) and isinstance(right, str)
+            if len(text) + len(left) + len(right) > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            found = found_matches[limit - 1]
             return (
                 text[: found.start()]
                 + left

@@ -1765,6 +1765,22 @@ EXPECTED = {
         "AURORA: 2\n"
         "AURORA: 見出しが違います\n"
     ),
+    "gleaning.asl": (
+        'AURORA: ["bb22", "ccc333"]\n'
+        'AURORA: ["a1", "ccc333"]\n'
+        'AURORA: ["bb22", "ccc333"]\n'
+        "AURORA: ccc333\n"
+        "AURORA: cba 123 ed\n"
+        'AURORA: ["a1", "bb22", "ccc333", "dddd4444"]\n'
+        "AURORA: a1 bb[22] ccc333 dddd4444\n"
+        "AURORA: a1 bb** ccc*** dddd4444\n"
+        "AURORA: 2\n"
+        "AURORA: 4\n"
+        "AURORA: 8\n"
+        "AURORA: 2\n"
+        "AURORA: 3\n"
+        "AURORA: 間隔は 1 以上です\n"
+    ),
     "cataloguing.asl": (
         "AURORA: key,value\negg,3\nmilk,2\n\n"
         "AURORA: egg=3\nmilk=2\n\n"

@@ -539,6 +539,25 @@ def run_repl(
                     "一致の囲みができます。"
                 )
                 print(
+                    "pattern_center_matches / "
+                    "pattern_every_nth_match / "
+                    "pattern_matches_length_between / "
+                    "pattern_nth_from_end_match で中央・"
+                    "n 個おき・長さの範囲・後ろからの抽出、"
+                    "pattern_reverse_each_match / "
+                    "pattern_sort_matches_by_length で一致ごとの"
+                    "反転と長さ順の並び替え、"
+                    "pattern_wrap_nth_match / "
+                    "pattern_mask_between で n 番目の囲みと"
+                    "範囲のマスク、"
+                    "pattern_count_empty_matches / "
+                    "pattern_count_nonempty_matches で空・空でない"
+                    "一致の件数、pattern_max_match_length / "
+                    "pattern_min_match_length で長さの最大・最小、"
+                    "pattern_total_gap_length で間の部分の長さの"
+                    "合計が分かります。"
+                )
+                print(
                     "hash_sha256(文字列) / hash_sha512(文字列) で"
                     "ハッシュ、encode_base64 / decode_base64、"
                     "encode_hex / decode_hex、encode_url / "
