@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v2.32.0 |
+| バージョン | v2.33.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -790,6 +790,8 @@
 - `asl run examples/tallying_up.asl` による実行例
 - 🧺 リストの拡充 11（Phase 135）：抽出は `first_half(list)` / `second_half(list)` で前半・後半（奇数個では真ん中の要素を前半に入れ、空のリストはどちらも空のリスト）、`even_index_elements(list)` / `odd_index_elements(list)` で偶数・奇数位置の要素（位置は 0 始まり）、`local_maxima(list)` / `local_minima(list)` で両隣より厳密に大きい・小さい内側の要素（端の要素と同じ値が並ぶ場所は含めず、要素が 2 個以下なら空のリスト）が得られます。変換は `remove_min_element(list)` / `remove_max_element(list)` で最小・最大の要素を 1 個だけ取り除き（同じ値が複数ある場合は最初に現れたもの、空のリストはエラー）、`sort_range(list, 開始位置, 終了位置)` で範囲の中だけの並び替え、`rotate_range(list, 開始位置, 終了位置, ずらす数)` で範囲の回転ができます（位置は 0 始まりで終了位置の要素は範囲に含めず、空の範囲は写し。正の数は左回転、負の数は右回転で、範囲の長さで割った余りだけずらす）。変換は `adjacent_ratios(list)` で隣り合う数値の比（後の値を前の値で割り、要素が 1 個以下なら空のリスト。0 では割れない）。集計は `count_sign_changes(list)` で符号が正と負の間で入れ替わる回数（0 は読み飛ばす）、`count_between(list, 下限, 上限)` で下限から上限まで（両端を含む）に入る要素の件数が分かります（下限と上限は要素と同じ種類で、下限は上限以下。空のリストでは数値同士か文字列同士のどちらでもよい）。順番を比べるものは数値だけか文字列だけのリストで、有限でない数値は受け付けません。元のリストは変わりません。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/halving.asl` による実行例
+- 📖 辞書の拡充 11（Phase 136）：抽出は `first_half_entries(dict)` / `second_half_entries(dict)` で前半・後半の組（奇数個では真ん中の組を前半に入れ、空の辞書はどちらも空の辞書）、`even_index_entries(dict)` / `odd_index_entries(dict)` で偶数・奇数位置の組（位置は 0 始まり）が得られます。変換は `remove_min_entry(dict)` / `remove_max_entry(dict)` で値が最小・最大の組を 1 組だけ取り除き（同じ値が複数ある場合は最初に現れたもの、空の辞書はエラー）、`sort_range_entries(dict, 開始位置, 終了位置)` で範囲の中だけを値の小さい順に並び替え（同じ値では元の順のまま）、`rotate_range_entries(dict, 開始位置, 終了位置, ずらす数)` で範囲の回転ができます（位置は 0 始まりで終了位置の組は範囲に含めず、空の範囲は写し。正の数は左回転、負の数は右回転で、範囲の長さで割った余りだけずらす）。検索と集計は `keys_between_values(dict, 下限, 上限)` で下限から上限まで（両端を含む）に値が入るキー、`count_values_between(dict, 下限, 上限)` でその件数が分かります（下限は上限以下）。変換は `square_values(dict)` / `sqrt_values(dict)` / `sign_values(dict)` で値の 2 乗・平方根・符号（正なら 1、負なら -1、0 なら 0）への変換ができます（負の数の平方根はエラー）。順番を比べるものは値が有限の数値だけか文字列だけの辞書で、検索・集計と数値変換は有限の数値だけの辞書が対象です。元の辞書は変わりません。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/cupboard.asl` による実行例
 - `asl run examples/parceling.asl` による実行例
 - `asl run examples/assessing.asl` による実行例
 - `asl run examples/sampling.asl` による実行例

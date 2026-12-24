@@ -2662,3 +2662,21 @@
   隣り合う比、符号の変化、範囲内の件数
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📖 Phase 136: 辞書の拡充 11
+
+- ✅ `first_half_entries(dict)` / `second_half_entries(dict)` /
+  `even_index_entries(dict)` / `odd_index_entries(dict)`：
+  前半・後半と偶数・奇数位置の組の抽出
+- ✅ `remove_min_entry(dict)` / `remove_max_entry(dict)`：
+  最小・最大の組の取り除き
+- ✅ `sort_range_entries(dict, 開始位置, 終了位置)` /
+  `rotate_range_entries(dict, 開始位置, 終了位置, ずらす数)`：
+  範囲の並び替えと回転
+- ✅ `keys_between_values(dict, 下限, 上限)` /
+  `count_values_between(dict, 下限, 上限)`：
+  範囲内の値のキーと件数
+- ✅ `square_values(dict)` / `sqrt_values(dict)` /
+  `sign_values(dict)`：値の 2 乗・平方根・符号への変換
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
