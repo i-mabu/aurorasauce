@@ -1310,6 +1310,22 @@ _BUILTIN_ARITY = {
     "weekday_count_in_fiscal_quarter": 2,
     "weekday_count_in_fiscal_half_year": 2,
     "fiscal_half_year": 1,
+    # 📅 日付と時刻の拡充 11（Phase 138）。半期と週の初めと
+    # 終わりの判定、千年紀の加減と差、年代の初めと終わり・
+    # 日数・残り日数・営業日と週末の日数、年代の曜日の数。
+    "is_first_day_of_half_year": 1,
+    "is_last_day_of_half_year": 1,
+    "is_first_day_of_week": 1,
+    "is_last_day_of_week": 1,
+    "add_millennia": 2,
+    "millennia_between": 2,
+    "start_of_decade": 1,
+    "end_of_decade": 1,
+    "days_in_decade": 1,
+    "days_remaining_in_decade": 1,
+    "business_days_in_decade": 1,
+    "weekend_days_in_decade": 1,
+    "weekday_count_in_decade": 2,
     "read_file": 1,
     "write_file": 2,
     "append_file": 2,
@@ -2607,6 +2623,19 @@ _DATE_BUILTINS = frozenset(
         "weekday_count_in_fiscal_quarter",
         "weekday_count_in_fiscal_half_year",
         "fiscal_half_year",
+        "is_first_day_of_half_year",
+        "is_last_day_of_half_year",
+        "is_first_day_of_week",
+        "is_last_day_of_week",
+        "add_millennia",
+        "millennia_between",
+        "start_of_decade",
+        "end_of_decade",
+        "days_in_decade",
+        "days_remaining_in_decade",
+        "business_days_in_decade",
+        "weekend_days_in_decade",
+        "weekday_count_in_decade",
     }
 )
 
@@ -22358,6 +22387,116 @@ class Evaluator:
                 if (first.weekday() + offset) % 7 >= 5
             )
             if name == "weekend_days_in_fiscal_half_year":
+                return weekend
+            return period_days - weekend
+        if name in (
+            "is_first_day_of_half_year",
+            "is_last_day_of_half_year",
+            "is_first_day_of_week",
+            "is_last_day_of_week",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 半期は 1〜6 月と 7〜12 月、週は月曜始まり・
+            # 日曜終わり（時刻は見ない）。
+            if name == "is_first_day_of_half_year":
+                return moment.month in (1, 7) and moment.day == 1
+            if name == "is_last_day_of_half_year":
+                return (moment.month, moment.day) in (
+                    (6, 30),
+                    (12, 31),
+                )
+            if name == "is_first_day_of_week":
+                return moment.weekday() == 0
+            return moment.weekday() == 6
+        if name == "add_millennia":
+            moment, has_time = self._parse_moment(
+                values[0], line, name
+            )
+            amount = self._require_integer(
+                values[1], line, name, "足す数"
+            )
+            # 📅 千年紀は 1000 年（12000 か月）として足し、足した
+            # 先にその日が無ければ月末へ寄せる（add_years と
+            # 同じ流儀）。
+            shifted = self._shift_months(moment, amount * 12000)
+            if shifted is None:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            if has_time:
+                return self._format_moment(shifted)
+            return shifted.date().isoformat()
+        if name == "millennia_between":
+            start, _ = self._parse_moment(values[0], line, name)
+            end, _ = self._parse_moment(values[1], line, name)
+            # 📅 まるごとの月数を 12000 で割り、まるごとでない分は
+            # 0 の側へ切り捨てる（years_between と同じ流儀）。
+            months = self._complete_months(
+                start.date(), end.date()
+            )
+            return months // 12000 if months >= 0 else -(
+                -months // 12000
+            )
+        if name in (
+            "start_of_decade",
+            "end_of_decade",
+            "days_in_decade",
+            "days_remaining_in_decade",
+            "business_days_in_decade",
+            "weekend_days_in_decade",
+            "weekday_count_in_decade",
+        ):
+            moment, has_time = self._parse_moment(
+                values[0], line, name
+            )
+            weekday = None
+            if name == "weekday_count_in_decade":
+                weekday = self._require_integer(
+                    values[1], line, name, "曜日番号"
+                )
+                if not 1 <= weekday <= 7:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の曜日番号は月曜が 1、"
+                        "日曜が 7 の範囲で書いてください"
+                    )
+            # 📅 年代は西暦の末尾が 0 の年から 9 の年まで
+            # （2026 年なら 2020〜2029 年）。営業日は土日を除く
+            # 日数、週末は土日の日数（祝日と時刻は見ない）。
+            # 残り日数はその日自身を数えず、終わりの日は 0。
+            # 1〜9 年の年代は 0 年から始まるため範囲外とする。
+            start_year = moment.year // 10 * 10
+            if start_year < 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            first = datetime.date(start_year, 1, 1)
+            last = datetime.date(start_year + 9, 12, 31)
+            if name in ("start_of_decade", "end_of_decade"):
+                target = first if name == "start_of_decade" else last
+                shifted = moment.replace(
+                    year=target.year,
+                    month=target.month,
+                    day=target.day,
+                )
+                if has_time:
+                    return self._format_moment(shifted)
+                return shifted.date().isoformat()
+            period_days = (last - first).days + 1
+            if name == "days_in_decade":
+                return period_days
+            if name == "days_remaining_in_decade":
+                return (last - moment.date()).days
+            if weekday is not None:
+                offset = (weekday - first.isoweekday()) % 7
+                return (period_days - 1 - offset) // 7 + 1
+            weekend = sum(
+                1
+                for offset in range(period_days)
+                if (first.weekday() + offset) % 7 >= 5
+            )
+            if name == "weekend_days_in_decade":
                 return weekend
             return period_days - weekend
         if name in ("days_between", "seconds_between"):

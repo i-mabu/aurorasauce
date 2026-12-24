@@ -1654,6 +1654,21 @@ def run_repl(
                     "fiscal_half_year で年度の半期の番号が"
                     "求められます。"
                 )
+                print(
+                    "is_first_day_of_half_year / "
+                    "is_last_day_of_half_year で半期の初めと"
+                    "終わりの判定、is_first_day_of_week / "
+                    "is_last_day_of_week で週の初めと終わりの"
+                    "判定、add_millennia / millennia_between で"
+                    "千年紀の加減と差、start_of_decade / "
+                    "end_of_decade で年代の初めと終わり、"
+                    "days_in_decade / days_remaining_in_decade で"
+                    "年代の日数と残り日数、"
+                    "business_days_in_decade / "
+                    "weekend_days_in_decade で営業日と週末の"
+                    "日数、weekday_count_in_decade(日付, "
+                    "曜日番号) で年代の曜日の数が求められます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
