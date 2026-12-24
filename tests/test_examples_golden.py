@@ -1712,6 +1712,23 @@ EXPECTED = {
         'AURORA: ["あおい", "かえで", "さくら", "つばき", "ゆず"]\n'
         "AURORA: 置き換えられません\n"
     ),
+    "figurate.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 22\n"
+        "AURORA: 28\n"
+        "AURORA: 123\n"
+        "AURORA: 52\n"
+        "AURORA: 9\n"
+        "AURORA: [1, 6]\n"
+        "AURORA: [2, 3]\n"
+        "AURORA: -1\n"
+        "AURORA: 125.0\n"
+        "AURORA: 12.5\n"
+        "AURORA: 割れません\n"
+    ),
 }
 
 

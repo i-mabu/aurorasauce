@@ -713,6 +713,20 @@ _BUILTIN_ARITY = {
     "percent_of_percent": 2,
     "add_fractions": 4,
     "multiply_fractions": 4,
+    # 🔢 整数と割合の拡充 6（Phase 101）。判定、数列、割合と分数。
+    "is_pentagonal_number": 1,
+    "is_hexagonal_number": 1,
+    "is_pronic_number": 1,
+    "pentagonal_number": 1,
+    "hexagonal_number": 1,
+    "lucas_number": 1,
+    "bell_number": 1,
+    "derangement_count": 1,
+    "subtract_fractions": 4,
+    "divide_fractions": 4,
+    "compare_fractions": 4,
+    "percent_to_per_mille": 1,
+    "per_mille_to_percent": 1,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -3068,6 +3082,19 @@ class Evaluator:
             "percent_of_percent",
             "add_fractions",
             "multiply_fractions",
+            "is_pentagonal_number",
+            "is_hexagonal_number",
+            "is_pronic_number",
+            "pentagonal_number",
+            "hexagonal_number",
+            "lucas_number",
+            "bell_number",
+            "derangement_count",
+            "subtract_fractions",
+            "divide_fractions",
+            "compare_fractions",
+            "percent_to_per_mille",
+            "per_mille_to_percent",
             "pi",
             "e",
             "tau",
@@ -17928,6 +17955,19 @@ class Evaluator:
             "percent_of_percent",
             "add_fractions",
             "multiply_fractions",
+            "is_pentagonal_number",
+            "is_hexagonal_number",
+            "is_pronic_number",
+            "pentagonal_number",
+            "hexagonal_number",
+            "lucas_number",
+            "bell_number",
+            "derangement_count",
+            "subtract_fractions",
+            "divide_fractions",
+            "compare_fractions",
+            "percent_to_per_mille",
+            "per_mille_to_percent",
         ):
             return self._integer_percent_builtin(name, values, line)
         if name in (
@@ -18301,6 +18341,19 @@ class Evaluator:
             "percent_of_percent",
             "add_fractions",
             "multiply_fractions",
+            "is_pentagonal_number",
+            "is_hexagonal_number",
+            "is_pronic_number",
+            "pentagonal_number",
+            "hexagonal_number",
+            "lucas_number",
+            "bell_number",
+            "derangement_count",
+            "subtract_fractions",
+            "divide_fractions",
+            "compare_fractions",
+            "percent_to_per_mille",
+            "per_mille_to_percent",
         ):
             return self._integer_percent4_builtin(name, values, line)
         if name in (
@@ -18583,6 +18636,22 @@ class Evaluator:
             "multiply_fractions",
         ):
             return self._integer_percent5_builtin(name, values, line)
+        if name in (
+            "is_pentagonal_number",
+            "is_hexagonal_number",
+            "is_pronic_number",
+            "pentagonal_number",
+            "hexagonal_number",
+            "lucas_number",
+            "bell_number",
+            "derangement_count",
+            "subtract_fractions",
+            "divide_fractions",
+            "compare_fractions",
+            "percent_to_per_mille",
+            "per_mille_to_percent",
+        ):
+            return self._integer_percent6_builtin(name, values, line)
         if name == "percent_to_ratio":
             percent = self._finite_number(values[0], line, name)
             return percent / 100
@@ -18820,6 +18889,145 @@ class Evaluator:
             for total in range(part, value + 1):
                 counts[total] += counts[total - part]
         return counts[value]
+
+    def _integer_percent6_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 整数と割合の拡充 6（Phase 101）。判定、数列、割合と
+        # 分数。整数まわりは整数値の小数も受け付け、割合まわりは
+        # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 / 79 /
+        # 90 と同じ。
+        if name in ("percent_to_per_mille", "per_mille_to_percent"):
+            value = self._finite_number(values[0], line, name)
+            # 🔢 パーミルは 1000 分率（12.5% は 125‰）。
+            if name == "percent_to_per_mille":
+                result = value * 10
+            else:
+                result = value / 10
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name in (
+            "subtract_fractions",
+            "divide_fractions",
+            "compare_fractions",
+        ):
+            numbers = [
+                self._require_integer(value, line, name, f"{index} つ目")
+                for index, value in enumerate(values, start=1)
+            ]
+            first_numerator, first_denominator = numbers[0], numbers[1]
+            second_numerator, second_denominator = numbers[2], numbers[3]
+            if first_denominator == 0 or second_denominator == 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の分母に 0 は渡せません"
+                )
+            if name == "compare_fractions":
+                # 🔢 分母の符号をそろえてから、たすき掛けで比べる
+                # （小さいなら -1、等しいなら 0、大きいなら 1）。
+                left = first_numerator * second_denominator
+                right = second_numerator * first_denominator
+                if first_denominator * second_denominator < 0:
+                    left, right = right, left
+                if left < right:
+                    return -1
+                return 1 if left > right else 0
+            if name == "subtract_fractions":
+                numerator = (
+                    first_numerator * second_denominator
+                    - second_numerator * first_denominator
+                )
+                denominator = first_denominator * second_denominator
+            else:
+                if second_numerator == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: divide_fractions の割る分数の"
+                        "分子に 0 は渡せません"
+                    )
+                numerator = first_numerator * second_denominator
+                denominator = first_denominator * second_numerator
+            # 🔢 simplify_fraction と同じく約分し、分母は正にそろえる。
+            divisor = math.gcd(numerator, denominator)
+            numerator //= divisor
+            denominator //= divisor
+            if denominator < 0:
+                numerator = -numerator
+                denominator = -denominator
+            return [numerator, denominator]
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "is_pentagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 24n+1 が平方数で、その平方根を 6 で割った余りが
+            # 5 なら五角数（大きな整数でも溢れない）。
+            root = math.isqrt(24 * value + 1)
+            return root * root == 24 * value + 1 and root % 6 == 5
+        if name == "is_hexagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 8n+1 が平方数で、その平方根を 4 で割った余りが
+            # 3 なら六角数。
+            root = math.isqrt(8 * value + 1)
+            return root * root == 8 * value + 1 and root % 4 == 3
+        if name == "is_pronic_number":
+            if value < 0:
+                return False
+            # 🔢 4n+1 が平方数なら、連続する 2 整数の積。
+            root = math.isqrt(4 * value + 1)
+            return root * root == 4 * value + 1
+        # 🔢 数列の計算は、結果が大きくなりすぎない範囲に限る。
+        limits = {
+            "pentagonal_number": 1000000,
+            "hexagonal_number": 1000000,
+            "lucas_number": 10000,
+            "bell_number": 200,
+            "derangement_count": 1000,
+        }
+        limit = limits[name]
+        if not 0 <= value <= limit:
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は 0 から {limit} までで"
+                "書いてください"
+            )
+        if name == "pentagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする五角数。
+            return value * (3 * value - 1) // 2
+        if name == "hexagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする六角数。
+            return value * (2 * value - 1)
+        if name == "lucas_number":
+            # 🔢 0 番目を 2、1 番目を 1 とし、フィボナッチ数と
+            # 同じ足し方で進むリュカ数。
+            previous, current = 2, 1
+            for _ in range(value):
+                previous, current = current, previous + current
+            return previous
+        if name == "bell_number":
+            # 🔢 ベル数は、集合の分け方の総数（0 個は 1 通り）。
+            # ベルの三角形を 1 行ずつ作って数える。
+            row = [1]
+            for _ in range(value):
+                next_row = [row[-1]]
+                for item in row:
+                    next_row.append(next_row[-1] + item)
+                row = next_row
+            return row[0]
+        # 🔢 完全順列の個数は、元の位置に 1 つも残らない
+        # 並べ替えの数（0 個と 1 個はそれぞれ 1 通りと 0 通り）。
+        previous, current = 1, 0
+        if value == 0:
+            return previous
+        for count in range(2, value + 1):
+            previous, current = current, (count - 1) * (
+                current + previous
+            )
+        return current
 
     @staticmethod
     def _divisor_sum(target: int) -> int:

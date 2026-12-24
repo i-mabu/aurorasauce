@@ -817,6 +817,18 @@ def run_repl(
                     "分子, 分母) で分数の和と積が求められます。"
                 )
                 print(
+                    "is_pentagonal_number / is_hexagonal_number / "
+                    "is_pronic_number(整数) で五角数・六角数・"
+                    "連続する 2 整数の積の判定、pentagonal_number / "
+                    "hexagonal_number / lucas_number / bell_number / "
+                    "derangement_count(整数) で数列の値、"
+                    "subtract_fractions / divide_fractions / "
+                    "compare_fractions(分子, 分母, 分子, 分母) で"
+                    "分数の差と商と比較、percent_to_per_mille(割合) / "
+                    "per_mille_to_percent(パーミル) で割合と"
+                    "パーミルの変換が求められます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "
