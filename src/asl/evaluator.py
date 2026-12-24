@@ -477,6 +477,23 @@ _BUILTIN_ARITY = {
     "cumulative_values": 1,
     "rank_values": 1,
     "distinct_values": 1,
+    # 📖 辞書の拡充 7（Phase 92）。型・値による検索と重複の
+    # 判定、値の入れ替え・組の移動・回転・キー長での
+    # 並び替え、数値辞書の除算、値の範囲での絞り込み、
+    # 幾何平均と調和平均。並び替えの向きは省略できる。
+    "keys_with_type": 2,
+    "entry_with_value": 2,
+    "last_entry_with_value": 2,
+    "count_entries_with_value": 2,
+    "has_duplicate_values": 1,
+    "swap_keys": 3,
+    "move_key": 3,
+    "rotate_entries": 2,
+    "sort_dict_by_key_length": (1, 2),
+    "divide_dicts": 2,
+    "filter_value_range": 3,
+    "geometric_mean_values": 1,
+    "harmonic_mean_values": 1,
     "first": 1,
     "last": 1,
     "take": 2,
@@ -2020,6 +2037,19 @@ _COLLECTION_BUILTINS = frozenset(
         "cumulative_values",
         "rank_values",
         "distinct_values",
+        "keys_with_type",
+        "entry_with_value",
+        "last_entry_with_value",
+        "count_entries_with_value",
+        "has_duplicate_values",
+        "swap_keys",
+        "move_key",
+        "rotate_entries",
+        "sort_dict_by_key_length",
+        "divide_dicts",
+        "filter_value_range",
+        "geometric_mean_values",
+        "harmonic_mean_values",
         "first",
         "last",
         "take",
@@ -5658,6 +5688,22 @@ class Evaluator:
             "distinct_values",
         ):
             return self._dict_expansion6_builtin(name, values, line)
+        if name in (
+            "keys_with_type",
+            "entry_with_value",
+            "last_entry_with_value",
+            "count_entries_with_value",
+            "has_duplicate_values",
+            "swap_keys",
+            "move_key",
+            "rotate_entries",
+            "sort_dict_by_key_length",
+            "divide_dicts",
+            "filter_value_range",
+            "geometric_mean_values",
+            "harmonic_mean_values",
+        ):
+            return self._dict_expansion7_builtin(name, values, line)
         target = self._require_list(values[0], line, name)
         if name in ("first", "last"):
             if not target:
@@ -7754,6 +7800,243 @@ class Evaluator:
             )
             for key, value in numbers.items()
         }
+
+    def _dict_expansion7_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 辞書の拡充 7（Phase 92）。検索・変換・集計のどれも
+        # 元の辞書は変えず、新しい辞書・リストや値を返す。
+        # 中身の値は参照で受け渡し、形の違う入力は行番号付き
+        # 日本語エラーにする。
+        target = self._require_dict(values[0], line, name)
+        if name == "keys_with_type":
+            # 📖 型の名前は filter_type と同じく type_of が返す
+            # 日本語の名前で指定する。
+            type_name = values[1]
+            if type_name not in ("数値", "文字列", "真偽値",
+                                 "リスト", "辞書"):
+                raise AslRuntimeError(
+                    f"line {line}: keys_with_type の型は \"数値\" / "
+                    "\"文字列\" / \"真偽値\" / \"リスト\" / \"辞書\" の"
+                    "どれかで書いてください"
+                )
+            return [
+                key
+                for key, value in target.items()
+                if self._type_builtin("type_of", value) == type_name
+            ]
+        if name in ("entry_with_value", "last_entry_with_value",
+                    "count_entries_with_value"):
+            # 📖 値の比べ方は == と同じ（入れ子は中身で比べ、
+            # 1 と 1.0 は同じ、1 と true は別）。見つからない
+            # 組は空の辞書で返す。
+            matched = [
+                (key, value)
+                for key, value in target.items()
+                if self._equal(value, values[1], set())
+            ]
+            if name == "count_entries_with_value":
+                return len(matched)
+            if not matched:
+                return {}
+            key, value = (
+                matched[0]
+                if name == "entry_with_value"
+                else matched[-1]
+            )
+            return {"key": key, "value": value}
+        if name == "has_duplicate_values":
+            # 📖 distinct_values と同じ比べ方で、値の種類が
+            # 要素数より少なければ重複がある。空の辞書は
+            # 重複なし。
+            seen: list[object] = []
+            for value in target.values():
+                if any(
+                    self._equal(value, kept, set()) for kept in seen
+                ):
+                    return True
+                seen.append(value)
+            return False
+        if name == "swap_keys":
+            # 📖 2 つのキーの値を入れ替える。並びは元のまま、
+            # 同じキーを 2 回指定したら写しをそのまま返す。
+            keys: list[str] = []
+            for key in values[1:]:
+                if not isinstance(key, str):
+                    raise AslRuntimeError(
+                        f"line {line}: swap_keys のキーは"
+                        "文字列で書いてください"
+                    )
+                if key not in target:
+                    raise AslRuntimeError(
+                        f"line {line}: キー '{key}' は"
+                        "辞書にありません"
+                    )
+                keys.append(key)
+            result = dict(target)
+            result[keys[0]], result[keys[1]] = (
+                target[keys[1]],
+                target[keys[0]],
+            )
+            return result
+        if name == "move_key":
+            # 📖 指定のキーの組を指定の位置（0 始まり）へ移し、
+            # 残りの並びはそのまま保つ。
+            key = values[1]
+            if not isinstance(key, str):
+                raise AslRuntimeError(
+                    f"line {line}: move_key のキーは"
+                    "文字列で書いてください"
+                )
+            if key not in target:
+                raise AslRuntimeError(
+                    f"line {line}: キー '{key}' は辞書にありません"
+                )
+            position = self._require_integer(
+                values[2], line, name, "位置"
+            )
+            if not 0 <= position < len(target):
+                raise AslRuntimeError(
+                    f"line {line}: move_key の位置は "
+                    f"0 から {len(target) - 1} までで"
+                    "書いてください"
+                )
+            items = [
+                item for item in target.items() if item[0] != key
+            ]
+            items.insert(position, (key, target[key]))
+            return dict(items)
+        if name == "rotate_entries":
+            # 📖 rotate と同じく、正の数は末尾の組を先頭へ回す
+            # 右回転、負の数はその逆。要素数以上の回転は
+            # 一周分を読み飛ばす。
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            items = list(target.items())
+            if not items:
+                return {}
+            shift = count % len(items)
+            if shift == 0:
+                return dict(items)
+            return dict(items[-shift:] + items[:-shift])
+        if name == "sort_dict_by_key_length":
+            # 📖 向きは sort_dict_by_key と同じく省略・"asc" が
+            # 短い順、"desc" が長い順。同じ長さの並びは
+            # 元の順のまま。
+            descending = self._sort_descending(values, line, name)
+            ordered = sorted(
+                target.items(),
+                key=lambda item: len(item[0]),
+                reverse=descending,
+            )
+            return dict(ordered)
+        if name == "divide_dicts":
+            # 📖 multiply_dicts と同じく、両方とも有限の数値
+            # だけの辞書が対象で、両方にあるキーだけを割る。
+            # 並びは左の順のまま、0 では割れない。
+            left = self._numeric_dict_values(target, line, name)
+            other = self._require_dict(values[1], line, name)
+            right = self._numeric_dict_values(other, line, name)
+            result: dict[str, object] = {}
+            for key, value in left.items():
+                if key not in right:
+                    continue
+                if right[key] == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: divide_dicts のキー "
+                        f"'{key}' は 0 で割れません"
+                    )
+                total = value / right[key]
+                if not math.isfinite(total):
+                    raise AslRuntimeError(
+                        f"line {line}: divide_dicts のキー "
+                        f"'{key}' の結果が大きすぎます"
+                    )
+                result[key] = total
+            return result
+        if name == "filter_value_range":
+            # 📖 下限と上限は両方とも有限の数値か、両方とも
+            # 文字列で書く。対象は sort_dict_by_value と同じく
+            # 数値だけ・文字列だけの辞書で、範囲の両端を含む。
+            lower, upper = values[1], values[2]
+            numeric_bounds = (
+                _is_number(lower)
+                and math.isfinite(lower)
+                and _is_number(upper)
+                and math.isfinite(upper)
+            )
+            text_bounds = isinstance(lower, str) and isinstance(
+                upper, str
+            )
+            if not (numeric_bounds or text_bounds):
+                raise AslRuntimeError(
+                    f"line {line}: filter_value_range の下限と"
+                    "上限は両方とも有限の数値か、両方とも"
+                    "文字列で書いてください"
+                )
+            if lower > upper:
+                raise AslRuntimeError(
+                    f"line {line}: filter_value_range の下限は"
+                    "上限以下で書いてください"
+                )
+            for key, value in target.items():
+                if numeric_bounds:
+                    if not _is_number(value) or not math.isfinite(
+                        value
+                    ):
+                        raise AslRuntimeError(
+                            f"line {line}: filter_value_range の"
+                            f"キー '{key}' の値は有限の数値で"
+                            "書いてください"
+                        )
+                elif not isinstance(value, str):
+                    raise AslRuntimeError(
+                        f"line {line}: filter_value_range の"
+                        f"キー '{key}' の値は文字列で"
+                        "書いてください"
+                    )
+            return {
+                key: value
+                for key, value in target.items()
+                if lower <= value <= upper
+            }
+        # 📖 geometric_mean_values / harmonic_mean_values。
+        # 対象は正の有限の数値だけの空でない辞書。幾何平均は
+        # 対数の平均から、調和平均は最小値で割ってから求め、
+        # 大きすぎる・小さすぎる値でも溢れないようにする。
+        numbers = self._numeric_dict_values(target, line, name)
+        if not numbers:
+            raise AslRuntimeError(
+                f"line {line}: 空の辞書の{name}は"
+                "求められません"
+            )
+        for key, value in numbers.items():
+            if value <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} のキー '{key}' の値は"
+                    "正の数値で書いてください"
+                )
+        ordered_values = list(numbers.values())
+        if all(
+            value == ordered_values[0] for value in ordered_values
+        ):
+            # 📖 すべて同じ値なら平均もその値。対数を経由する
+            # 丸め誤差を避ける（geometric_mean と同じ）。
+            return float(ordered_values[0])
+        if name == "geometric_mean_values":
+            return math.exp(
+                math.fsum(math.log(value) for value in numbers.values())
+                / len(numbers)
+            )
+        smallest = min(numbers.values())
+        return (
+            len(numbers)
+            * smallest
+            / math.fsum(
+                smallest / value for value in numbers.values()
+            )
+        )
 
     @staticmethod
     def _round_dict_value(

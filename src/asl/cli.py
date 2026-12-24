@@ -871,6 +871,21 @@ def run_repl(
                     "取り出せます。元の辞書は変わりません。"
                 )
                 print(
+                    "keys_with_type(dict, 型) で型の合うキー、"
+                    "entry_with_value / last_entry_with_value で"
+                    "値の合う最初・最後の組、"
+                    "count_entries_with_value で値の合う件数、"
+                    "has_duplicate_values で値の重複の判定、"
+                    "swap_keys / move_key / rotate_entries で"
+                    "値の入れ替えと並びの変更、"
+                    "sort_dict_by_key_length でキー長での"
+                    "並び替え、divide_dicts で数値辞書の除算、"
+                    "filter_value_range で値の範囲での絞り込み、"
+                    "geometric_mean_values / "
+                    "harmonic_mean_values で幾何平均と調和平均が"
+                    "求められます。元の辞書は変わりません。"
+                )
+                print(
                     "count_lines / count_words(文字列) で行数・"
                     "単語数、find_last_text(文字列, 部分) で最後の"
                     "出現位置、replace_times(文字列, 探す, 置き換え, "

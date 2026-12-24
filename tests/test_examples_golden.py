@@ -1442,6 +1442,24 @@ EXPECTED = {
         "AURORA: 10\n"
         "AURORA: 探す並びは空にできません\n"
     ),
+    "reordering.asl": (
+        'AURORA: ["卵", "牛乳", "砂糖"]\n'
+        'AURORA: {"key": "牛乳", "value": 4}\n'
+        'AURORA: {"key": "砂糖", "value": 4}\n'
+        "AURORA: {}\n"
+        "AURORA: 2\n"
+        "AURORA: true\n"
+        'AURORA: {"卵": 4, "牛乳": 12, "砂糖": 4, "名前": "朝"}\n'
+        'AURORA: {"名前": "朝", "卵": 12, "牛乳": 4, "砂糖": 4}\n'
+        'AURORA: {"名前": "朝", "卵": 12, "牛乳": 4, "砂糖": 4}\n'
+        'AURORA: {"aaa": 1, "cc": 3, "b": 2}\n'
+        'AURORA: {"卵": 4.0}\n'
+        'AURORA: {"卵": 12, "砂糖": 7}\n'
+        "AURORA: 4.0\n"
+        "AURORA: 3.2\n"
+        'AURORA: {"卵": 12, "牛乳": 4, "砂糖": 4, "名前": "朝"}\n'
+        "AURORA: 0 では割れません\n"
+    ),
     "sequences.asl": (
         "AURORA: true\n"
         "AURORA: false\n"
