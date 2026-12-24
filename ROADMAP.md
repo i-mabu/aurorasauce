@@ -2151,3 +2151,20 @@
 - ✅ `random_rotate_segment(list)`：連続した部分だけの回転
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔢 Phase 112: 整数と割合の拡充 7
+
+- ✅ `is_heptagonal_number(整数)` / `is_octagonal_number(整数)` /
+  `is_sphenic_number(整数)`：七角数・八角数・楔数の判定
+- ✅ `heptagonal_number(整数)` / `octagonal_number(整数)` /
+  `tetrahedral_number(整数)`：七角数・八角数・四面体数
+- ✅ `lazy_caterer_number(整数)` / `cake_number(整数)`：
+  円と球を切ったときの最大の分け数
+- ✅ `percent_to_basis_points(割合)` /
+  `basis_points_to_percent(ベーシスポイント)`：
+  割合とベーシスポイントの変換
+- ✅ `ratio_to_per_mille(比)` / `per_mille_to_ratio(パーミル)` /
+  `per_mille_to_fraction(パーミル)`：
+  比とパーミルの変換、パーミルから分数への変換
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
