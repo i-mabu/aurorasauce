@@ -1258,6 +1258,22 @@ def run_repl(
                     "元の辞書は変わりません。"
                 )
                 print(
+                    "keys_at_least_value / keys_at_most_value"
+                    "(dict, しきい値) で値がしきい値以上・"
+                    "以下のキー、center_entries(dict) で中央の"
+                    "組、every_nth_entry(dict, 間隔) で間隔"
+                    "ごとの組、reverse_range_entries"
+                    "(dict, 開始, 終了) で範囲の逆順、"
+                    "wrap_values(dict, 前, 後ろ) で文字列値の"
+                    "囲み、negate_values / absolute_values / "
+                    "reciprocal_values(dict) で符号・絶対値・"
+                    "逆数への変換、count_positive_values / "
+                    "count_negative_values / count_zero_values"
+                    "(dict) で正・負・0 の件数、"
+                    "average_value_length(dict) で値の長さの"
+                    "平均ができます。元の辞書は変わりません。"
+                )
+                print(
                     "count_lines / count_words(文字列) で行数・"
                     "単語数、find_last_text(文字列, 部分) で最後の"
                     "出現位置、replace_times(文字列, 探す, 置き換え, "

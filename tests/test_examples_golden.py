@@ -1344,6 +1344,23 @@ EXPECTED = {
         "AURORA: [12, 4, 1]\n"
         "AURORA: 空の辞書では求められません\n"
     ),
+    "inventorying.asl": (
+        'AURORA: ["牛乳", "小麦粉"]\n'
+        'AURORA: ["卵", "小麦粉"]\n'
+        'AURORA: {"牛乳": 5}\n'
+        'AURORA: {"牛乳": 5, "小麦粉": 3}\n'
+        'AURORA: {"a": 1, "c": 3}\n'
+        'AURORA: {"a": 1, "c": 3, "b": 2, "d": 4}\n'
+        'AURORA: {"卵": "【2個】", "牛乳": "【1本】"}\n'
+        'AURORA: {"a": -2, "b": 3, "c": 0}\n'
+        'AURORA: {"a": 2, "b": 3, "c": 0}\n'
+        'AURORA: {"a": 0.5, "b": 0.25}\n'
+        "AURORA: 1\n"
+        "AURORA: 1\n"
+        "AURORA: 1\n"
+        "AURORA: 2.5\n"
+        "AURORA: 0 の逆数は求められません\n"
+    ),
     "phrasing.asl": (
         "AURORA: egg.milk.http.server\n"
         "AURORA: Egg-Milk-Powder\n"

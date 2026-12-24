@@ -578,6 +578,23 @@ _BUILTIN_ARITY = {
     "total_value_length": 1,
     "longest_value_key": 1,
     "shortest_value_key": 1,
+    # 📖 辞書の拡充 10（Phase 125）。しきい値以上・以下での
+    # キー検索、中央・間隔ごとの組の抽出、範囲の逆順、
+    # 文字列値の囲み、数値の符号・絶対値・逆数への変換、
+    # 正・負・0 の件数と値の長さの平均。
+    "keys_at_least_value": 2,
+    "keys_at_most_value": 2,
+    "center_entries": 1,
+    "every_nth_entry": 2,
+    "reverse_range_entries": 3,
+    "wrap_values": 3,
+    "negate_values": 1,
+    "absolute_values": 1,
+    "reciprocal_values": 1,
+    "count_positive_values": 1,
+    "count_negative_values": 1,
+    "count_zero_values": 1,
+    "average_value_length": 1,
     "first": 1,
     "last": 1,
     "take": 2,
@@ -2841,6 +2858,19 @@ _COLLECTION_BUILTINS = frozenset(
         "total_value_length",
         "longest_value_key",
         "shortest_value_key",
+        "keys_at_least_value",
+        "keys_at_most_value",
+        "center_entries",
+        "every_nth_entry",
+        "reverse_range_entries",
+        "wrap_values",
+        "negate_values",
+        "absolute_values",
+        "reciprocal_values",
+        "count_positive_values",
+        "count_negative_values",
+        "count_zero_values",
+        "average_value_length",
         "first",
         "last",
         "take",
@@ -7854,6 +7884,22 @@ class Evaluator:
             "shortest_value_key",
         ):
             return self._dict_expansion9_builtin(name, values, line)
+        if name in (
+            "keys_at_least_value",
+            "keys_at_most_value",
+            "center_entries",
+            "every_nth_entry",
+            "reverse_range_entries",
+            "wrap_values",
+            "negate_values",
+            "absolute_values",
+            "reciprocal_values",
+            "count_positive_values",
+            "count_negative_values",
+            "count_zero_values",
+            "average_value_length",
+        ):
+            return self._dict_expansion10_builtin(name, values, line)
         target = self._require_list(values[0], line, name)
         if name in ("first", "last"):
             if not target:
@@ -11038,6 +11084,170 @@ class Evaluator:
         if name == "longest_value_key":
             return max(lengths, key=lambda key: lengths[key])
         return min(lengths, key=lambda key: lengths[key])
+
+    def _dict_expansion10_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 辞書の拡充 10（Phase 125）。抽出・変換・集計の
+        # どれも元の辞書は変えず、新しい辞書・リストや値を
+        # 返す。中身の値は参照で受け渡し、範囲外の指定や形の
+        # 違う入力は行番号付き日本語エラーにする。
+        target = self._require_dict(values[0], line, name)
+        items = list(target.items())
+        if name in ("keys_at_least_value", "keys_at_most_value"):
+            # 📖 keys_above_value / keys_below_value の対で、
+            # しきい値と同じ値のキーも含める。対象は有限の
+            # 数値だけの辞書で、並びは元の順のまま。
+            threshold = values[1]
+            if not _is_number(threshold) or not math.isfinite(
+                threshold
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: {name} のしきい値は"
+                    "有限の数値で書いてください"
+                )
+            numbers = self._numeric_dict_values(target, line, name)
+            if name == "keys_at_least_value":
+                return [
+                    key
+                    for key, value in numbers.items()
+                    if value >= threshold
+                ]
+            return [
+                key
+                for key, value in numbers.items()
+                if value <= threshold
+            ]
+        if name == "center_entries":
+            # 📖 center_elements と同じ流儀で、奇数個なら
+            # 真ん中の 1 組、偶数個なら真ん中の 2 組を返す。
+            if not items:
+                raise AslRuntimeError(
+                    f"line {line}: 空の辞書のcenter_entriesは"
+                    "取り出せません"
+                )
+            middle = len(items) // 2
+            if len(items) % 2:
+                return dict(items[middle : middle + 1])
+            return dict(items[middle - 1 : middle + 1])
+        if name == "every_nth_entry":
+            # 📖 every_nth と同じ流儀で、先頭の組から間隔
+            # ごとに取り出す。間隔は 1 以上。
+            step = self._require_integer(
+                values[1], line, name, "間隔"
+            )
+            if step < 1:
+                raise AslRuntimeError(
+                    f"line {line}: every_nth_entry の間隔は "
+                    "1 以上で書いてください"
+                )
+            return dict(items[::step])
+        if name == "reverse_range_entries":
+            # 📖 reverse_range と同じ流儀で、開始位置から
+            # 終了位置の手前までの組だけを逆順にする。
+            start = self._require_integer(
+                values[1], line, name, "開始位置"
+            )
+            end = self._require_integer(
+                values[2], line, name, "終了位置"
+            )
+            if start < 0:
+                raise AslRuntimeError(
+                    f"line {line}: reverse_range_entries の"
+                    "開始位置は 0 以上で書いてください"
+                )
+            if start > end:
+                raise AslRuntimeError(
+                    f"line {line}: reverse_range_entries の"
+                    "開始位置は終了位置以下で書いてください"
+                )
+            if end > len(items):
+                raise AslRuntimeError(
+                    f"line {line}: reverse_range_entries の"
+                    f"終了位置 {end} は範囲外です"
+                    f"（組は {len(items)} 個です）"
+                )
+            return dict(
+                items[:start]
+                + list(reversed(items[start:end]))
+                + items[end:]
+            )
+        if name == "wrap_values":
+            # 📖 文字列の値だけが対象で、前後に付けた新しい
+            # 文字列にする。付ける文字列は空でもよい。
+            prefix, suffix = values[1], values[2]
+            if not isinstance(prefix, str):
+                raise AslRuntimeError(
+                    f"line {line}: wrap_values の前に付ける"
+                    "文字列は文字列で書いてください"
+                )
+            if not isinstance(suffix, str):
+                raise AslRuntimeError(
+                    f"line {line}: wrap_values の後ろに付ける"
+                    "文字列は文字列で書いてください"
+                )
+            result: dict[str, object] = {}
+            for key, value in items:
+                if not isinstance(value, str):
+                    raise AslRuntimeError(
+                        f"line {line}: wrap_values のキー "
+                        f"'{key}' の値は文字列で書いてください"
+                    )
+                result[key] = prefix + value + suffix
+            return result
+        if name == "average_value_length":
+            # 📖 total_value_length と同じく、長さのある値
+            # （文字列・リスト・辞書）だけが対象。空の辞書は
+            # 平均を求められないので知らせる。
+            if not items:
+                raise AslRuntimeError(
+                    f"line {line}: 空の辞書の平均は"
+                    "求められません"
+                )
+            total = 0
+            for key, value in items:
+                if not isinstance(value, (str, list, dict)):
+                    raise AslRuntimeError(
+                        f"line {line}: average_value_length の"
+                        f"キー '{key}' の値は文字列・リスト・"
+                        "辞書で書いてください"
+                    )
+                total += len(value)
+            return total / len(items)
+        # 📖 negate_values / absolute_values /
+        # reciprocal_values / count_positive_values /
+        # count_negative_values / count_zero_values。
+        # 対象は有限の数値だけの辞書。
+        numbers = self._numeric_dict_values(target, line, name)
+        if name == "count_positive_values":
+            return sum(1 for value in numbers.values() if value > 0)
+        if name == "count_negative_values":
+            return sum(1 for value in numbers.values() if value < 0)
+        if name == "count_zero_values":
+            return sum(1 for value in numbers.values() if value == 0)
+        converted: dict[str, object] = {}
+        for key, value in numbers.items():
+            if name == "negate_values":
+                converted[key] = -value
+            elif name == "absolute_values":
+                converted[key] = abs(value)
+            else:
+                # 📖 0 の逆数は求められない。結果があふれたら
+                # 知らせる（increment_values と同じ流儀）。
+                if value == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: reciprocal_values のキー "
+                        f"'{key}' の値は 0 ではない数値で"
+                        "書いてください"
+                    )
+                reciprocal = 1 / value
+                if not math.isfinite(reciprocal):
+                    raise AslRuntimeError(
+                        f"line {line}: reciprocal_values の"
+                        f"キー '{key}' の結果が大きすぎます"
+                    )
+                converted[key] = reciprocal
+        return converted
 
     @staticmethod
     def _round_dict_value(
