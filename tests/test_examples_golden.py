@@ -1729,6 +1729,22 @@ EXPECTED = {
         "AURORA: 12.5\n"
         "AURORA: 割れません\n"
     ),
+    "bundling.asl": (
+        "AURORA: [1, 2, 1]\n"
+        "AURORA: [1, 9, 1, 2]\n"
+        "AURORA: [1, 2, 1, 9]\n"
+        "AURORA: [1, 0, 2]\n"
+        "AURORA: [1, 0, 2]\n"
+        'AURORA: [["a", "a"], ["b", "b", "b"], ["a"]]\n'
+        "AURORA: [2, 3, 1]\n"
+        'AURORA: ["a", "b", "a"]\n'
+        "AURORA: [[1, 2, 3], [4, 5]]\n"
+        "AURORA: [[1, 2], [3, 4], [5, 6]]\n"
+        "AURORA: 2\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: ありません\n"
+    ),
 }
 
 

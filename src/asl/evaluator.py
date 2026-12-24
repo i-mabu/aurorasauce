@@ -620,6 +620,24 @@ _BUILTIN_ARITY = {
     "adjacent_pairs": 1,
     "expand_runs": 1,
     "nth_from_end": 2,
+    # 🧺 リストの拡充 8（Phase 102）。最後の値の取り除きと
+    # 最初・最後の値の置き換え、先頭・末尾の値の取り除き、
+    # 連続した同じ値の組分け、均等な切り分け、間隔を空けた
+    # 窓、連続の長さと値、共通する種類の数え上げと包含・
+    # 共通なしの判定。
+    "remove_last_value": 2,
+    "replace_first_value": 3,
+    "replace_last_value": 3,
+    "trim_start_value": 2,
+    "trim_end_value": 2,
+    "group_consecutive": 1,
+    "split_into": 2,
+    "windows_with_step": 3,
+    "run_lengths": 1,
+    "run_values": 1,
+    "count_common": 2,
+    "is_subset": 2,
+    "is_disjoint": 2,
     "floor": 1,
     "ceil": 1,
     "trunc": 1,
@@ -2361,6 +2379,19 @@ _COLLECTION_BUILTINS = frozenset(
         "adjacent_pairs",
         "expand_runs",
         "nth_from_end",
+        "remove_last_value",
+        "replace_first_value",
+        "replace_last_value",
+        "trim_start_value",
+        "trim_end_value",
+        "group_consecutive",
+        "split_into",
+        "windows_with_step",
+        "run_lengths",
+        "run_values",
+        "count_common",
+        "is_subset",
+        "is_disjoint",
     }
 )
 
@@ -6291,6 +6322,22 @@ class Evaluator:
             "nth_from_end",
         ):
             return self._list_expansion7_builtin(name, values, line)
+        if name in (
+            "remove_last_value",
+            "replace_first_value",
+            "replace_last_value",
+            "trim_start_value",
+            "trim_end_value",
+            "group_consecutive",
+            "split_into",
+            "windows_with_step",
+            "run_lengths",
+            "run_values",
+            "count_common",
+            "is_subset",
+            "is_disjoint",
+        ):
+            return self._list_expansion8_builtin(name, values, line)
         if name == "range_list":
             return self._range_list_builtin(values, line)
         if name == "repeat_value":
@@ -7528,6 +7575,155 @@ class Evaluator:
                 f"範囲外です（要素は {len(target)} 個です）"
             )
         return target[len(target) - 1 - position]
+
+    def _list_expansion8_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🧺 検索・変換・集計まわり。元のリストは変えず、
+        # 新しいリストや値を返す。値の比べ方は == と同じ
+        # （入れ子は中身で比べ、1 と 1.0 は同じ、1 と true は別）。
+        target = self._require_list(values[0], line, name)
+        if name in (
+            "remove_last_value",
+            "replace_first_value",
+            "replace_last_value",
+        ):
+            # 🧺 remove_value は最初の 1 個、replace_value は
+            # 全部が対象なので、こちらは最後の 1 個と
+            # 最初・最後の 1 個だけを対象にする。値が無ければ
+            # remove_value / replace_value と同じく知らせる。
+            positions = [
+                position
+                for position, item in enumerate(target)
+                if self._equal(item, values[1], set())
+            ]
+            if not positions:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の値は"
+                    "リストにありません"
+                )
+            result = list(target)
+            if name == "remove_last_value":
+                del result[positions[-1]]
+            elif name == "replace_first_value":
+                result[positions[0]] = values[2]
+            else:
+                result[positions[-1]] = values[2]
+            return result
+        if name in ("trim_start_value", "trim_end_value"):
+            # 🧺 先頭・末尾に続く同じ値だけを取り除く。途中の
+            # 同じ値は残り、値が無ければ写しをそのまま返す。
+            start = 0
+            end = len(target)
+            if name == "trim_start_value":
+                while start < end and self._equal(
+                    target[start], values[1], set()
+                ):
+                    start += 1
+            else:
+                while end > start and self._equal(
+                    target[end - 1], values[1], set()
+                ):
+                    end -= 1
+            return list(target[start:end])
+        if name in (
+            "group_consecutive",
+            "run_lengths",
+            "run_values",
+        ):
+            # 🧺 隣り合う同じ値を 1 つの連続としてまとめる
+            # （runs_of と同じ分け方）。空のリストは空の
+            # リストになる。
+            groups: list[list[object]] = []
+            for item in target:
+                if groups and self._equal(
+                    groups[-1][0], item, set()
+                ):
+                    groups[-1].append(item)
+                else:
+                    groups.append([item])
+            if name == "group_consecutive":
+                return groups
+            if name == "run_lengths":
+                return [len(group) for group in groups]
+            return [group[0] for group in groups]
+        if name == "split_into":
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            if count < 1 or count > 10000:
+                raise AslRuntimeError(
+                    f"line {line}: split_into の個数は "
+                    "1 から 10000 までで書いてください"
+                )
+            # 🧺 順序を保ったまま、大きさの差が 1 以下になる
+            # よう均等に分ける。余りは先頭のかたまりへ 1 個
+            # ずつ配り、個数が要素数より多ければ空のかたまり
+            # もできる。
+            base, extra = divmod(len(target), count)
+            result = []
+            start = 0
+            for index in range(count):
+                size = base + (1 if index < extra else 0)
+                result.append(list(target[start : start + size]))
+                start += size
+            return result
+        if name == "windows_with_step":
+            size = self._require_integer(
+                values[1], line, name, "大きさ"
+            )
+            if size < 1:
+                raise AslRuntimeError(
+                    f"line {line}: windows_with_step の大きさは "
+                    "1 以上で書いてください"
+                )
+            step = self._require_integer(
+                values[2], line, name, "間隔"
+            )
+            if step < 1:
+                raise AslRuntimeError(
+                    f"line {line}: windows_with_step の間隔は "
+                    "1 以上で書いてください"
+                )
+            # 🧺 windows と同じく、要素数が足りる窓だけを返す。
+            # 間隔が大きさより広ければ、飛ばした要素はどの窓
+            # にも入らない。
+            return [
+                list(target[start : start + size])
+                for start in range(
+                    0, len(target) - size + 1, step
+                )
+            ]
+        # 🧺 共通する種類の数え上げと包含・共通なしの判定。
+        # 重複は種類として 1 つに数え、空のリストは相手に
+        # 何があっても包含され、共通なしになる。
+        other = self._require_list(values[1], line, name)
+
+        def kinds(items: list) -> list[object]:
+            found: list[object] = []
+            for item in items:
+                if not any(
+                    self._equal(kind, item, set())
+                    for kind in found
+                ):
+                    found.append(item)
+            return found
+
+        target_kinds = kinds(target)
+        other_kinds = kinds(other)
+        common = [
+            kind
+            for kind in target_kinds
+            if any(
+                self._equal(kind, other_kind, set())
+                for other_kind in other_kinds
+            )
+        ]
+        if name == "count_common":
+            return len(common)
+        if name == "is_subset":
+            return len(common) == len(target_kinds)
+        return not common
 
     @staticmethod
     def _require_orderable(

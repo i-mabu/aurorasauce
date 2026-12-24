@@ -909,6 +909,22 @@ def run_repl(
                     "ができます。元のリストは変わりません。"
                 )
                 print(
+                    "remove_last_value(list, 値) で最後の値の"
+                    "取り除き、replace_first_value / "
+                    "replace_last_value(list, 値, 新しい値) で"
+                    "最初・最後の値の置き換え、trim_start_value / "
+                    "trim_end_value(list, 値) で先頭・末尾に続く"
+                    "値の取り除き、group_consecutive(list) で"
+                    "連続した同じ値の組分け、split_into(list, "
+                    "個数) で均等な切り分け、windows_with_step"
+                    "(list, 大きさ, 間隔) で間隔を空けた窓、"
+                    "run_lengths / run_values(list) で連続の長さと"
+                    "値、count_common(list, list) で共通する種類の"
+                    "件数、is_subset / is_disjoint(list, list) で"
+                    "包含と共通なしの判定ができます。"
+                    "元のリストは変わりません。"
+                )
+                print(
                     "map_values(dict, \"text\") で値の変換、"
                     "filter_type / keep_value / drop_value で"
                     "絞り込み、invert_dict(dict) でキーと値の"
