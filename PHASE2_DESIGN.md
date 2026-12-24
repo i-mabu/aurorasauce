@@ -3251,3 +3251,33 @@ say pattern_group_spans_all(dates, "(?P<year>[0-9]+)-([0-9]+)", "year");
   同名のレシピを定義した場合はそちらが優先され、
   予約語ではない
 - サンプルは `examples/selecting.asl`
+
+## 🔐 Phase 87：符号化とハッシュの拡充 5（実装済み、#87）
+
+```asl
+say hmac_matches(note, "鍵", hmac_sha3_256(note, "鍵"), "sha3_256");
+say ascii85_to_hex("jc-Y");
+say hex_to_quoted_printable("e58db5203d");
+say encode_punycode("münchen");
+say decode_punycode("mnchen-3ya");
+```
+
+- 変換・検証・照合まわりの 13 件
+- HMAC は SHA-224 / SHA-384 / SHA3-256 / SHA3-512 を
+  追加し、照合は方式（省略時は SHA-256）を選べる。
+  空の鍵、方式の書き違い、桁数の合わない値は知らせ、
+  値の大文字・小文字は区別しない
+- Ascii85・Quoted-Printable と 16 進数の変換は
+  文字列に戻さずバイト列のまま形だけ変える。
+  Quoted-Printable の判定は中身が文字列として
+  読めるかまでは見ない
+- Punycode は文字列全体を対象とし、ASCII の文字は
+  そのまま残す。ドメイン名としての検証はしない。
+  復号では ASCII でない形や、符号化し直して元の形と
+  一致しない形を受け付けず、前後の空白も文字として扱う
+- 形の違う入力や引数の個数違いは行番号付きの日本語
+  実行エラーで、`try` / `rescue` で受け止められる。
+  対話モードでも同じで、`:help` にも説明を出す。
+  同名のレシピを定義した場合はそちらが優先され、
+  予約語ではない
+- サンプルは `examples/validating.asl`
