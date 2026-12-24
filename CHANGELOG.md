@@ -8,6 +8,17 @@
 
 - 📈 統計まわりの小数の合計を `math.fsum` で求めるようにし、Python 3.11 と 3.12 以降で末尾の桁がずれないようにした（組み込みの `sum` は 3.12 から補償付き加算のため。整数だけの合計は整数のまま）。これにより Python 3.11 の CI でサンプル `examples/grading.asl` / `examples/assessing.asl` のゴールデンテストなどが失敗していた問題を解消
 
+## v2.38.0（2026-12-24）
+
+### 追加
+
+- 🔎 正規表現の拡充 10（Phase 141）：抽出は `pattern_first_half_matches(文字列, パターン)` / `pattern_second_half_matches(文字列, パターン)` で前半・後半の一致（奇数件では真ん中の一致を前半に入れ、一致が無ければどちらも空のリスト）、`pattern_even_index_matches(文字列, パターン)` / `pattern_odd_index_matches(文字列, パターン)` で偶数・奇数位置の一致（位置は 0 始まり）、`pattern_matches_longer_than(文字列, パターン, 長さ)` / `pattern_matches_shorter_than(文字列, パターン, 長さ)` で指定した長さより長い・短い一致（長さは 0 以上で、同じ長さの一致は含めない）が得られます。変換は `pattern_upper_each_match(文字列, パターン)` / `pattern_lower_each_match(文字列, パターン)` で一致ごとの大文字化・小文字化、`pattern_sort_matches_by_length_desc(文字列, パターン)` で長さの降順の並び替え（同じ長さでは現れた順を保つ）ができます。集計は `pattern_match_length_range(文字列, パターン)` で長さの幅（最も長い一致と最も短い一致の差。一致が無ければ -1、1 件だけなら 0）、`pattern_longest_gap_length(文字列, パターン)` / `pattern_shortest_gap_length(文字列, パターン)` / `pattern_average_gap_length(文字列, パターン)` で一致と一致の間の部分の長さの最大・最小・平均（最初と最後の外側は含めず、一致が 1 件以下なら最大・最小は -1、平均は 0.0）が分かります。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#141）
+- 🧪 サンプル `examples/sieving.asl` を追加
+
+### 変更
+
+- 🔎 バージョンを `2.37.0` から `2.38.0` に更新（`asl --version` の表示も `asl 2.38.0` になる）
+
 ## v2.37.0（2026-12-24）
 
 ### 追加

@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99 + Phase 100 + Phase 101 + Phase 102 + Phase 103 + Phase 104 + Phase 105 + Phase 106 + Phase 107 + Phase 108 + Phase 109 + Phase 110 + Phase 111 + Phase 112 + Phase 113 + Phase 114 + Phase 115 + Phase 116 + Phase 117 + Phase 118 + Phase 119 + Phase 120 + Phase 121 + Phase 122 + Phase 123 + Phase 124 + Phase 125 + Phase 126 + Phase 127 + Phase 128 + Phase 129 + Phase 130 + Phase 131 + Phase 132 + Phase 133 + Phase 134 + Phase 135 + Phase 136 + Phase 137 + Phase 138 + Phase 139 + Phase 140）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99 + Phase 100 + Phase 101 + Phase 102 + Phase 103 + Phase 104 + Phase 105 + Phase 106 + Phase 107 + Phase 108 + Phase 109 + Phase 110 + Phase 111 + Phase 112 + Phase 113 + Phase 114 + Phase 115 + Phase 116 + Phase 117 + Phase 118 + Phase 119 + Phase 120 + Phase 121 + Phase 122 + Phase 123 + Phase 124 + Phase 125 + Phase 126 + Phase 127 + Phase 128 + Phase 129 + Phase 130 + Phase 131 + Phase 132 + Phase 133 + Phase 134 + Phase 135 + Phase 136 + Phase 137 + Phase 138 + Phase 139 + Phase 140 + Phase 141）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -2968,6 +2968,23 @@
   辞書で、数値・真偽値はそのまま）
 - 抽出は INI のセクションのキー。集計は TOML の表ごとの
   キーの数と組の合計（一番上の表でない値は数えない）
+- 範囲外の指定や形の違う入力・引数の個数違いは
+  行番号付きの日本語実行エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じ。同名の
+  レシピを定義した場合はそちらが優先される。
+  予約語ではない
+
+## 🔎 Phase 141：正規表現の拡充 10
+
+- 抽出・変換・集計まわりの 13 件を正規表現の操作に追加
+- 抽出は前半・後半（奇数件では真ん中を前半へ）・偶数位置・
+  奇数位置（0 始まり）・指定した長さより長い／短い一致
+  （同じ長さは含めない）
+- 変換は一致ごとの大文字化・小文字化と、長さの降順の
+  並び替え（同じ長さでは現れた順を保つ）
+- 集計は長さの幅（一致が無ければ -1）と、間の部分の長さの
+  最大・最小・平均（外側は含めず、一致が 1 件以下なら
+  最大・最小は -1、平均は 0.0）
 - 範囲外の指定や形の違う入力・引数の個数違いは
   行番号付きの日本語実行エラー（`try` / `rescue` で
   受け止められる）。対話モードでも同じ。同名の

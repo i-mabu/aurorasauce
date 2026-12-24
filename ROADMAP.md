@@ -2758,3 +2758,24 @@
   `count_toml_entries(文字列)`：表ごとのキー数と組の合計
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔎 Phase 141: 正規表現の拡充 10
+
+- ✅ `pattern_first_half_matches(文字列, パターン)` /
+  `pattern_second_half_matches(文字列, パターン)` /
+  `pattern_even_index_matches(文字列, パターン)` /
+  `pattern_odd_index_matches(文字列, パターン)` /
+  `pattern_matches_longer_than(文字列, パターン, 長さ)` /
+  `pattern_matches_shorter_than(文字列, パターン, 長さ)`：
+  前半・後半・偶数位置・奇数位置・長さより長い／短い抽出
+- ✅ `pattern_upper_each_match(文字列, パターン)` /
+  `pattern_lower_each_match(文字列, パターン)` /
+  `pattern_sort_matches_by_length_desc(文字列, パターン)`：
+  一致ごとの大文字化・小文字化と長さの降順の並び替え
+- ✅ `pattern_match_length_range(文字列, パターン)` /
+  `pattern_longest_gap_length(文字列, パターン)` /
+  `pattern_shortest_gap_length(文字列, パターン)` /
+  `pattern_average_gap_length(文字列, パターン)`：
+  長さの幅、間の部分の長さの最大・最小・平均
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
