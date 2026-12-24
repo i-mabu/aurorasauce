@@ -1140,6 +1140,22 @@ def run_repl(
                     "できます。元のリストは変わりません。"
                 )
                 print(
+                    "swap_elements(list, 位置, 位置) で要素の"
+                    "入れ替え、reverse_range(list, 開始, 終了) で"
+                    "範囲の逆順、center_elements(list) で中央の"
+                    "要素、count_inversions(list) で逆転の件数、"
+                    "longest_ascending_run / "
+                    "longest_descending_run(list) で単調な連続、"
+                    "split_ascending_runs / "
+                    "split_descending_runs(list) でその切り分け、"
+                    "count_ascending_pairs / "
+                    "count_descending_pairs / "
+                    "count_equal_pairs(list) で隣り合う組の件数、"
+                    "adjacent_sums / adjacent_products(list) で"
+                    "隣り合う数値の和・積ができます。"
+                    "元のリストは変わりません。"
+                )
+                print(
                     "map_values(dict, \"text\") で値の変換、"
                     "filter_type / keep_value / drop_value で"
                     "絞り込み、invert_dict(dict) でキーと値の"

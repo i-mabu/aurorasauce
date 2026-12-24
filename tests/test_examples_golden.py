@@ -708,6 +708,23 @@ EXPECTED = {
         "AURORA: 1.15\n"
         "AURORA: 選べるものがありません\n"
     ),
+    "ordering.asl": (
+        "AURORA: [30, 20, 10]\n"
+        "AURORA: [1, 4, 3, 2, 5]\n"
+        "AURORA: [2]\n"
+        "AURORA: [2, 3]\n"
+        "AURORA: 2\n"
+        "AURORA: [1, 2, 2]\n"
+        "AURORA: [4, 3, 3, 1]\n"
+        "AURORA: [[1, 3], [2, 2, 5]]\n"
+        "AURORA: [[5, 3], [4, 4, 1]]\n"
+        "AURORA: 1\n"
+        "AURORA: 1\n"
+        "AURORA: 1\n"
+        "AURORA: [3, 5]\n"
+        "AURORA: [6, 12]\n"
+        "AURORA: 位置が範囲外です\n"
+    ),
     "organizing.asl": (
         'AURORA: {"卵": 2, "牛乳": 2, "小麦粉": 3, "砂糖": 1}\n'
         'AURORA: {"卵": 2, "牛乳": 1, "小麦粉": 3}\n'

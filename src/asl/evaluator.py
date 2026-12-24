@@ -722,6 +722,22 @@ _BUILTIN_ARITY = {
     "least_common_values": 1,
     "zip_longest_lists": 3,
     "transpose_padded": 2,
+    # 🧺 リストの拡充 10（Phase 124）。要素の入れ替えと
+    # 範囲の逆順、中央の要素、逆転の数え上げ、単調な連続の
+    # 抽出・切り分け、隣り合う組の数え上げと和・積。
+    "swap_elements": 3,
+    "reverse_range": 3,
+    "center_elements": 1,
+    "count_inversions": 1,
+    "longest_ascending_run": 1,
+    "longest_descending_run": 1,
+    "split_ascending_runs": 1,
+    "split_descending_runs": 1,
+    "count_ascending_pairs": 1,
+    "count_descending_pairs": 1,
+    "count_equal_pairs": 1,
+    "adjacent_sums": 1,
+    "adjacent_products": 1,
     "floor": 1,
     "ceil": 1,
     "trunc": 1,
@@ -2935,6 +2951,19 @@ _COLLECTION_BUILTINS = frozenset(
         "least_common_values",
         "zip_longest_lists",
         "transpose_padded",
+        "swap_elements",
+        "reverse_range",
+        "center_elements",
+        "count_inversions",
+        "longest_ascending_run",
+        "longest_descending_run",
+        "split_ascending_runs",
+        "split_descending_runs",
+        "count_ascending_pairs",
+        "count_descending_pairs",
+        "count_equal_pairs",
+        "adjacent_sums",
+        "adjacent_products",
     }
 )
 
@@ -7652,6 +7681,22 @@ class Evaluator:
             "transpose_padded",
         ):
             return self._list_expansion9_builtin(name, values, line)
+        if name in (
+            "swap_elements",
+            "reverse_range",
+            "center_elements",
+            "count_inversions",
+            "longest_ascending_run",
+            "longest_descending_run",
+            "split_ascending_runs",
+            "split_descending_runs",
+            "count_ascending_pairs",
+            "count_descending_pairs",
+            "count_equal_pairs",
+            "adjacent_sums",
+            "adjacent_products",
+        ):
+            return self._list_expansion10_builtin(name, values, line)
         if name == "range_list":
             return self._range_list_builtin(values, line)
         if name == "repeat_value":
@@ -9234,6 +9279,182 @@ class Evaluator:
             ]
             for column in range(width)
         ]
+
+    # 📌 リストの拡充 10（Phase 124）
+    def _list_expansion10_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🧺 抽出・変換・集計まわり。元のリストは変えず、
+        # 新しいリストや値を返す。値の比べ方は == と同じ
+        # （入れ子は中身で比べ、1 と 1.0 は同じ、1 と true は別）。
+        target = self._require_list(values[0], line, name)
+        if name == "swap_elements":
+            # 🧺 位置は 0 始まり。同じ位置同士の入れ替えは
+            # 写しをそのまま返す。
+            first = self._list_position(
+                values[1], len(target), line, name
+            )
+            second = self._list_position(
+                values[2], len(target), line, name
+            )
+            result = list(target)
+            result[first], result[second] = (
+                result[second],
+                result[first],
+            )
+            return result
+        if name == "reverse_range":
+            # 🧺 終了位置の要素は逆順に含めない
+            # （remove_range と同じ流儀）。空の範囲は写し。
+            start = self._require_integer(
+                values[1], line, name, "開始位置"
+            )
+            end = self._require_integer(
+                values[2], line, name, "終了位置"
+            )
+            if start < 0:
+                raise AslRuntimeError(
+                    f"line {line}: reverse_range の開始位置は "
+                    "0 以上で書いてください"
+                )
+            if start > end:
+                raise AslRuntimeError(
+                    f"line {line}: reverse_range の開始位置は"
+                    "終了位置以下で書いてください"
+                )
+            if end > len(target):
+                raise AslRuntimeError(
+                    f"line {line}: reverse_range の終了位置 {end} は"
+                    f"範囲外です（要素は {len(target)} 個です）"
+                )
+            return (
+                list(target[:start])
+                + list(reversed(target[start:end]))
+                + list(target[end:])
+            )
+        if name == "center_elements":
+            # 🧺 奇数個なら真ん中の 1 個、偶数個なら真ん中の
+            # 2 個をリストで返す。空のリストには中央が無い。
+            if not target:
+                raise AslRuntimeError(
+                    f"line {line}: 空のリストのcenter_elementsは"
+                    "求められません"
+                )
+            middle = len(target) // 2
+            if len(target) % 2:
+                return [target[middle]]
+            return [target[middle - 1], target[middle]]
+        if name in ("adjacent_sums", "adjacent_products"):
+            # 🧺 隣り合う数値同士の和・積。要素が 1 個以下なら
+            # 空のリスト。有限でない数値は受け付けない。
+            for item in target:
+                if not _is_number(item):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} できるのは"
+                        "数値だけのリストです"
+                    )
+                if isinstance(item, float) and not math.isfinite(item):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} できるのは"
+                        "有限の数値だけのリストです"
+                    )
+            result = []
+            for left, right in zip(
+                target, target[1:], strict=False
+            ):
+                try:
+                    value = (
+                        left + right
+                        if name == "adjacent_sums"
+                        else left * right
+                    )
+                except OverflowError:
+                    raise AslRuntimeError(
+                        f"line {line}: 計算結果が大きすぎます"
+                    ) from None
+                if isinstance(value, float) and not math.isfinite(
+                    value
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: 計算結果が大きすぎます"
+                    )
+                result.append(value)
+            return result
+        if name == "count_equal_pairs":
+            # 🧺 隣り合う同じ値の組の数。型は問わない。
+            return sum(
+                1
+                for left, right in zip(
+                    target, target[1:], strict=False
+                )
+                if self._equal(left, right, set())
+            )
+        # 🧺 ここから先は順番を比べるもの。対象は数値だけか
+        # 文字列だけのリストで、sort と同じ流儀。有限でない
+        # 数値は順番を決められないため受け付けない。
+        self._require_orderable(target, line, name)
+        for item in target:
+            if isinstance(item, float) and not math.isfinite(item):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "有限の数値だけか文字列だけのリストです"
+                )
+        if name == "count_inversions":
+            # 🧺 前の要素が後の要素より大きい組の数。
+            # 同じ値は数えない。
+            return sum(
+                1
+                for index, left in enumerate(target)
+                for right in target[index + 1 :]
+                if left > right
+            )
+        if name in (
+            "count_ascending_pairs",
+            "count_descending_pairs",
+        ):
+            # 🧺 隣り合う組のうち、増えている・減っている
+            # ものの数。同じ値はどちらにも数えない。
+            if name == "count_ascending_pairs":
+                return sum(
+                    1
+                    for left, right in zip(
+                        target, target[1:], strict=False
+                    )
+                    if left < right
+                )
+            return sum(
+                1
+                for left, right in zip(
+                    target, target[1:], strict=False
+                )
+                if left > right
+            )
+        # 🧺 単調な連続は、同じ値が続く分も含める
+        # （減らない・増えない並び）。切り分けは向きが
+        # 変わる場所で分け、境目の要素は新しい組の先頭になる。
+        ascending = name in (
+            "longest_ascending_run",
+            "split_ascending_runs",
+        )
+        runs: list[list[object]] = []
+        for item in target:
+            if runs and (
+                runs[-1][-1] <= item
+                if ascending
+                else runs[-1][-1] >= item
+            ):
+                runs[-1].append(item)
+            else:
+                runs.append([item])
+        if name in (
+            "split_ascending_runs",
+            "split_descending_runs",
+        ):
+            return runs
+        if not runs:
+            return []
+        # 🧺 最も長い連続。同点なら先に現れた方を返す。
+        return list(max(runs, key=len))
 
     @staticmethod
     def _require_orderable(
