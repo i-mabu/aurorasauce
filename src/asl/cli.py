@@ -378,6 +378,18 @@ def run_repl(
                     "ini_key_counts / toml_keys で集計ができます。"
                 )
                 print(
+                    "key_values_to_csv / csv_to_key_values で"
+                    "キーと値の行と CSV、query_string_to_csv / "
+                    "csv_to_query_string でクエリ文字列と CSV、"
+                    "ini_to_json_lines / json_lines_to_ini で INI と "
+                    "JSON Lines の変換、json_lines_keys / "
+                    "markdown_table_header でキーと見出しの"
+                    "取り出し、count_csv_columns / "
+                    "count_markdown_table_columns / "
+                    "count_ini_sections / count_toml_keys / "
+                    "toml_sections で集計ができます。"
+                )
+                print(
                     "pattern_matches(文字列, パターン) で正規表現の"
                     "一致確認、pattern_find / pattern_find_all / "
                     "pattern_groups で取り出し、pattern_replace で"

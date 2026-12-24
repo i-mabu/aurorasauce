@@ -1694,6 +1694,24 @@ EXPECTED = {
         "AURORA: 0QmIN\n"
         "AURORA: バイト数が範囲外です\n"
     ),
+    "cataloguing.asl": (
+        "AURORA: key,value\negg,3\nmilk,2\n\n"
+        "AURORA: egg=3\nmilk=2\n\n"
+        "AURORA: key,value\negg,3\nnote,egg box\n\n"
+        "AURORA: egg=3&note=egg+box\n"
+        'AURORA: {"section": "pantry", "key": "egg", '
+        '"value": "3"}\n'
+        '{"section": "fridge", "key": "", "value": ""}\n\n'
+        "AURORA: [pantry]\negg=3\n\n[fridge]\n\n"
+        'AURORA: ["name", "count"]\n'
+        'AURORA: ["name", "count"]\n'
+        "AURORA: 2\n"
+        "AURORA: 2\n"
+        "AURORA: 2\n"
+        "AURORA: 2\n"
+        'AURORA: ["pantry"]\n'
+        "AURORA: 見出しが違います\n"
+    ),
     "drawer.asl": (
         "AURORA: true\n"
         "AURORA: false\n"

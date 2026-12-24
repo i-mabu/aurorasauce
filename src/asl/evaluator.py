@@ -1412,6 +1412,22 @@ _BUILTIN_ARITY = {
     "count_ini_keys": 1,
     "ini_key_counts": 1,
     "toml_keys": 1,
+    # 🧾 データ形式の拡充 8（Phase 118）。キーと値・クエリ
+    # 文字列・INI と CSV / JSON Lines の変換、見出し・キー・
+    # セクションの抽出と集計。CSV の区切り文字は省略できる。
+    "key_values_to_csv": (1, 2),
+    "csv_to_key_values": (1, 2),
+    "query_string_to_csv": (1, 2),
+    "csv_to_query_string": (1, 2),
+    "ini_to_json_lines": 1,
+    "json_lines_to_ini": 1,
+    "json_lines_keys": 1,
+    "markdown_table_header": 1,
+    "count_csv_columns": (1, 2),
+    "count_markdown_table_columns": 1,
+    "count_ini_sections": 1,
+    "count_toml_keys": 1,
+    "toml_sections": 1,
     # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
     # 使う辞書のリスト（records）の 2 形式。Phase 41 で区切り
     # 文字を 2 番目の引数で指定できるようにした（省略時は
@@ -3436,6 +3452,19 @@ class Evaluator:
             "count_ini_keys",
             "ini_key_counts",
             "toml_keys",
+            "key_values_to_csv",
+            "csv_to_key_values",
+            "query_string_to_csv",
+            "csv_to_query_string",
+            "ini_to_json_lines",
+            "json_lines_to_ini",
+            "json_lines_keys",
+            "markdown_table_header",
+            "count_csv_columns",
+            "count_markdown_table_columns",
+            "count_ini_sections",
+            "count_toml_keys",
+            "toml_sections",
         ):
             return self._data_format_builtin(name, values, line)
         if name in _PATTERN_BUILTINS:
@@ -11322,6 +11351,202 @@ class Evaluator:
         # セクション名の集計を足した。
         # 🧾 Phase 107 では表と JSON Lines、INI と CSV の
         # 変換、順序の逆転、件数の集計を足した。
+        # 🧾 Phase 118 ではキーと値・クエリ文字列・INI と
+        # CSV / JSON Lines の変換、見出し・キー・セクションの
+        # 抽出と集計を足した。
+        if name in (
+            "key_values_to_csv",
+            "csv_to_key_values",
+            "query_string_to_csv",
+            "csv_to_query_string",
+            "count_csv_columns",
+        ):
+            delimiter = self._csv_delimiter(name, values, line)
+            text = self._require_string(values[0], line, name)
+            if name == "count_csv_columns":
+                rows = self._parse_csv_rows(text, line, delimiter)
+                return len(rows[0][0]) if rows else 0
+            if name in ("key_values_to_csv", "query_string_to_csv"):
+                parsed = (
+                    self._parse_key_values(text, line)
+                    if name == "key_values_to_csv"
+                    else self._parse_query_string(text, line)
+                )
+                fields = [["key", "value"]]
+                fields.extend(
+                    [key, value] for key, value in parsed.items()
+                )
+                return self._check_data_text_result(
+                    self._csv_text(fields, delimiter), line, name
+                )
+            rows = [
+                row
+                for row, _ in self._parse_csv_rows(
+                    text, line, delimiter
+                )
+            ]
+            if not rows or rows[0] != ["key", "value"]:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の見出しは"
+                    "key,value で書いてください"
+                )
+            converted_kv: dict[str, str] = {}
+            for key, value in rows[1:]:
+                if name == "csv_to_key_values":
+                    if not self._is_data_key(key):
+                        raise AslRuntimeError(
+                            f"line {line}: csv_to_key_values の"
+                            f"キー '{key}' は使えません"
+                        )
+                    if value != value.strip():
+                        raise AslRuntimeError(
+                            f"line {line}: csv_to_key_values の"
+                            f"キー '{key}' の値の前後に空白は"
+                            "入れられません"
+                        )
+                elif not key or any(
+                    ord(char) < 32 or ord(char) == 127
+                    for char in key
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: csv_to_query_string の"
+                        "キーは空や書けない文字にできません"
+                    )
+                if key in converted_kv:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のキー '{key}' が"
+                        "重なっています"
+                    )
+                converted_kv[key] = value
+            if name == "csv_to_key_values":
+                return self._to_key_values(converted_kv, line)
+            return self._to_query_string(converted_kv, line)
+        if name == "ini_to_json_lines":
+            text = self._require_string(values[0], line, name)
+            records = []
+            for section, entries in self._parse_ini(
+                text, line
+            ).items():
+                if not entries:
+                    records.append(
+                        {"section": section, "key": "", "value": ""}
+                    )
+                for key, value in entries.items():
+                    records.append(
+                        {
+                            "section": section,
+                            "key": key,
+                            "value": value,
+                        }
+                    )
+            return self._check_data_text_result(
+                "".join(
+                    f"{self._dump_json(record, line)}\n"
+                    for record in records
+                ),
+                line,
+                name,
+            )
+        if name == "json_lines_to_ini":
+            text = self._require_string(values[0], line, name)
+            items = self._parse_json_lines_text(text, line)
+            converted_ini: dict[str, dict[str, str]] = {}
+            for index, item in enumerate(items, start=1):
+                if not isinstance(item, dict) or set(item) != {
+                    "section",
+                    "key",
+                    "value",
+                }:
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_to_ini の "
+                        f"{index} 件目は section・key・value の"
+                        "辞書で書いてください"
+                    )
+                section = item["section"]
+                key = item["key"]
+                value = item["value"]
+                if not all(
+                    isinstance(part, str)
+                    for part in (section, key, value)
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_to_ini の "
+                        f"{index} 件目の section・key・value は"
+                        "文字列で書いてください"
+                    )
+                assert isinstance(section, str)
+                assert isinstance(key, str)
+                assert isinstance(value, str)
+                if not self._is_ini_section(section):
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_to_ini の"
+                        f"セクション名 '{section}' は使えません"
+                    )
+                entries = converted_ini.setdefault(section, {})
+                if not key:
+                    if value:
+                        raise AslRuntimeError(
+                            f"line {line}: json_lines_to_ini の"
+                            "キーが空の件は値も空にしてください"
+                        )
+                    continue
+                if not self._is_data_key(key):
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_to_ini の"
+                        f"キー '{key}' は使えません"
+                    )
+                if key in entries:
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_to_ini の"
+                        f"セクション '{section}' のキー "
+                        f"'{key}' が重なっています"
+                    )
+                if value != value.strip():
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_to_ini の"
+                        f"セクション '{section}' のキー "
+                        f"'{key}' の値の前後に空白は"
+                        "入れられません"
+                    )
+                entries[key] = value
+            return self._to_ini(converted_ini, line)
+        if name == "json_lines_keys":
+            text = self._require_string(values[0], line, name)
+            keys: list[str] = []
+            for index, item in enumerate(
+                self._parse_json_lines_text(text, line), start=1
+            ):
+                if not isinstance(item, dict):
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_keys の "
+                        f"{index} 件目は辞書で書いてください"
+                    )
+                for key in item:
+                    if key not in keys:
+                        keys.append(key)
+            return keys
+        if name in (
+            "markdown_table_header",
+            "count_markdown_table_columns",
+        ):
+            text = self._require_string(values[0], line, name)
+            header = self._parse_markdown_table(text, line)[0]
+            if name == "markdown_table_header":
+                return header
+            return len(header)
+        if name == "count_ini_sections":
+            text = self._require_string(values[0], line, name)
+            return len(self._parse_ini(text, line))
+        if name in ("count_toml_keys", "toml_sections"):
+            text = self._require_string(values[0], line, name)
+            parsed_toml = self._parse_toml(text, line)
+            if name == "count_toml_keys":
+                return len(parsed_toml)
+            return [
+                key
+                for key, value in parsed_toml.items()
+                if isinstance(value, dict)
+            ]
         if name in (
             "csv_to_json_lines",
             "json_lines_to_csv",
