@@ -1800,6 +1800,24 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: Base91 の形ではありません\n"
     ),
+    "stacking.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 70\n"
+        "AURORA: 76\n"
+        "AURORA: 50\n"
+        "AURORA: 81\n"
+        "AURORA: 12\n"
+        "AURORA: 125.0\n"
+        "AURORA: 1.25e-07\n"
+        "AURORA: 125.0\n"
+        "AURORA: 1.25e-05\n"
+        "AURORA: 125.0\n"
+        "AURORA: 大きすぎます\n"
+    ),
     "competing.asl": (
         "AURORA: 1.0227486757097464\n"
         "AURORA: 6.051071975802951\n"

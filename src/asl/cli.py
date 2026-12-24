@@ -1231,6 +1231,25 @@ def run_repl(
                     "分数を ppm へ直すことが求められます。"
                 )
                 print(
+                    "is_tridecagonal_number / "
+                    "is_tetradecagonal_number / "
+                    "is_smith_number(整数) で十三角数・"
+                    "十四角数・スミス数の判定、"
+                    "tridecagonal_number / "
+                    "tetradecagonal_number / "
+                    "hexagonal_pyramidal_number / "
+                    "tribonacci_number / "
+                    "padovan_number(整数) で数列の値、"
+                    "ratio_to_parts_per_billion(比) / "
+                    "parts_per_billion_to_ratio(ppb) で比と"
+                    "ppb の変換、"
+                    "percent_to_parts_per_billion(割合) / "
+                    "parts_per_billion_to_percent(ppb) で割合と"
+                    "ppb の変換、"
+                    "fraction_to_parts_per_billion(分子, 分母) で"
+                    "分数を ppb へ直すことが求められます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "

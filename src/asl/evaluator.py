@@ -972,6 +972,20 @@ _BUILTIN_ARITY = {
     "percent_to_parts_per_million": 1,
     "parts_per_million_to_percent": 1,
     "fraction_to_parts_per_million": 2,
+    # 🔢 整数と割合の拡充 10（Phase 145）。判定、数列、割合。
+    "is_tridecagonal_number": 1,
+    "is_tetradecagonal_number": 1,
+    "is_smith_number": 1,
+    "tridecagonal_number": 1,
+    "tetradecagonal_number": 1,
+    "hexagonal_pyramidal_number": 1,
+    "tribonacci_number": 1,
+    "padovan_number": 1,
+    "ratio_to_parts_per_billion": 1,
+    "parts_per_billion_to_ratio": 1,
+    "percent_to_parts_per_billion": 1,
+    "parts_per_billion_to_percent": 1,
+    "fraction_to_parts_per_billion": 2,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -4337,6 +4351,19 @@ class Evaluator:
             "percent_to_parts_per_million",
             "parts_per_million_to_percent",
             "fraction_to_parts_per_million",
+            "is_tridecagonal_number",
+            "is_tetradecagonal_number",
+            "is_smith_number",
+            "tridecagonal_number",
+            "tetradecagonal_number",
+            "hexagonal_pyramidal_number",
+            "tribonacci_number",
+            "padovan_number",
+            "ratio_to_parts_per_billion",
+            "parts_per_billion_to_ratio",
+            "percent_to_parts_per_billion",
+            "parts_per_billion_to_percent",
+            "fraction_to_parts_per_billion",
             "pi",
             "e",
             "tau",
@@ -26990,6 +27017,19 @@ class Evaluator:
             "percent_to_parts_per_million",
             "parts_per_million_to_percent",
             "fraction_to_parts_per_million",
+            "is_tridecagonal_number",
+            "is_tetradecagonal_number",
+            "is_smith_number",
+            "tridecagonal_number",
+            "tetradecagonal_number",
+            "hexagonal_pyramidal_number",
+            "tribonacci_number",
+            "padovan_number",
+            "ratio_to_parts_per_billion",
+            "parts_per_billion_to_ratio",
+            "percent_to_parts_per_billion",
+            "parts_per_billion_to_percent",
+            "fraction_to_parts_per_billion",
         ):
             return self._integer_percent_builtin(name, values, line)
         if name in (
@@ -27415,6 +27455,19 @@ class Evaluator:
             "percent_to_parts_per_million",
             "parts_per_million_to_percent",
             "fraction_to_parts_per_million",
+            "is_tridecagonal_number",
+            "is_tetradecagonal_number",
+            "is_smith_number",
+            "tridecagonal_number",
+            "tetradecagonal_number",
+            "hexagonal_pyramidal_number",
+            "tribonacci_number",
+            "padovan_number",
+            "ratio_to_parts_per_billion",
+            "parts_per_billion_to_ratio",
+            "percent_to_parts_per_billion",
+            "parts_per_billion_to_percent",
+            "fraction_to_parts_per_billion",
         ):
             return self._integer_percent4_builtin(name, values, line)
         if name in (
@@ -27750,6 +27803,19 @@ class Evaluator:
             "percent_to_parts_per_million",
             "parts_per_million_to_percent",
             "fraction_to_parts_per_million",
+            "is_tridecagonal_number",
+            "is_tetradecagonal_number",
+            "is_smith_number",
+            "tridecagonal_number",
+            "tetradecagonal_number",
+            "hexagonal_pyramidal_number",
+            "tribonacci_number",
+            "padovan_number",
+            "ratio_to_parts_per_billion",
+            "parts_per_billion_to_ratio",
+            "percent_to_parts_per_billion",
+            "parts_per_billion_to_percent",
+            "fraction_to_parts_per_billion",
         ):
             return self._integer_percent6_builtin(name, values, line)
         if name == "percent_to_ratio":
@@ -28037,6 +28103,19 @@ class Evaluator:
             "percent_to_parts_per_million",
             "parts_per_million_to_percent",
             "fraction_to_parts_per_million",
+            "is_tridecagonal_number",
+            "is_tetradecagonal_number",
+            "is_smith_number",
+            "tridecagonal_number",
+            "tetradecagonal_number",
+            "hexagonal_pyramidal_number",
+            "tribonacci_number",
+            "padovan_number",
+            "ratio_to_parts_per_billion",
+            "parts_per_billion_to_ratio",
+            "percent_to_parts_per_billion",
+            "parts_per_billion_to_percent",
+            "fraction_to_parts_per_billion",
         ):
             return self._integer_percent7_builtin(name, values, line)
         if name in ("percent_to_per_mille", "per_mille_to_percent"):
@@ -28205,6 +28284,19 @@ class Evaluator:
             "percent_to_parts_per_million",
             "parts_per_million_to_percent",
             "fraction_to_parts_per_million",
+            "is_tridecagonal_number",
+            "is_tetradecagonal_number",
+            "is_smith_number",
+            "tridecagonal_number",
+            "tetradecagonal_number",
+            "hexagonal_pyramidal_number",
+            "tribonacci_number",
+            "padovan_number",
+            "ratio_to_parts_per_billion",
+            "parts_per_billion_to_ratio",
+            "percent_to_parts_per_billion",
+            "parts_per_billion_to_percent",
+            "fraction_to_parts_per_billion",
         ):
             return self._integer_percent8_builtin(name, values, line)
         if name in (
@@ -28336,6 +28428,19 @@ class Evaluator:
             "percent_to_parts_per_million",
             "parts_per_million_to_percent",
             "fraction_to_parts_per_million",
+            "is_tridecagonal_number",
+            "is_tetradecagonal_number",
+            "is_smith_number",
+            "tridecagonal_number",
+            "tetradecagonal_number",
+            "hexagonal_pyramidal_number",
+            "tribonacci_number",
+            "padovan_number",
+            "ratio_to_parts_per_billion",
+            "parts_per_billion_to_ratio",
+            "percent_to_parts_per_billion",
+            "parts_per_billion_to_percent",
+            "fraction_to_parts_per_billion",
         ):
             return self._integer_percent9_builtin(name, values, line)
         if name in ("fraction_to_per_mille", "fraction_to_basis_points"):
@@ -28471,6 +28576,22 @@ class Evaluator:
         # 整数まわりは整数値の小数も受け付け、割合まわりは
         # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 / 79 /
         # 90 / 101 / 112 / 123 と同じ。
+        if name in (
+            "is_tridecagonal_number",
+            "is_tetradecagonal_number",
+            "is_smith_number",
+            "tridecagonal_number",
+            "tetradecagonal_number",
+            "hexagonal_pyramidal_number",
+            "tribonacci_number",
+            "padovan_number",
+            "ratio_to_parts_per_billion",
+            "parts_per_billion_to_ratio",
+            "percent_to_parts_per_billion",
+            "parts_per_billion_to_percent",
+            "fraction_to_parts_per_billion",
+        ):
+            return self._integer_percent10_builtin(name, values, line)
         if name == "fraction_to_parts_per_million":
             numerator = self._finite_number(values[0], line, name)
             denominator = self._finite_number(values[1], line, name)
@@ -28601,6 +28722,151 @@ class Evaluator:
         for _ in range(value):
             previous, current = current, 2 * current + previous
         return previous
+
+    def _integer_percent10_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 整数と割合の拡充 10（Phase 145）。判定、数列、割合。
+        # 整数まわりは整数値の小数も受け付け、割合まわりは
+        # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 / 79 /
+        # 90 / 101 / 112 / 123 / 134 と同じ。
+        if name == "fraction_to_parts_per_billion":
+            numerator = self._finite_number(values[0], line, name)
+            denominator = self._finite_number(values[1], line, name)
+            if denominator == 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の分母に 0 は渡せません"
+                )
+            # 🔢 分数を ppb（10 億分の 1 単位）へ直す
+            # （1/8000000 は 125 ppb）。
+            result = numerator / denominator * 1000000000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name in (
+            "ratio_to_parts_per_billion",
+            "parts_per_billion_to_ratio",
+            "percent_to_parts_per_billion",
+            "parts_per_billion_to_percent",
+        ):
+            value = self._finite_number(values[0], line, name)
+            # 🔢 ppb は 10 億分の 1 単位で、比 0.000000125 や
+            # 0.0000125% はどちらも 125 ppb になる。
+            if name == "ratio_to_parts_per_billion":
+                result = value * 1000000000
+            elif name == "parts_per_billion_to_ratio":
+                result = value / 1000000000
+            elif name == "percent_to_parts_per_billion":
+                result = value * 10000000
+            else:
+                result = value / 10000000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "is_tridecagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 88n+81 が平方数で、その平方根に 9 を足すと
+            # 22 で割り切れるなら十三角数（大きな整数でも
+            # 溢れない）。
+            root = math.isqrt(88 * value + 81)
+            return (
+                root * root == 88 * value + 81
+                and (root + 9) % 22 == 0
+            )
+        if name == "is_tetradecagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 24n+25 が平方数で、その平方根に 5 を足すと
+            # 12 で割り切れるなら十四角数。
+            root = math.isqrt(24 * value + 25)
+            return (
+                root * root == 24 * value + 25
+                and (root + 5) % 12 == 0
+            )
+        if name == "is_smith_number":
+            if value < 4:
+                return False
+            if value > 10**12:
+                raise AslRuntimeError(
+                    f"line {line}: is_smith_number の値は "
+                    "1000000000000 以下で書いてください"
+                )
+            # 🔢 スミス数は合成数で、各桁の和が重複も数えた
+            # 素因数の各桁の和と等しい数（22 は 2+2 と
+            # 2 と 11 の桁の和 2+1+1 がどちらも 4）。
+            # 素数では素因数が自分自身だけになるため除く。
+            rest = value
+            factor_digit_sum = 0
+            factors = 0
+            divisor = 2
+            while divisor * divisor <= rest:
+                while rest % divisor == 0:
+                    rest //= divisor
+                    factors += 1
+                    factor_digit_sum += sum(
+                        int(digit) for digit in str(divisor)
+                    )
+                divisor += 1 if divisor == 2 else 2
+            if rest > 1:
+                factors += 1
+                factor_digit_sum += sum(
+                    int(digit) for digit in str(rest)
+                )
+            if factors < 2:
+                return False
+            return factor_digit_sum == sum(
+                int(digit) for digit in str(value)
+            )
+        # 🔢 数列の計算は、結果が大きくなりすぎない範囲に限る。
+        limits = {
+            "tridecagonal_number": 1000000,
+            "tetradecagonal_number": 1000000,
+            "hexagonal_pyramidal_number": 1000000,
+            "tribonacci_number": 10000,
+            "padovan_number": 10000,
+        }
+        limit = limits[name]
+        if not 0 <= value <= limit:
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は 0 から {limit} までで"
+                "書いてください"
+            )
+        if name == "tridecagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする十三角数。
+            return value * (11 * value - 9) // 2
+        if name == "tetradecagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする十四角数。
+            return value * (6 * value - 5)
+        if name == "hexagonal_pyramidal_number":
+            # 🔢 六角数を積み重ねた六角錐数（0 番目は 0）。
+            return value * (value + 1) * (4 * value - 1) // 6
+        if name == "tribonacci_number":
+            # 🔢 0 番目と 1 番目を 0、2 番目を 1 とし、前の
+            # 3 つの値を足して進むトリボナッチ数。
+            first, second, third = 0, 0, 1
+            for _ in range(value):
+                first, second, third = (
+                    second,
+                    third,
+                    first + second + third,
+                )
+            return first
+        # 🔢 0 番目から 2 番目までを 1 とし、2 つ前と
+        # 3 つ前の値を足して進むパドヴァン数。
+        first, second, third = 1, 1, 1
+        for _ in range(value):
+            first, second, third = second, third, first + second
+        return first
 
     @staticmethod
     def _divisor_sum(target: int) -> int:
