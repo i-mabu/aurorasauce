@@ -1836,6 +1836,20 @@ EXPECTED = {
         "AURORA: 5217\n"
         "AURORA: 曜日番号は 1 から 7 です\n"
     ),
+    "trailblazing.asl": (
+        'AURORA: ["journal", "26", "spring-notes"]\n'
+        'AURORA: ["memo.txt", "archive"]\n'
+        'AURORA: ["2026", "final"]\n'
+        "AURORA: journal/spring-notes/memo.txt/archive/final\n"
+        "AURORA: journal/26/archive/2026/final\n"
+        "AURORA: 26/2026/final\n"
+        "AURORA: spring-notes/memo.txt/journal\n"
+        "AURORA: [5, 10, 4, 1, 3, 1]\n"
+        "AURORA: spring-notes/journal/26/memo.txt/archive/2026/final\n"
+        "AURORA: 4\n"
+        "AURORA: 2\n"
+        "AURORA: 個数が多すぎます\n"
+    ),
     "larder.asl": (
         'AURORA: {"a": 1, "b": 2, "c": 3}\n'
         'AURORA: {"d": 4, "e": 5}\n'

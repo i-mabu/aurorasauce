@@ -317,6 +317,22 @@ def run_repl(
                     "部分と直下の大きさの集計が分かります。"
                 )
                 print(
+                    "first_third_path_parts / "
+                    "middle_third_path_parts / "
+                    "last_third_path_parts で部分の抽出、"
+                    "drop_shortest_path_parts / "
+                    "drop_longest_path_parts / "
+                    "keep_shortest_path_parts / "
+                    "keep_longest_path_parts / "
+                    "reverse_sort_range_path_parts で部分の編集、"
+                    "adjacent_path_part_length_differences / "
+                    "count_path_parts_longer_than / "
+                    "count_path_parts_shorter_than / "
+                    "list_files_between_sizes / "
+                    "count_files_between_sizes で部分と直下の"
+                    "大きさの集計が分かります。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"
