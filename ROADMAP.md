@@ -2322,3 +2322,24 @@
   n 番目のマスクと最初・最後の囲み
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔐 Phase 120: 符号化とハッシュの拡充 8
+
+- ✅ `checksum_fnv1a_32(文字列)` /
+  `checksum_fnv1a_64(文字列)` / `checksum_djb2(文字列)`：
+  FNV-1a（32 / 64 ビット）と djb2 のチェックサム
+- ✅ `checksum_matches(文字列, 数[, 種類])` の種類に
+  `"fnv1a32"` / `"fnv1a64"` / `"djb2"` を追加
+- ✅ `encode_base32_crockford(文字列)` /
+  `decode_base32_crockford(文字列)` /
+  `is_valid_base32_crockford(文字列)`：
+  見間違えにくい Crockford Base32 との往復と判定
+- ✅ `encode_base36(文字列)` / `decode_base36(文字列)` /
+  `is_valid_base36(文字列)`：数字と小文字だけの
+  Base36 との往復と判定
+- ✅ `base32_crockford_to_hex(文字列)` /
+  `hex_to_base32_crockford(文字列)` /
+  `base36_to_hex(文字列)` / `hex_to_base36(文字列)`：
+  文字列に戻さない形同士の変換
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
