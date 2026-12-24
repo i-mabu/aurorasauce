@@ -2877,3 +2877,24 @@
   境界より上・下の件数と範囲内の位置・要素
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📖 Phase 147: 辞書の拡充 12
+
+- ✅ `first_third_entries(dict)` /
+  `middle_third_entries(dict)` /
+  `last_third_entries(dict)`：3 等分の組の抽出
+- ✅ `drop_smallest_entries(dict, 個数)` /
+  `drop_largest_entries(dict, 個数)` /
+  `keep_smallest_entries(dict, 個数)` /
+  `keep_largest_entries(dict, 個数)`：
+  小さい・大きい組の取り除きと保持
+- ✅ `adjacent_value_differences(dict)` /
+  `reverse_sort_range_entries(dict, 開始位置, 終了位置)`：
+  隣り合う値の絶対差と範囲の降順の並び替え
+- ✅ `count_values_above(dict, 境界)` /
+  `count_values_below(dict, 境界)` /
+  `entries_between_values(dict, 下限, 上限)` /
+  `values_between_values(dict, 下限, 上限)`：
+  境界より上・下の件数と範囲内の組・値
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

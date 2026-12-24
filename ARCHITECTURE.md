@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99 + Phase 100 + Phase 101 + Phase 102 + Phase 103 + Phase 104 + Phase 105 + Phase 106 + Phase 107 + Phase 108 + Phase 109 + Phase 110 + Phase 111 + Phase 112 + Phase 113 + Phase 114 + Phase 115 + Phase 116 + Phase 117 + Phase 118 + Phase 119 + Phase 120 + Phase 121 + Phase 122 + Phase 123 + Phase 124 + Phase 125 + Phase 126 + Phase 127 + Phase 128 + Phase 129 + Phase 130 + Phase 131 + Phase 132 + Phase 133 + Phase 134 + Phase 135 + Phase 136 + Phase 137 + Phase 138 + Phase 139 + Phase 140 + Phase 141 + Phase 142 + Phase 143 + Phase 144 + Phase 145 + Phase 146）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99 + Phase 100 + Phase 101 + Phase 102 + Phase 103 + Phase 104 + Phase 105 + Phase 106 + Phase 107 + Phase 108 + Phase 109 + Phase 110 + Phase 111 + Phase 112 + Phase 113 + Phase 114 + Phase 115 + Phase 116 + Phase 117 + Phase 118 + Phase 119 + Phase 120 + Phase 121 + Phase 122 + Phase 123 + Phase 124 + Phase 125 + Phase 126 + Phase 127 + Phase 128 + Phase 129 + Phase 130 + Phase 131 + Phase 132 + Phase 133 + Phase 134 + Phase 135 + Phase 136 + Phase 137 + Phase 138 + Phase 139 + Phase 140 + Phase 141 + Phase 142 + Phase 143 + Phase 144 + Phase 145 + Phase 146 + Phase 147）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -3102,6 +3102,27 @@
 - 順番を比べるものは数値だけか文字列だけの
   リストで、有限でない数値は受け付けない。
   元のリストは変えない
+- 範囲外の指定や形の違う入力・引数の個数違いは
+  行番号付きの日本語実行エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じ。同名の
+  レシピを定義した場合はそちらが優先される。
+  予約語ではない
+
+## 📖 Phase 147：辞書の拡充 12
+
+- 抽出・変換・集計まわりの 13 件を
+  `_dict_expansion12_builtin` に追加
+- 抽出は 3 等分（大きさの差は 1 組までで、余りは
+  先の部分から順に多くする）。変換は値が小さい・
+  大きい組の取り除き（残りは元の順、同じ値は最初に
+  現れたものから）と保持（小さい順・大きい順）、
+  隣り合う数値の絶対差、範囲の降順の並び替え
+  （終了位置は含めない）
+- 集計と検索は境界より厳密に大きい・小さい件数と、
+  下限から上限まで（両端を含む）に入る値の組と値
+- 順番を比べるものは値が有限の数値だけか文字列だけの
+  辞書で、隣り合う絶対差は有限の数値だけが対象。
+  元の辞書は変えない
 - 範囲外の指定や形の違う入力・引数の個数違いは
   行番号付きの日本語実行エラー（`try` / `rescue` で
   受け止められる）。対話モードでも同じ。同名の
