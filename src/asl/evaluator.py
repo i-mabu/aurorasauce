@@ -21351,7 +21351,8 @@ class Evaluator:
     def _normalize_path_result(cls, result: object) -> object:
         # 📁 パス結果の区切りを「/」にそろえる（リストの中も）。
         if isinstance(result, str):
-            return result.replace("\\", "/")
+            # 📁 Windows の拡張パス接頭辞（\\?\）も取り除く。
+            return result.replace("\\", "/").removeprefix("//?/")
         if isinstance(result, list):
             return [cls._normalize_path_result(item) for item in result]
         return result
