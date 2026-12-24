@@ -947,6 +947,26 @@ def run_repl(
                     'seed(42) や seed("言葉") で種を固定できます。'
                 )
                 print(
+                    "random_circular_uniform() で円周上の角度、"
+                    "random_beta_geometric(α, β) / "
+                    "random_exponential_logarithmic(確率, 率) / "
+                    "random_galton_watson(平均, 世代数) / "
+                    "random_compound_poisson(平均, 金額の平均) / "
+                    "random_rounded_normal(平均, 標準偏差) / "
+                    "random_delaporte(ポアソン平均, 成功回数, "
+                    "確率) / "
+                    "random_zero_inflated_negative_binomial"
+                    "(0 の確率, 成功回数, 確率) で分布、"
+                    "random_shuffle_blocks / "
+                    "random_reverse_blocks / "
+                    "random_rotate_blocks(list, 大きさ) で"
+                    "塊の中だけの並び替え、"
+                    "random_shuffle_triples(list) で 3 つずつの"
+                    "組の中だけの並び替え、"
+                    "random_knockout(list) で勝ち抜きの優勝が"
+                    "選べます。"
+                )
+                print(
                     "merge_dicts(a, b) で辞書の結合、"
                     'get_or(dict, "キー", 既定値) で既定値付きの'
                     "取り出し、pick / omit でキーの絞り込み、"

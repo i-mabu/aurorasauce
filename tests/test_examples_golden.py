@@ -2201,6 +2201,22 @@ EXPECTED = {
         "AURORA: 3.0\n"
         "AURORA: 長さは 0 以上です\n"
     ),
+    "bracket.asl": (
+        "AURORA: 4.659389550619531\n"
+        "AURORA: 6\n"
+        "AURORA: 0.481798710560839\n"
+        "AURORA: 3\n"
+        "AURORA: 16.798466103143422\n"
+        "AURORA: 13\n"
+        "AURORA: 8\n"
+        "AURORA: 0\n"
+        "AURORA: [1, 3, 2, 4, 6, 5]\n"
+        "AURORA: [1, 2, 4, 3, 6, 5]\n"
+        "AURORA: [2, 3, 1, 5, 6, 4]\n"
+        "AURORA: [1, 2, 3, 5, 4, 6]\n"
+        "AURORA: え\n"
+        "AURORA: 空のリストからは選べません\n"
+    ),
     "robustness.asl": (
         "AURORA: 0.8660254037844386\n"
         "AURORA: 0.6666666666666666\n"

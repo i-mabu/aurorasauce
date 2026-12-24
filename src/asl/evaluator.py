@@ -1205,6 +1205,20 @@ _BUILTIN_ARITY = {
     "random_shuffle_pairs": 1,
     "random_permute_blocks": 2,
     "random_tournament": 1,
+    # 🎲 乱数の拡充 12（Phase 155）。分布・並び替え。
+    "random_circular_uniform": 0,
+    "random_beta_geometric": 2,
+    "random_exponential_logarithmic": 2,
+    "random_galton_watson": 2,
+    "random_compound_poisson": 2,
+    "random_rounded_normal": 2,
+    "random_delaporte": 3,
+    "random_zero_inflated_negative_binomial": 3,
+    "random_shuffle_blocks": 2,
+    "random_reverse_blocks": 2,
+    "random_rotate_blocks": 2,
+    "random_shuffle_triples": 1,
+    "random_knockout": 1,
     "today": 0,
     "now": 0,
     "date": 3,
@@ -3437,6 +3451,19 @@ _RANDOM_BUILTINS = frozenset(
         "random_shuffle_pairs",
         "random_permute_blocks",
         "random_tournament",
+        "random_circular_uniform",
+        "random_beta_geometric",
+        "random_exponential_logarithmic",
+        "random_galton_watson",
+        "random_compound_poisson",
+        "random_rounded_normal",
+        "random_delaporte",
+        "random_zero_inflated_negative_binomial",
+        "random_shuffle_blocks",
+        "random_reverse_blocks",
+        "random_rotate_blocks",
+        "random_shuffle_triples",
+        "random_knockout",
     }
 )
 
@@ -25906,6 +25933,14 @@ class Evaluator:
             "random_discrete_laplace",
             "random_folded_normal",
             "random_truncated_laplace",
+            "random_circular_uniform",
+            "random_beta_geometric",
+            "random_exponential_logarithmic",
+            "random_galton_watson",
+            "random_compound_poisson",
+            "random_rounded_normal",
+            "random_delaporte",
+            "random_zero_inflated_negative_binomial",
         ):
             return self._random_distribution_builtin(name, values, line)
         if name == "random_order":
@@ -26535,6 +26570,88 @@ class Evaluator:
                 ):
                     positions[index] = position
             return [items[position] for position in positions]
+        if name in (
+            "random_shuffle_blocks",
+            "random_reverse_blocks",
+            "random_rotate_blocks",
+        ):
+            size = self._require_integer(
+                values[1], line, name, "大きさ"
+            )
+            if size < 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の大きさは 1 以上で"
+                    "書いてください"
+                )
+            # 🎲 大きさごとの塊の中でだけ並び替え・逆転・
+            # 回転させる。塊同士の順序と元のリストは変えない。
+            # 最後の塊だけ短くてもよい。
+            blocks = [
+                list(items[index : index + size])
+                for index in range(0, len(items), size)
+            ]
+            for block in blocks:
+                if name == "random_shuffle_blocks":
+                    for index in range(len(block) - 1, 0, -1):
+                        chosen = self._random_below(index + 1)
+                        block[index], block[chosen] = (
+                            block[chosen],
+                            block[index],
+                        )
+                elif name == "random_reverse_blocks":
+                    if self._random_unit() < 0.5:
+                        block.reverse()
+                else:
+                    offset = self._random_below(len(block))
+                    block[:] = block[offset:] + block[:offset]
+            return [
+                item for block in blocks for item in block
+            ]
+        if name == "random_shuffle_triples":
+            # 🎲 3 つずつの組の中でだけ並び替える。最後の組
+            # だけ短くてもよい。元のリストは変えない。
+            triples = [
+                list(items[index : index + 3])
+                for index in range(0, len(items), 3)
+            ]
+            for triple in triples:
+                for index in range(len(triple) - 1, 0, -1):
+                    chosen = self._random_below(index + 1)
+                    triple[index], triple[chosen] = (
+                        triple[chosen],
+                        triple[index],
+                    )
+            return [
+                item for triple in triples for item in triple
+            ]
+        if name == "random_knockout":
+            if not items:
+                raise AslRuntimeError(
+                    f"line {line}: random_knockout の空のリスト"
+                    "からは選べません"
+                )
+            # 🎲 並び替えてから 2 つずつの組にし、各組から
+            # 半々の確率で勝ち残りを選ぶ。奇数個では最後の
+            # 1 つがそのまま勝ち残る。1 つになるまで繰り返し、
+            # 優勝した要素を返す。元のリストは変えない。
+            entrants = list(items)
+            for index in range(len(entrants) - 1, 0, -1):
+                chosen = self._random_below(index + 1)
+                entrants[index], entrants[chosen] = (
+                    entrants[chosen],
+                    entrants[index],
+                )
+            while len(entrants) > 1:
+                winners: list[object] = []
+                for index in range(0, len(entrants) - 1, 2):
+                    if self._random_unit() < 0.5:
+                        winners.append(entrants[index])
+                    else:
+                        winners.append(entrants[index + 1])
+                if len(entrants) % 2 == 1:
+                    winners.append(entrants[-1])
+                entrants = winners
+            return entrants[0]
         if name == "random_choices":
             count = self._require_integer(
                 values[1], line, name, "個数"
@@ -28544,6 +28661,236 @@ class Evaluator:
                     f"line {line}: {name} の結果が大きすぎます"
                 )
             return max(low, min(high, result))
+        if name == "random_circular_uniform":
+            # 🎲 円周上の向きを均一に選ぶ角度（0 以上
+            # 2π 未満のラジアン）。
+            return 2.0 * math.pi * self._random_unit()
+        if name == "random_beta_geometric":
+            alpha = self._finite_bound(values[0], line, name, "α")
+            beta = self._finite_bound(values[1], line, name, "β")
+            if alpha <= 0 or beta <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の α と β は"
+                    "正の数値で書いてください"
+                )
+            # 🎲 成功確率そのものをベータ分布で引き、その
+            # 確率で初めて成功するまでの失敗の回数を返す。
+            first = self._random_gamma_shape(alpha)
+            second = self._random_gamma_shape(beta)
+            total = first + second
+            if total <= 0 or not math.isfinite(total):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            probability = first / total
+            unit = self._random_unit()
+            if probability >= 1:
+                return 0
+            if probability <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            drawn = math.floor(
+                math.log(1.0 - unit)
+                / math.log(1.0 - probability)
+            )
+            if drawn > 10000000:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return int(drawn)
+        if name == "random_exponential_logarithmic":
+            probability = self._finite_bound(
+                values[0], line, name, "確率"
+            )
+            rate = self._finite_bound(values[1], line, name, "率")
+            if probability < 0 or probability >= 1 or rate <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の確率は 0 以上 1 未満、"
+                    "率は正の数値で書いてください"
+                )
+            # 🎲 対数級数分布で個数を引き、その個数だけ
+            # 指数分布の値を足す（合計は math.fsum）。
+            unit = self._random_unit()
+            if probability == 0:
+                count = 1
+            else:
+                factor = -1.0 / math.log1p(-probability)
+                term = factor * probability
+                running = term
+                count = 1
+                while unit >= running:
+                    count += 1
+                    if count > 1000000:
+                        raise AslRuntimeError(
+                            f"line {line}: {name} の結果が"
+                            "大きすぎます"
+                        )
+                    term *= probability * (count - 1) / count
+                    running += term
+            result = math.fsum(
+                -math.log(1.0 - self._random_unit()) / rate
+                for _ in range(count)
+            )
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_galton_watson":
+            mean = self._finite_bound(values[0], line, name, "平均")
+            generations = self._require_integer(
+                values[1], line, name, "世代数"
+            )
+            if mean < 0 or mean > 100:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の平均は 0 から 100 "
+                    "までで書いてください"
+                )
+            if generations < 0 or generations > 1000:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の世代数は 0 から "
+                    "1000 までで書いてください"
+                )
+            # 🎲 1 個体から始め、世代ごとに各個体が平均
+            # mean のポアソン分布で子を残す。絶滅したら
+            # そこで終わり、最終世代の個体数を返す。
+            population = 1
+            for _ in range(generations):
+                if population == 0:
+                    break
+                population = sum(
+                    self._random_poisson_count(mean)
+                    for _ in range(population)
+                )
+                if population > 100000:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果が"
+                        "大きすぎます"
+                    )
+            return population
+        if name == "random_compound_poisson":
+            average = self._finite_bound(
+                values[0], line, name, "平均"
+            )
+            amount_mean = self._finite_bound(
+                values[1], line, name, "金額の平均"
+            )
+            if average < 0 or average > 100 or amount_mean <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の平均は 0 から 100 "
+                    "まで、金額の平均は正の数値で書いてください"
+                )
+            # 🎲 ポアソン分布で件数を引き、件数だけ平均
+            # amount_mean の指数分布の金額を足す
+            # （合計は math.fsum）。
+            count = self._random_poisson_count(average)
+            result = math.fsum(
+                -amount_mean
+                * math.log(1.0 - self._random_unit())
+                for _ in range(count)
+            )
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_rounded_normal":
+            mean = self._finite_bound(values[0], line, name, "平均")
+            deviation = self._finite_bound(
+                values[1], line, name, "標準偏差"
+            )
+            if deviation < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の標準偏差は 0 以上で"
+                    "書いてください"
+                )
+            # 🎲 正規分布の値を最も近い整数へ丸める
+            # （ちょうど中間は大きい側）。標準偏差が 0 でも
+            # 生成器は進める。
+            drawn = mean + deviation * (
+                self._random_standard_normal()
+            )
+            if not math.isfinite(drawn):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return int(math.floor(drawn + 0.5))
+        if name in (
+            "random_delaporte",
+            "random_zero_inflated_negative_binomial",
+        ):
+            if name == "random_delaporte":
+                poisson_mean = self._finite_bound(
+                    values[0], line, name, "ポアソン平均"
+                )
+                successes = self._require_integer(
+                    values[1], line, name, "成功回数"
+                )
+                probability = self._probability(
+                    values[2], line, name
+                )
+                if poisson_mean < 0 or poisson_mean > 100:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のポアソン平均は "
+                        "0 から 100 までで書いてください"
+                    )
+                # 🎲 ポアソン分布の個数と、成功までの失敗
+                # 回数（負の二項分布）を足す。
+                base = self._random_poisson_count(poisson_mean)
+            else:
+                zero_probability = self._probability(
+                    values[0], line, name, "0 の確率"
+                )
+                successes = self._require_integer(
+                    values[1], line, name, "成功回数"
+                )
+                probability = self._probability(
+                    values[2], line, name
+                )
+                # 🎲 まず 0 の確率で 0 を返し、そうでなければ
+                # 負の二項分布（成功までの失敗回数）を返す。
+                if self._random_unit() < zero_probability:
+                    if successes < 0 or successes > 100000:
+                        raise AslRuntimeError(
+                            f"line {line}: {name} の成功回数は "
+                            "0 から 100000 までで書いてください"
+                        )
+                    if probability == 0:
+                        raise AslRuntimeError(
+                            f"line {line}: {name} の確率は 0 より"
+                            "大きく書いてください"
+                        )
+                    return 0
+                base = 0
+            if successes < 0 or successes > 100000:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の成功回数は 0 から "
+                    "100000 までで書いてください"
+                )
+            if probability == 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の確率は 0 より大きく"
+                    "書いてください"
+                )
+            if successes == 0 or probability == 1:
+                self._random_unit()
+                return base
+            denominator = math.log(1.0 - probability)
+            failures = 0
+            for _ in range(successes):
+                failures += int(
+                    math.floor(
+                        math.log(1.0 - self._random_unit())
+                        / denominator
+                    )
+                )
+                if failures > 10000000:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果が"
+                        "大きすぎます"
+                    )
+            return base + failures
         if name == "random_multinomial":
             trials = self._require_integer(
                 values[0], line, name, "回数"
