@@ -2577,3 +2577,25 @@
   （45 バイトごとに 1 行、0 の文字は `` ` ``）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📈 Phase 132: 統計の拡充 10
+
+- ✅ `atkinson_index(list, 不平等回避度)` /
+  `theil_index(list)` / `palma_ratio(list)`：
+  不平等の指数と上位・下位の合計の比
+- ✅ `percentile_ratio(list, 高い側, 低い側)` /
+  `relative_mean_deviation(list)` /
+  `index_of_dispersion(list)`：
+  百分位数の比と相対的なばらつき
+- ✅ `pearson_mode_skewness(list)` /
+  `hodges_lehmann_estimator(list)` /
+  `shorth_mean(list)`：
+  平均と最頻値の差による歪みと外れ値に強い代表値
+- ✅ `autocorrelation(list, ずらす数)` /
+  `durbin_watson_statistic(list)`：
+  並びの関係
+- ✅ `weighted_moving_average(list, 窓の大きさ)` /
+  `cumulative_median(list)`：
+  新しい値ほど重い移動平均と累積中央値
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

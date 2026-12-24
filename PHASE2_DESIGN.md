@@ -4555,3 +4555,38 @@ say encode_base62("卵");
   `:help` にも説明を出す。同名のレシピを定義
   した場合はそちらが優先され、予約語ではない
 - サンプルは `examples/parceling.asl`
+
+## 📈 Phase 132：統計の拡充 10（実装済み、#132）
+
+- 不平等・割合・頑健な代表値・時系列の関係まわりの
+  13 件
+- `atkinson_index` は不平等回避度 0 で 0、1 で
+  幾何平均と平均の差、1 以上で 0 を含むと 1。
+  `theil_index` の 0 の要素は寄与しない。
+  `palma_ratio` は上位 10% と下位 40% の合計の比で、
+  境目の要素は人数の割合の分だけ数える。いずれも
+  0 以上の数値だけで合計は正
+- `percentile_ratio` は `percentile` と同じ線形補間で、
+  低い側の百分位数が 0 ならエラー。
+  `relative_mean_deviation` は平均絶対偏差を平均の
+  大きさで割り、`index_of_dispersion` は母集団の
+  分散を平均で割る
+- `pearson_mode_skewness` は平均と最頻値の差を
+  母集団の標準偏差で割る。
+  `hodges_lehmann_estimator` は自分自身との組も
+  含めた全ての組の平均の中央値で、組が
+  1000000 組を超える場合はエラー。`shorth_mean` は
+  半分より 1 個多い値が入る最も短い区間の平均で、
+  同点なら小さい側を使う
+- `autocorrelation` はずらした位置同士のずれの積を
+  全体のずれの 2 乗で割り、
+  `durbin_watson_statistic` は隣り合う差の 2 乗を
+  平均からのずれの 2 乗で割る。
+  `weighted_moving_average` は新しい値ほど重く、
+  `cumulative_median` の最後は全体の中央値と一致する
+- 範囲外の指定や形の違う入力・引数の個数違いは
+  行番号付きの日本語実行エラーで、`try` / `rescue` で
+  受け止められる。対話モードでも同じで、
+  `:help` にも説明を出す。同名のレシピを定義
+  した場合はそちらが優先され、予約語ではない
+- サンプルは `examples/assessing.asl`
