@@ -963,6 +963,24 @@ def run_repl(
                     "するために移す割合が求められます。"
                 )
                 print(
+                    "atkinson_index(list, 不平等回避度) / "
+                    "theil_index(list) / palma_ratio(list) で"
+                    "不平等、percentile_ratio(list, 高い側, "
+                    "低い側) で百分位数の比、"
+                    "relative_mean_deviation / "
+                    "index_of_dispersion(list) で相対的な"
+                    "ばらつき、pearson_mode_skewness(list) で"
+                    "平均と最頻値の差による歪み、"
+                    "hodges_lehmann_estimator / shorth_mean"
+                    "(list) で外れ値に強い代表値、"
+                    "autocorrelation(list, ずらす数) / "
+                    "durbin_watson_statistic(list) で並びの"
+                    "関係、weighted_moving_average(list, "
+                    "窓の大きさ) で新しい値ほど重い移動平均、"
+                    "cumulative_median(list) で累積中央値が"
+                    "求められます。"
+                )
+                print(
                     "divide_trunc(a, b) で 0 の側へ切り捨てる除算、"
                     "sign(数値) で符号、clamp(値, 下限, 上限) で"
                     "範囲への収め、between(値, 下限, 上限) で"

@@ -2045,6 +2045,21 @@ _BUILTIN_ARITY = {
     "cumulative_variance": 1,
     "cumulative_standard_deviation": 1,
     "hoover_index": 1,
+    # 📈 統計の拡充 10（Phase 132）。不平等・割合・頑健な
+    # 代表値・時系列の関係・重み付き移動平均・累積中央値。
+    "atkinson_index": 2,
+    "theil_index": 1,
+    "palma_ratio": 1,
+    "percentile_ratio": 3,
+    "relative_mean_deviation": 1,
+    "index_of_dispersion": 1,
+    "pearson_mode_skewness": 1,
+    "hodges_lehmann_estimator": 1,
+    "shorth_mean": 1,
+    "autocorrelation": 2,
+    "durbin_watson_statistic": 1,
+    "weighted_moving_average": 2,
+    "cumulative_median": 1,
     "args": 0,
     "env": (1, 2),
     "has_env": 1,
@@ -2204,6 +2219,19 @@ _STATISTICS_BUILTINS = frozenset(
         "cumulative_variance",
         "cumulative_standard_deviation",
         "hoover_index",
+        "atkinson_index",
+        "theil_index",
+        "palma_ratio",
+        "percentile_ratio",
+        "relative_mean_deviation",
+        "index_of_dispersion",
+        "pearson_mode_skewness",
+        "hodges_lehmann_estimator",
+        "shorth_mean",
+        "autocorrelation",
+        "durbin_watson_statistic",
+        "weighted_moving_average",
+        "cumulative_median",
     }
 )
 
@@ -6747,6 +6775,374 @@ class Evaluator:
                 raise AslRuntimeError(
                     f"line {line}: 計算結果が大きすぎます"
                 ) from None
+        if name in (
+            "atkinson_index",
+            "theil_index",
+            "palma_ratio",
+            "index_of_dispersion",
+        ):
+            # 📈 不平等と散らばりの指数。対象は 0 以上の数値で
+            # 合計は正。全部同じならアトキンソン指数とタイル
+            # 指数は 0、パルマ比は上位 10% と下位 40% の
+            # 割合の比なので 0.25 になる。
+            if any(item < 0 for item in target):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "0 以上の数値だけのリストです"
+                )
+            try:
+                total = sum(target)
+                if total == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の合計は"
+                        "正の数値にしてください"
+                    )
+                mean = total / len(target)
+                if name == "index_of_dispersion":
+                    # 📈 母集団の分散を平均で割る。平均と分散が
+                    # 同じ大きさなら 1。
+                    variance = sum(
+                        (item - mean) ** 2 for item in target
+                    ) / len(target)
+                    return self._finite_statistic(
+                        variance / mean, line
+                    )
+                if name == "theil_index":
+                    # 📈 平均に対する比の対数を重み付けする。
+                    # 0 の要素は寄与しないものとして数えない。
+                    result = sum(
+                        (item / mean) * math.log(item / mean)
+                        for item in target
+                        if item > 0
+                    ) / len(target)
+                    return max(
+                        0.0,
+                        self._finite_statistic(result, line),
+                    )
+                if name == "palma_ratio":
+                    # 📈 人数の割合で切り分け、境目の要素は
+                    # 必要な分だけ数える。下位 40% の合計が
+                    # 0 では割る数が無く求められない。
+                    def share(fraction, from_top):
+                        values = (
+                            reversed(ordered)
+                            if from_top
+                            else ordered
+                        )
+                        remaining = len(target) * fraction
+                        part = 0.0
+                        for item in values:
+                            taken = min(1.0, remaining)
+                            part += item * taken
+                            remaining -= taken
+                            if remaining <= 0:
+                                break
+                        return part / total
+
+                    bottom = share(0.4, False)
+                    if bottom == 0:
+                        raise AslRuntimeError(
+                            f"line {line}: 下位 40% の合計が 0 の"
+                            "リストの palma_ratio は"
+                            "求められません"
+                        )
+                    return self._finite_statistic(
+                        share(0.1, True) / bottom, line
+                    )
+                epsilon = values[1]
+                if not _is_number(epsilon) or (
+                    isinstance(epsilon, float)
+                    and not math.isfinite(epsilon)
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: atkinson_index の"
+                        "不平等回避度は有限の数値で"
+                        "書いてください"
+                    )
+                if epsilon < 0:
+                    raise AslRuntimeError(
+                        f"line {line}: atkinson_index の"
+                        "不平等回避度は 0 以上で"
+                        "書いてください"
+                    )
+                # 📈 不平等回避度が大きいほど小さい値の不足を
+                # 重く見る。0 なら常に 0、1 なら幾何平均と
+                # 平均の差、1 以上で 0 を含むと 1 になる。
+                if epsilon == 0:
+                    return 0.0
+                if epsilon >= 1 and any(
+                    item == 0 for item in target
+                ):
+                    return 1.0
+                if epsilon == 1:
+                    equivalent = math.exp(
+                        sum(
+                            math.log(item / mean)
+                            for item in target
+                        )
+                        / len(target)
+                    )
+                else:
+                    equivalent = (
+                        sum(
+                            (item / mean) ** (1 - epsilon)
+                            for item in target
+                        )
+                        / len(target)
+                    ) ** (1 / (1 - epsilon))
+                return max(
+                    0.0,
+                    min(
+                        1.0,
+                        self._finite_statistic(
+                            1 - equivalent, line
+                        ),
+                    ),
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "percentile_ratio":
+            percents = []
+            for value in values[1:]:
+                if not _is_number(value) or (
+                    isinstance(value, float)
+                    and not math.isfinite(value)
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: percentile_ratio の"
+                        "百分位は有限の数値で書いてください"
+                    )
+                if value < 0 or value > 100:
+                    raise AslRuntimeError(
+                        f"line {line}: percentile_ratio の"
+                        "百分位は 0 から 100 の間で"
+                        "書いてください"
+                    )
+                percents.append(value)
+            if percents[0] < percents[1]:
+                raise AslRuntimeError(
+                    f"line {line}: percentile_ratio の"
+                    "高い側の百分位は低い側以上に"
+                    "してください"
+                )
+            # 📈 高い側の百分位数を低い側の百分位数で割る。
+            # percentile と同じ線形補間で求める。
+            denominator = self._percentile_value(
+                ordered, percents[1], line
+            )
+            if denominator == 0:
+                raise AslRuntimeError(
+                    f"line {line}: 低い側の百分位数が 0 の"
+                    "リストの percentile_ratio は"
+                    "求められません"
+                )
+            return self._finite_statistic(
+                self._percentile_value(
+                    ordered, percents[0], line
+                )
+                / denominator,
+                line,
+            )
+        if name in (
+            "relative_mean_deviation",
+            "pearson_mode_skewness",
+        ):
+            try:
+                mean = sum(target) / len(target)
+                if name == "relative_mean_deviation":
+                    # 📈 平均絶対偏差を平均の大きさで割る。
+                    if mean == 0:
+                        raise AslRuntimeError(
+                            f"line {line}: 平均が 0 のリストの"
+                            "relative_mean_deviation は"
+                            "求められません"
+                        )
+                    return self._finite_statistic(
+                        sum(
+                            abs(item - mean)
+                            for item in target
+                        )
+                        / len(target)
+                        / abs(mean),
+                        line,
+                    )
+                # 📈 平均と最頻値の差を母集団の標準偏差で
+                # 割る。正なら平均が最頻値より大きい。
+                variance = sum(
+                    (item - mean) ** 2 for item in target
+                ) / len(target)
+                if variance == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: 一定の値だけのリストの"
+                        "pearson_mode_skewness は"
+                        "求められません"
+                    )
+                counts: dict[int | float, int] = {}
+                for item in target:
+                    counts[item] = counts.get(item, 0) + 1
+                highest = max(counts.values())
+                mode = min(
+                    value
+                    for value, count in counts.items()
+                    if count == highest
+                )
+                return self._finite_statistic(
+                    (mean - mode) / math.sqrt(variance),
+                    line,
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "hodges_lehmann_estimator":
+            # 📈 自分自身との組も含めた全ての組の平均の
+            # 中央値。外れ値に強い代表値で、組の数が
+            # 膨らみすぎる場合は知らせる。
+            if (
+                len(target) * (len(target) + 1) // 2
+                > 1000000
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: hodges_lehmann_estimator "
+                    "の要素数が多すぎます"
+                )
+            try:
+                averages = sorted(
+                    (target[first] + target[second]) / 2
+                    for first in range(len(target))
+                    for second in range(first, len(target))
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+            return self._percentile_value(averages, 50, line)
+        if name == "shorth_mean":
+            # 📈 小さい順に並べ、要素の半分より 1 個多い
+            # 値が入る最も短い区間の平均。同点なら小さい
+            # 側の区間を使う。
+            width = len(ordered) // 2 + 1
+            start = min(
+                range(len(ordered) - width + 1),
+                key=lambda position: (
+                    ordered[position + width - 1]
+                    - ordered[position]
+                ),
+            )
+            part = ordered[start : start + width]
+            try:
+                return self._finite_statistic(
+                    sum(part) / width, line
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in (
+            "autocorrelation",
+            "durbin_watson_statistic",
+        ):
+            if len(target) < 2:
+                raise AslRuntimeError(
+                    f"line {line}: {name} には "
+                    "2 個以上の数値が必要です"
+                )
+            lag = 1
+            if name == "autocorrelation":
+                lag = self._require_integer(
+                    values[1], line, name, "ずらす数"
+                )
+                if lag < 1 or lag >= len(target):
+                    raise AslRuntimeError(
+                        f"line {line}: autocorrelation の"
+                        "ずらす数は 1 以上で要素数未満に"
+                        "してください"
+                    )
+            try:
+                mean = sum(target) / len(target)
+                squared = sum(
+                    (item - mean) ** 2 for item in target
+                )
+                if squared == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: 一定の値だけのリストの"
+                        f"{name} は求められません"
+                    )
+                if name == "autocorrelation":
+                    # 📈 ずらした位置同士のずれの積の合計を、
+                    # 全体のずれの 2 乗の合計で割る。
+                    result = sum(
+                        (target[position] - mean)
+                        * (target[position - lag] - mean)
+                        for position in range(
+                            lag, len(target)
+                        )
+                    ) / squared
+                    return max(
+                        -1.0,
+                        min(
+                            1.0,
+                            self._finite_statistic(
+                                result, line
+                            ),
+                        ),
+                    )
+                # 📈 隣り合う値の差の 2 乗の合計を、平均
+                # からのずれの 2 乗の合計で割る。滑らかに
+                # 変わるほど小さく、上下に振れるほど大きい。
+                result = sum(
+                    (target[position] - target[position - 1])
+                    ** 2
+                    for position in range(1, len(target))
+                ) / squared
+                return self._finite_statistic(result, line)
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "weighted_moving_average":
+            window = self._require_integer(
+                values[1], line, name, "窓の大きさ"
+            )
+            if window < 1 or window > len(target):
+                raise AslRuntimeError(
+                    f"line {line}: weighted_moving_average の"
+                    "窓の大きさは 1 以上で要素数以下に"
+                    "してください"
+                )
+            # 📈 窓の中で古い値から新しい値へ 1、2、…と
+            # 大きくなる重みを付ける。窓が 1 なら元の並び。
+            try:
+                denominator = window * (window + 1) / 2
+                return [
+                    self._finite_statistic(
+                        sum(
+                            (offset + 1)
+                            * target[start + offset]
+                            for offset in range(window)
+                        )
+                        / denominator,
+                        line,
+                    )
+                    for start in range(
+                        len(target) - window + 1
+                    )
+                ]
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "cumulative_median":
+            # 📈 先頭からその位置までの中央値を順に返す。
+            # 最後の値は全体の median と一致する。
+            return [
+                self._percentile_value(
+                    sorted(target[:end]), 50, line
+                )
+                for end in range(1, len(target) + 1)
+            ]
         if name == "moving_average":
             window = self._require_integer(
                 values[1], line, name, "窓の大きさ"

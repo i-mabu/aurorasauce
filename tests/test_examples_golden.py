@@ -1800,6 +1800,23 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: Base91 の形ではありません\n"
     ),
+    "assessing.asl": (
+        "AURORA: 0.055585857369545355\n"
+        "AURORA: 0.11465446423974268\n"
+        "AURORA: 0.1064401352862232\n"
+        "AURORA: 0.7272727272727273\n"
+        "AURORA: 2.549019607843137\n"
+        "AURORA: 0.3485915492957746\n"
+        "AURORA: 0.6666666666666666\n"
+        "AURORA: 0.18822917985901572\n"
+        "AURORA: 8.0\n"
+        "AURORA: 7.6\n"
+        "AURORA: 0.25\n"
+        "AURORA: 0.6\n"
+        "AURORA: [4.666666666666667, 6.666666666666667]\n"
+        "AURORA: [3, 4.5, 6, 6.5, 7, 7.5, 8, 8]\n"
+        "AURORA: 不平等回避度は 0 以上です\n"
+    ),
     "cataloguing.asl": (
         "AURORA: key,value\negg,3\nmilk,2\n\n"
         "AURORA: egg=3\nmilk=2\n\n"
