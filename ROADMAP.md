@@ -3006,3 +3006,19 @@
   境界より長い・短い一致の件数と間の部分の長さの幅・中央値
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔐 Phase 153: エンコーディングとハッシュの拡充 11
+
+- ✅ `checksum_elf(文字列)` / `checksum_ap(文字列)` /
+  `checksum_js(文字列)`：ELF・AP・JS のチェックサム
+- ✅ `uu_to_hex(文字列)` / `hex_to_uu(文字列)`：
+  uuencode と 16 進数の相互変換
+- ✅ `encode_caesar(文字列, ずらす数)` /
+  `decode_caesar(文字列, ずらす数)` /
+  `encode_atbash(文字列)` / `decode_atbash(文字列)`：
+  シーザー暗号とアトバシュ暗号
+- ✅ `encode_morse(文字列)` / `decode_morse(文字列)` /
+  `is_valid_morse(文字列)` / `checksum_luhn(文字列)`：
+  モールス信号の往復・判定と Luhn チェック
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
