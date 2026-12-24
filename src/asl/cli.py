@@ -456,6 +456,23 @@ def run_repl(
                     "行の取り除きができます。"
                 )
                 print(
+                    "pattern_matches_are_unique / "
+                    "pattern_all_matches_same で一致の重複と"
+                    "同一の判定、pattern_longest_matches / "
+                    "pattern_shortest_matches で最長・最短の"
+                    "全件、pattern_matches_of_length / "
+                    "pattern_matches_containing / "
+                    "pattern_matches_starting_with / "
+                    "pattern_matches_ending_with で長さ・部分・"
+                    "接頭辞・接尾辞での抽出、pattern_mask_first / "
+                    "pattern_mask_last で最初・最後の一致の"
+                    "マスク、pattern_remove_lines_without_matching "
+                    "で一致しない行の取り除き、"
+                    "pattern_line_numbers_matching で一致する"
+                    "行番号、pattern_average_match_length で"
+                    "一致の長さの平均が分かります。"
+                )
+                print(
                     "hash_sha256(文字列) / hash_sha512(文字列) で"
                     "ハッシュ、encode_base64 / decode_base64、"
                     "encode_hex / decode_hex、encode_url / "

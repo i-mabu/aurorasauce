@@ -1419,6 +1419,26 @@ _BUILTIN_ARITY = {
     "pattern_after_last": (2, 3),
     "pattern_named_group_all": (3, 4),
     "pattern_remove_lines_matching": (2, 3),
+    # 🔎 正規表現の拡充 7（Phase 108）。一致の重複と同一の
+    # 判定、最長・最短の全件、長さ・部分・接頭辞・接尾辞での
+    # 抽出、最初・最後の一致のマスク、一致しない行の取り除き、
+    # 一致する行番号、一致の長さの平均。指定は最後の引数に
+    # 書く。マスクだけ、伏せる文字を省略できるため引数が
+    # 2 個から 4 個までになる（指定だけを書く場合は伏せる
+    # 文字も書く）。
+    "pattern_matches_are_unique": (2, 3),
+    "pattern_all_matches_same": (2, 3),
+    "pattern_longest_matches": (2, 3),
+    "pattern_shortest_matches": (2, 3),
+    "pattern_matches_of_length": (3, 4),
+    "pattern_matches_containing": (3, 4),
+    "pattern_matches_starting_with": (3, 4),
+    "pattern_matches_ending_with": (3, 4),
+    "pattern_mask_first": (2, 3, 4),
+    "pattern_mask_last": (2, 3, 4),
+    "pattern_remove_lines_without_matching": (2, 3),
+    "pattern_line_numbers_matching": (2, 3),
+    "pattern_average_match_length": (2, 3),
     # 🔐 ハッシュと符号化（Phase 28）。文字列を UTF-8 として扱う。
     "hash_sha256": 1,
     "hash_sha512": 1,
@@ -2129,6 +2149,19 @@ _PATTERN_BUILTINS = frozenset(
         "pattern_after_last",
         "pattern_named_group_all",
         "pattern_remove_lines_matching",
+        "pattern_matches_are_unique",
+        "pattern_all_matches_same",
+        "pattern_longest_matches",
+        "pattern_shortest_matches",
+        "pattern_matches_of_length",
+        "pattern_matches_containing",
+        "pattern_matches_starting_with",
+        "pattern_matches_ending_with",
+        "pattern_mask_first",
+        "pattern_mask_last",
+        "pattern_remove_lines_without_matching",
+        "pattern_line_numbers_matching",
+        "pattern_average_match_length",
     }
 )
 
@@ -11583,7 +11616,7 @@ class Evaluator:
             )
         return 0
 
-    # 📌 正規表現（Phase 27 / 42 / 53 / 64 / 75 / 86 / 97）
+    # 📌 正規表現（Phase 27 / 42 / 53 / 64 / 75 / 86 / 97 / 108）
     def _pattern_builtin(
         self, name: str, values: list[object], line: int
     ) -> object:
@@ -11709,6 +11742,7 @@ class Evaluator:
             "pattern_has_exactly",
             "pattern_matches_min_length",
             "pattern_matches_max_length",
+            "pattern_matches_of_length",
         ):
             # 🔎 件数と長さは 0 以上の整数。件数は一致の件数
             # より多くてもよく、長さは両端を含む。
@@ -11718,6 +11752,7 @@ class Evaluator:
                 in (
                     "pattern_matches_min_length",
                     "pattern_matches_max_length",
+                    "pattern_matches_of_length",
                 )
                 else "件数"
             )
@@ -11844,13 +11879,31 @@ class Evaluator:
                     "文字列で書いてください"
                 )
             flag_values = values[3:]
+        elif name in (
+            "pattern_matches_containing",
+            "pattern_matches_starting_with",
+            "pattern_matches_ending_with",
+        ):
+            # 🔎 一致の中身で絞る部分・接頭辞・接尾辞は文字列で
+            # 書く（空の文字列はどの一致にも合う）。
+            label = {
+                "pattern_matches_containing": "部分",
+                "pattern_matches_starting_with": "接頭辞",
+                "pattern_matches_ending_with": "接尾辞",
+            }[name]
+            if not isinstance(values[2], str):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の{label}は"
+                    "文字列で書いてください"
+                )
+            flag_values = values[3:]
         elif name == "pattern_remove_nth":
             # 🔎 取り除くのは n 番目（1 始まり）の一致だけ。
             limit = self._pattern_limit(
                 name, values[2], "何番目か", 1, line
             )
             flag_values = values[3:]
-        elif name == "pattern_mask":
+        elif name in ("pattern_mask", "pattern_mask_first", "pattern_mask_last"):
             # 🔎 伏せる文字は 1 文字だけ。省略時は * で、指定を
             # 書く場合は伏せる文字も書く。
             if len(values) > 2:
@@ -12293,6 +12346,117 @@ class Evaluator:
                 found.group(group_number) or ""
                 for found in found_matches
             ]
+        if name in (
+            "pattern_matches_are_unique",
+            "pattern_all_matches_same",
+            "pattern_longest_matches",
+            "pattern_shortest_matches",
+            "pattern_matches_of_length",
+            "pattern_matches_containing",
+            "pattern_matches_starting_with",
+            "pattern_matches_ending_with",
+            "pattern_mask_first",
+            "pattern_mask_last",
+            "pattern_remove_lines_without_matching",
+            "pattern_line_numbers_matching",
+            "pattern_average_match_length",
+        ):
+            # 🔎 重複が無いかと全部同じかは、一致が 0 件・1 件でも
+            # true にする。最長・最短は同点の全件を現れた順に
+            # 返し、重複も残す。長さ・部分・接頭辞・接尾辞での
+            # 抽出は現れた順を保つ。最初・最後のマスクは一致が
+            # 無ければそのままで、空の部分への一致もそのまま残す。
+            # 行は split_lines と同じ分け方で、行番号は 1 始まり。
+            # 平均は一致が無ければ 0.0 にする。
+            if name in (
+                "pattern_remove_lines_without_matching",
+                "pattern_line_numbers_matching",
+            ):
+                lines = self._split_lines(text)
+                if name == "pattern_remove_lines_without_matching":
+                    return "\n".join(
+                        line_text
+                        for line_text in lines
+                        if pattern.search(line_text) is not None
+                    )
+                result = [
+                    number
+                    for number, line_text in enumerate(lines, 1)
+                    if pattern.search(line_text) is not None
+                ]
+                if len(result) > _PATTERN_RESULT_LIMIT:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果は "
+                        f"{_PATTERN_RESULT_LIMIT} 件までです"
+                    )
+                return result
+            found_matches = list(pattern.finditer(text))
+            if len(found_matches) > _PATTERN_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_PATTERN_RESULT_LIMIT} 件までです"
+                )
+            matches = [found.group() for found in found_matches]
+            if name == "pattern_matches_are_unique":
+                return len(set(matches)) == len(matches)
+            if name == "pattern_all_matches_same":
+                return len(set(matches)) <= 1
+            if name in (
+                "pattern_longest_matches",
+                "pattern_shortest_matches",
+            ):
+                if not matches:
+                    return []
+                lengths = [len(match) for match in matches]
+                target = (
+                    max(lengths)
+                    if name == "pattern_longest_matches"
+                    else min(lengths)
+                )
+                return [
+                    match for match in matches if len(match) == target
+                ]
+            if name == "pattern_matches_of_length":
+                assert limit is not None
+                return [
+                    match for match in matches if len(match) == limit
+                ]
+            if name in (
+                "pattern_matches_containing",
+                "pattern_matches_starting_with",
+                "pattern_matches_ending_with",
+            ):
+                needle = values[2]
+                assert isinstance(needle, str)
+                if name == "pattern_matches_containing":
+                    return [
+                        match for match in matches if needle in match
+                    ]
+                if name == "pattern_matches_starting_with":
+                    return [
+                        match
+                        for match in matches
+                        if match.startswith(needle)
+                    ]
+                return [
+                    match for match in matches if match.endswith(needle)
+                ]
+            if name == "pattern_average_match_length":
+                if not matches:
+                    return 0.0
+                return sum(len(match) for match in matches) / len(matches)
+            if not found_matches:
+                return text
+            found = (
+                found_matches[0]
+                if name == "pattern_mask_first"
+                else found_matches[-1]
+            )
+            return (
+                text[: found.start()]
+                + mask * len(found.group())
+                + text[found.end() :]
+            )
         if name == "pattern_named_groups":
             # 🔎 最初の一致の名前付きグループを辞書で返す。一致
             # しなければ空の辞書、一致しなかったグループは空の

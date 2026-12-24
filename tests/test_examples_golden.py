@@ -1763,6 +1763,22 @@ EXPECTED = {
         "AURORA: 3.5355339059327378\n"
         "AURORA: ありません\n"
     ),
+    "sifting.asl": (
+        "AURORA: false\n"
+        "AURORA: true\n"
+        'AURORA: ["100"]\n'
+        'AURORA: ["3"]\n'
+        'AURORA: ["12", "12"]\n'
+        'AURORA: ["ab12", "ef12"]\n'
+        'AURORA: ["ab12"]\n'
+        'AURORA: ["cd34"]\n'
+        "AURORA: 卵**個、牛乳3本、卵12個、砂糖100g\n"
+        "AURORA: 卵12個、牛乳3本、卵12個、砂糖###g\n"
+        "AURORA: 卵\n卵焼き\n"
+        "AURORA: [1, 3]\n"
+        "AURORA: 2.0\n"
+        "AURORA: 長さは 0 以上です\n"
+    ),
     "registering.asl": (
         'AURORA: {"name": "egg", "count": "3"}\n'
         '{"name": "milk", "count": "2"}\n\n'
