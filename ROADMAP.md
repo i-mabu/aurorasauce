@@ -2426,3 +2426,24 @@
   隣り合う数値の和・積
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📖 Phase 125: 辞書の拡充 10
+
+- ✅ `keys_at_least_value(dict, しきい値)` /
+  `keys_at_most_value(dict, しきい値)`：
+  値がしきい値以上・以下のキーの一覧
+  （同じ値のキーも含める）
+- ✅ `center_entries(dict)` / `every_nth_entry(dict, 間隔)`：
+  中央の組と間隔ごとの組の抽出
+- ✅ `reverse_range_entries(dict, 開始位置, 終了位置)` /
+  `wrap_values(dict, 前, 後ろ)`：
+  範囲の逆順と文字列値の囲み
+- ✅ `negate_values(dict)` / `absolute_values(dict)` /
+  `reciprocal_values(dict)`：
+  符号の反転・絶対値・逆数への変換
+- ✅ `count_positive_values(dict)` /
+  `count_negative_values(dict)` / `count_zero_values(dict)` /
+  `average_value_length(dict)`：
+  正・負・0 の件数と値の長さの平均
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## v2.22.0（2026-12-24）
+
+### 追加
+
+- 📖 辞書の拡充 10（Phase 125）：検索は `keys_at_least_value(dict, しきい値)` / `keys_at_most_value(dict, しきい値)` で値がしきい値以上・以下のキーの一覧が求められます（対象は有限の数値だけの辞書で、しきい値と同じ値のキーも含め、並びは元の順）。抽出は `center_entries(dict)` で中央の組（奇数個なら真ん中の 1 組、偶数個なら真ん中の 2 組。空の辞書はエラー）、`every_nth_entry(dict, 間隔)` で先頭の組から間隔ごとの組（間隔は 1 以上）が得られます。変換は `reverse_range_entries(dict, 開始位置, 終了位置)` で開始位置から終了位置の手前までの組だけの逆順（位置は 0 始まりで範囲外はエラー、空の範囲は写し）、`wrap_values(dict, 前に付ける文字列, 後ろに付ける文字列)` で文字列の値の前後への文字列の追加（付ける文字列は空でもよい）、`negate_values(dict)` / `absolute_values(dict)` / `reciprocal_values(dict)` で数値の符号の反転・絶対値・逆数への変換（対象は有限の数値だけの辞書で、0 の逆数はエラー）ができます。集計は `count_positive_values(dict)` / `count_negative_values(dict)` / `count_zero_values(dict)` で正・負・0 の値の件数（空の辞書は 0）、`average_value_length(dict)` で値の長さの平均（対象は文字列・リスト・辞書の値だけで、空の辞書はエラー）が求められます。元の辞書は変えない。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#125）
+- 🧪 サンプル `examples/inventorying.asl` を追加
+
+### 変更
+
+- 📖 バージョンを `2.21.0` から `2.22.0` に更新（`asl --version` の表示も `asl 2.22.0` になる）
+
 ## v2.21.0（2026-12-24）
 
 ### 追加
