@@ -2599,3 +2599,27 @@
   新しい値ほど重い移動平均と累積中央値
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🎲 Phase 133: 乱数の拡充 10
+
+- ✅ `random_exponential_power(形, 尺度)` /
+  `random_moyal(位置, 尺度)` /
+  `random_asymmetric_laplace(位置, 尺度, 偏り)`：
+  指数べき分布・モヤル分布・非対称ラプラス分布
+- ✅ `random_hermite(平均, 平均)` /
+  `random_polya_aeppli(平均, 確率)` /
+  `random_neyman_type_a(平均, 内側の平均)`：
+  まとまりで数える分布
+- ✅ `random_discrete_uniform(下限, 上限)` /
+  `random_truncated_exponential(率, 下限, 上限)`：
+  範囲の決まった抽選
+- ✅ `random_shuffle_prefix(list)` /
+  `random_shuffle_suffix(list)` /
+  `random_rotate_prefix(list)` /
+  `random_rotate_suffix(list)`：
+  先頭・末尾だけの並び替えと回転
+- ✅ `random_interleave_halves(list)`：
+  前半と後半の交互の混ぜ合わせ
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
+
