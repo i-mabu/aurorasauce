@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99 + Phase 100 + Phase 101 + Phase 102 + Phase 103）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99 + Phase 100 + Phase 101 + Phase 102 + Phase 103 + Phase 104）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -1603,6 +1603,40 @@
   （`try` / `rescue` で受け止められる）。対話モードでも
   同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
+- 組み込みレシピ `find_any(文字列, 候補)` /
+  `find_last_any(文字列, 候補)` /
+  `count_any(文字列, 候補)` /
+  `replace_any(文字列, 候補, 置き換え)` /
+  `remove_any(文字列, 候補)` /
+  `split_any(文字列, 候補)` /
+  `trim_chars(文字列, 文字)` /
+  `trim_left_chars(文字列, 文字)` /
+  `trim_right_chars(文字列, 文字)` /
+  `hiragana_to_katakana(文字列)` /
+  `katakana_to_hiragana(文字列)` /
+  `is_hiragana(文字列)` / `is_katakana(文字列)`：
+  文字列の拡充 9。検索は候補のどれかが現れる
+  最初・最後の位置（0 始まり、無ければ -1、
+  最後の位置は重なる出現も数える）と、左から
+  重ならないように数えた出現回数。変換は
+  候補に合う部分の全部の置き換え・取り除き・
+  分割（区切りの前後の空の要素も残す）。
+  候補は空でない文字列のリストで、重複は
+  1 つに数え、同じ位置では一番長い候補を
+  優先する。候補が空のリストなら位置は -1、
+  回数は 0、置き換えと取り除きはそのまま、
+  分割は全体が 1 つの要素。指定した文字の
+  取り除きは、その文字のどれかである間だけ
+  先頭・末尾から取り除く（文字が空なら
+  そのまま）。かなの変換は対応する文字だけを
+  変え、長音符・漢字・英字などはそのまま。
+  判定は全ての文字がひらがな・カタカナだけか
+  （長音符と中黒はどちらでもなく、空の
+  文字列は `false`）。形の違う入力や引数の
+  個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した
+  場合はそちらが優先される。予約語ではない
 - 組み込みレシピ `keys_starting_with(dict, 接頭辞)` /
   `keys_ending_with(dict, 接尾辞)` /
   `keys_containing(dict, 部分)` /

@@ -1975,3 +1975,26 @@
   二乗平均平方根
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔤 Phase 104: 文字列の拡充 9
+
+- ✅ `find_any(文字列, 候補)` /
+  `find_last_any(文字列, 候補)` /
+  `count_any(文字列, 候補)`：候補の検索
+  （同じ位置では一番長い候補を優先）
+- ✅ `replace_any(文字列, 候補, 置き換え)` /
+  `remove_any(文字列, 候補)` /
+  `split_any(文字列, 候補)`：候補による
+  置き換え・取り除き・分割
+- ✅ `trim_chars(文字列, 文字)` /
+  `trim_left_chars(文字列, 文字)` /
+  `trim_right_chars(文字列, 文字)`：
+  指定した文字の取り除き
+- ✅ `hiragana_to_katakana(文字列)` /
+  `katakana_to_hiragana(文字列)`：
+  ひらがなとカタカナの変換
+- ✅ `is_hiragana(文字列)` /
+  `is_katakana(文字列)`：かなの判定
+  （長音符と中黒はどちらでもない）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
