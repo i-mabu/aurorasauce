@@ -1614,3 +1614,30 @@
   渡せない）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧺 Phase 91: リストの拡充 7
+
+- ✅ `index_of_sublist(list, list)` /
+  `last_index_of_sublist(list, list)` /
+  `count_sublist(list, list)`：連続した部分の最初・最後の
+  位置（無ければ -1）と、重なりも含めた件数。空の並びは
+  最初が 0、最後が要素数、件数が要素数 + 1
+- ✅ `replace_sublist(list, list, list)` /
+  `remove_sublist(list, list)`：連続した部分の置換と
+  取り除き（左から順に重ならない場所だけ。探す並びは
+  空にできず、結果は 1000000 個まで）
+- ✅ `duplicate_values(list)` / `singleton_values(list)` /
+  `values_with_count(list, 個数)`：2 回以上・1 回だけ・
+  指定の個数だけ現れる値（最初に現れた順。個数は 1 以上）
+- ✅ `has_duplicates(list)` / `all_distinct(list)`：
+  重複があるか・全部別々の値かの判定（空のリストは
+  重複なし・全部別々）
+- ✅ `adjacent_pairs(list)`：隣り合う要素の組のリスト
+  （要素が 2 個未満なら空のリスト）。`expand_runs(list)`：
+  `[値, 個数]` の組の展開（`runs_of` の逆向き。個数は
+  0 以上、結果は 1000000 個まで）
+- ✅ `nth_from_end(list, 位置)`：末尾からの取り出し
+  （位置は 0 始まりで 0 が末尾。範囲外はエラー）
+- ✅ 元のリストは変えない。値の比べ方は `==` と同じ
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
