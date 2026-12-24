@@ -1406,6 +1406,22 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: 空のリストでは求められません\n"
     ),
+    "selecting.asl": (
+        'AURORA: ["12", "3"]\n'
+        'AURORA: ["2", "100"]\n'
+        'AURORA: ["3", "2"]\n'
+        "AURORA: 卵12個、牛乳本、卵個、砂糖100g\n"
+        "AURORA: 卵12個、牛乳X本、卵X個、砂糖100g\n"
+        'AURORA: {"卵": 3, "牛乳": 2, "砂糖": 1}\n'
+        "AURORA: 卵\n"
+        "AURORA: 牛乳\n"
+        "AURORA: 2\n"
+        "AURORA: 1\n"
+        "AURORA: 卵\n"
+        "AURORA: 卵焼き\n"
+        "AURORA: [[0, 4], [11, 15]]\n"
+        "AURORA: 終了は開始以上です\n"
+    ),
 }
 
 

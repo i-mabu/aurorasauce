@@ -381,6 +381,22 @@ def run_repl(
                     "グループの有無が分かります。"
                 )
                 print(
+                    "pattern_take_matches / "
+                    "pattern_drop_matches で件数を限った抽出、"
+                    "pattern_matches_between で範囲の抽出、"
+                    "pattern_remove_between / "
+                    "pattern_replace_between で範囲の取り除きと"
+                    "置換、pattern_match_frequencies / "
+                    "pattern_most_common_match / "
+                    "pattern_least_common_match で出現回数の集計、"
+                    "pattern_count_lines_matching / "
+                    "pattern_count_lines_without_matching で"
+                    "行の件数、pattern_first_line_matching / "
+                    "pattern_last_line_matching で最初・最後の行、"
+                    "pattern_group_spans_all でグループの範囲の"
+                    "全件が分かります。"
+                )
+                print(
                     "hash_sha256(文字列) / hash_sha512(文字列) で"
                     "ハッシュ、encode_base64 / decode_base64、"
                     "encode_hex / decode_hex、encode_url / "
