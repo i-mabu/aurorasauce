@@ -2963,3 +2963,24 @@
   大きさの範囲内のファイルの一覧と件数
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧾 Phase 151: データ形式の拡充 13
+
+- ✅ `key_values_to_toml(文字列)` /
+  `toml_to_key_values(文字列)` /
+  `query_string_to_toml(文字列)` /
+  `toml_to_query_string(文字列)`：
+  キーと値・クエリ文字列と平らな TOML の変換
+- ✅ `ini_section_values(文字列, セクション)` /
+  `toml_section_values(文字列, 表)` /
+  `query_string_values(文字列)` /
+  `key_values_values(文字列)`：値の取り出し
+- ✅ `first_third_json_lines(文字列)` /
+  `middle_third_json_lines(文字列)` /
+  `last_third_json_lines(文字列)`：
+  JSON Lines の 3 等分
+- ✅ `reverse_sort_range_json_lines(文字列, 開始位置, 終了位置)` /
+  `adjacent_json_line_length_differences(文字列)`：
+  範囲の中だけの降順と隣り合う件の長さの差
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
