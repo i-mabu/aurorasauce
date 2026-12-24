@@ -1928,3 +1928,27 @@
   パーミル（1000 分率）の変換
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧺 Phase 102: リストの拡充 8
+
+- ✅ `remove_last_value(list, 値)` /
+  `replace_first_value(list, 値, 新しい値)` /
+  `replace_last_value(list, 値, 新しい値)`：
+  最後の値の取り除きと最初・最後の値だけの
+  置き換え（値が無ければエラー）
+- ✅ `trim_start_value(list, 値)` /
+  `trim_end_value(list, 値)`：先頭・末尾に
+  続く同じ値の取り除き
+- ✅ `group_consecutive(list)` /
+  `split_into(list, 個数)` /
+  `windows_with_step(list, 大きさ, 間隔)`：
+  連続した同じ値の組分け、均等な切り分け、
+  間隔を空けた窓
+- ✅ `run_lengths(list)` / `run_values(list)` /
+  `count_common(list, list)`：連続の長さと値、
+  共通する種類の件数
+- ✅ `is_subset(list, list)` /
+  `is_disjoint(list, list)`：包含と
+  共通なしの判定
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
