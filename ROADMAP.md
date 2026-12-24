@@ -2794,3 +2794,22 @@
   `is_valid_utf7(文字列)`：UTF-7 との往復と判定
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📈 Phase 143: 統計の拡充 11
+
+- ✅ `interpercentile_range(list, 高い側, 低い側)` /
+  `decile_ratio(list)` / `quartile_ratio(list)`：
+  百分位数の差と、十分位数・四分位数の比
+- ✅ `coefficient_of_quartile_variation(list)` /
+  `coefficient_of_range_variation(list)`：相対的な散らばり
+- ✅ `trimmed_variance(list, 割合)` /
+  `winsorized_variance(list, 割合)` /
+  `trimmed_standard_deviation(list, 割合)`：
+  両端を取り除いた・寄せた値のばらつき
+- ✅ `qn_scale_estimator(list)` /
+  `sn_scale_estimator(list)`：外れ値に強い尺度
+- ✅ `normalized_entropy(list)` /
+  `renyi_entropy(list, 次数)` /
+  `effective_number_of_species(list)`：割合の散らばり
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
