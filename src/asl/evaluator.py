@@ -1126,6 +1126,20 @@ _BUILTIN_ARITY = {
     "random_rotate_prefix": 1,
     "random_rotate_suffix": 1,
     "random_interleave_halves": 1,
+    # 🎲 乱数の拡充 11（Phase 144）。分布・抽選・並び替え。
+    "random_lindley": 1,
+    "random_pert": 3,
+    "random_trapezoidal": 4,
+    "random_benford": 0,
+    "random_discrete_weibull": 2,
+    "random_discrete_laplace": 1,
+    "random_folded_normal": 2,
+    "random_truncated_laplace": 4,
+    "random_shuffle_even": 1,
+    "random_shuffle_odd": 1,
+    "random_shuffle_pairs": 1,
+    "random_permute_blocks": 2,
+    "random_tournament": 1,
     "today": 0,
     "now": 0,
     "date": 3,
@@ -3180,6 +3194,19 @@ _RANDOM_BUILTINS = frozenset(
         "random_rotate_prefix",
         "random_rotate_suffix",
         "random_interleave_halves",
+        "random_lindley",
+        "random_pert",
+        "random_trapezoidal",
+        "random_benford",
+        "random_discrete_weibull",
+        "random_discrete_laplace",
+        "random_folded_normal",
+        "random_truncated_laplace",
+        "random_shuffle_even",
+        "random_shuffle_odd",
+        "random_shuffle_pairs",
+        "random_permute_blocks",
+        "random_tournament",
     }
 )
 
@@ -24010,6 +24037,14 @@ class Evaluator:
             "random_neyman_type_a",
             "random_discrete_uniform",
             "random_truncated_exponential",
+            "random_lindley",
+            "random_pert",
+            "random_trapezoidal",
+            "random_benford",
+            "random_discrete_weibull",
+            "random_discrete_laplace",
+            "random_folded_normal",
+            "random_truncated_laplace",
         ):
             return self._random_distribution_builtin(name, values, line)
         if name == "random_order":
@@ -24501,6 +24536,84 @@ class Evaluator:
                 if index < len(second):
                     result.append(second[index])
             return result
+        if name in ("random_shuffle_even", "random_shuffle_odd"):
+            # 🎲 偶数位置・奇数位置（0 始まり）の要素だけを
+            # その位置同士で並び替える。他の位置の要素と
+            # 元のリストは変えない。
+            offset = 0 if name == "random_shuffle_even" else 1
+            positions = list(range(offset, len(items), 2))
+            part = [items[position] for position in positions]
+            for index in range(len(part) - 1, 0, -1):
+                chosen = self._random_below(index + 1)
+                part[index], part[chosen] = (
+                    part[chosen],
+                    part[index],
+                )
+            shuffled = list(items)
+            for position, item in zip(positions, part, strict=True):
+                shuffled[position] = item
+            return shuffled
+        if name == "random_shuffle_pairs":
+            # 🎲 隣り合う組ごとに、半々の確率で入れ替える。
+            # 奇数個では最後の要素はそのまま。元のリストは
+            # 変えない。
+            paired = list(items)
+            for index in range(0, len(paired) - 1, 2):
+                if self._random_unit() < 0.5:
+                    paired[index], paired[index + 1] = (
+                        paired[index + 1],
+                        paired[index],
+                    )
+            return paired
+        if name == "random_permute_blocks":
+            size = self._require_integer(
+                values[1], line, name, "大きさ"
+            )
+            if size < 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の大きさは 1 以上で"
+                    "書いてください"
+                )
+            # 🎲 大きさごとの塊に分け、塊の中の順序を保った
+            # まま塊同士を並び替える。最後の塊だけ短くても
+            # よい。元のリストは変えない。
+            blocks = [
+                items[index : index + size]
+                for index in range(0, len(items), size)
+            ]
+            for index in range(len(blocks) - 1, 0, -1):
+                chosen = self._random_below(index + 1)
+                blocks[index], blocks[chosen] = (
+                    blocks[chosen],
+                    blocks[index],
+                )
+            return [
+                item for block in blocks for item in block
+            ]
+        if name == "random_tournament":
+            # 🎲 並び替えてから 2 つずつの組にし、各組から
+            # 半々の確率で勝ち残りを 1 つ選ぶ。奇数個では
+            # 最後の 1 つがそのまま勝ち残る。要素が 2 個
+            # 未満なら写しをそのまま返す。元のリストは
+            # 変えない。
+            entrants = list(items)
+            if len(entrants) < 2:
+                return entrants
+            for index in range(len(entrants) - 1, 0, -1):
+                chosen = self._random_below(index + 1)
+                entrants[index], entrants[chosen] = (
+                    entrants[chosen],
+                    entrants[index],
+                )
+            winners: list[object] = []
+            for index in range(0, len(entrants) - 1, 2):
+                if self._random_unit() < 0.5:
+                    winners.append(entrants[index])
+                else:
+                    winners.append(entrants[index + 1])
+            if len(entrants) % 2 == 1:
+                winners.append(entrants[-1])
+            return winners
         if name == "random_partition":
             groups = self._require_integer(
                 values[1], line, name, "グループ数"
@@ -26306,6 +26419,265 @@ class Evaluator:
             else:
                 span = -math.expm1(-rate * width)
                 result = low - math.log1p(-unit * span) / rate
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return max(low, min(high, result))
+        if name == "random_lindley":
+            rate = self._finite_bound(values[0], line, name, "率")
+            if rate <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の率は正の数値で"
+                    "書いてください"
+                )
+            # 🎲 リンドレー分布。指数分布と、形 2 のガンマ
+            # 分布の混ぜ合わせで、0 以上の値になる。
+            if self._random_unit() < rate / (1.0 + rate):
+                result = -math.log(
+                    1.0 - self._random_unit()
+                ) / rate
+            else:
+                result = self._random_gamma_shape(2.0) / rate
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_pert":
+            low = self._finite_bound(values[0], line, name, "下限")
+            mode = self._finite_bound(
+                values[1], line, name, "最頻値"
+            )
+            high = self._finite_bound(
+                values[2], line, name, "上限"
+            )
+            if low > mode or mode > high:
+                raise AslRuntimeError(
+                    f"line {line}: {name} は下限 <= 最頻値 <= "
+                    "上限で書いてください"
+                )
+            width = high - low
+            if not math.isfinite(width):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の範囲が大きすぎます"
+                )
+            # 🎲 PERT 分布。下限から上限までの範囲で、
+            # 最頻値のあたりに出やすい。範囲が 0 でも
+            # 生成器は進める。
+            if width == 0:
+                self._random_unit()
+                return low
+            first_shape = 1.0 + 4.0 * (mode - low) / width
+            second_shape = 1.0 + 4.0 * (high - mode) / width
+            first = self._random_gamma_shape(first_shape)
+            second = self._random_gamma_shape(second_shape)
+            total = first + second
+            if total <= 0 or not math.isfinite(total):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            result = low + width * first / total
+            return max(low, min(high, result))
+        if name == "random_trapezoidal":
+            low = self._finite_bound(values[0], line, name, "下限")
+            left_mode = self._finite_bound(
+                values[1], line, name, "左の最頻値"
+            )
+            right_mode = self._finite_bound(
+                values[2], line, name, "右の最頻値"
+            )
+            high = self._finite_bound(
+                values[3], line, name, "上限"
+            )
+            if (
+                low > left_mode
+                or left_mode > right_mode
+                or right_mode > high
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: {name} は下限 <= 左の最頻値 "
+                    "<= 右の最頻値 <= 上限で書いてください"
+                )
+            width = high - low
+            flat = right_mode - left_mode
+            if not math.isfinite(width) or not math.isfinite(flat):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の範囲が大きすぎます"
+                )
+            # 🎲 台形分布。左の最頻値から右の最頻値までは
+            # 平らで、両端へ向けて直線的に減る。範囲が 0
+            # でも生成器は進める。
+            unit = self._random_unit()
+            if width == 0:
+                return low
+            height = 2.0 / (width + flat)
+            left_area = (left_mode - low) * height / 2.0
+            flat_area = flat * height
+            if unit < left_area:
+                result = low + math.sqrt(
+                    2.0 * unit * (left_mode - low) / height
+                )
+            elif unit < left_area + flat_area:
+                result = left_mode + (unit - left_area) / height
+            else:
+                result = high - math.sqrt(
+                    2.0
+                    * (1.0 - unit)
+                    * (high - right_mode)
+                    / height
+                )
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return max(low, min(high, result))
+        if name == "random_benford":
+            # 🎲 ベンフォードの法則に従う先頭の数字（1 から
+            # 9）。小さい数字ほど出やすい。
+            unit = self._random_unit()
+            running = 0.0
+            for digit in range(1, 10):
+                running += math.log10(1.0 + 1.0 / digit)
+                if unit < running:
+                    return digit
+            return 9
+        if name == "random_discrete_weibull":
+            survival = self._finite_bound(
+                values[0], line, name, "残る割合"
+            )
+            shape = self._finite_bound(
+                values[1], line, name, "形"
+            )
+            if survival < 0 or survival >= 1 or shape <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の残る割合は 0 以上 "
+                    "1 未満、形は正の数値で書いてください"
+                )
+            # 🎲 離散ワイブル分布。0 以上の整数で、残る割合
+            # が 0 なら常に 0（生成器は進める）。
+            unit = self._random_unit()
+            if survival == 0:
+                return 0
+            try:
+                drawn = (
+                    math.log(1.0 - unit) / math.log(survival)
+                ) ** (1.0 / shape)
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                ) from None
+            if not math.isfinite(drawn) or drawn > 10000000:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return int(math.floor(drawn))
+        if name == "random_discrete_laplace":
+            probability = self._probability(values[0], line, name)
+            if probability == 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の確率は 0 より大きく"
+                    "書いてください"
+                )
+            # 🎲 離散ラプラス分布。成功までの失敗回数を
+            # 2 つ引き、その差を返すので負にもなる。
+            # 確率が 1 なら常に 0（生成器は進める）。
+            counts: list[int] = []
+            for _ in range(2):
+                unit = self._random_unit()
+                if probability == 1:
+                    counts.append(0)
+                else:
+                    drawn = math.floor(
+                        math.log(1.0 - unit)
+                        / math.log(1.0 - probability)
+                    )
+                    if drawn > 10000000:
+                        raise AslRuntimeError(
+                            f"line {line}: {name} の結果が"
+                            "大きすぎます"
+                        )
+                    counts.append(int(drawn))
+            return counts[0] - counts[1]
+        if name == "random_folded_normal":
+            mean = self._finite_bound(values[0], line, name, "平均")
+            deviation = self._finite_bound(
+                values[1], line, name, "標準偏差"
+            )
+            if deviation < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の標準偏差は 0 以上で"
+                    "書いてください"
+                )
+            # 🎲 折り返し正規分布。正規分布の値を 0 で
+            # 折り返すので、0 以上の値になる。標準偏差が
+            # 0 でも生成器は進める。
+            result = abs(
+                mean + deviation * self._random_standard_normal()
+            )
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_truncated_laplace":
+            location = self._finite_bound(
+                values[0], line, name, "位置"
+            )
+            scale = self._finite_bound(
+                values[1], line, name, "尺度"
+            )
+            low = self._finite_bound(values[2], line, name, "下限")
+            high = self._finite_bound(
+                values[3], line, name, "上限"
+            )
+            if scale < 0 or low > high:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の尺度は 0 以上、下限は"
+                    "上限以下で書いてください"
+                )
+            width = high - low
+            if not math.isfinite(width):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の範囲が大きすぎます"
+                )
+            # 🎲 下限から上限までの範囲だけに出るラプラス
+            # 分布。尺度が 0 なら位置を範囲へ寄せた値、
+            # 範囲が 0 ならその値。どちらでも生成器は
+            # 進める。
+            unit = self._random_unit()
+            if width == 0:
+                return low
+            if scale == 0:
+                return max(low, min(high, location))
+            if low >= location:
+                # 🎲 範囲が位置より右だけなら、切り取った
+                # 指数分布と同じ形になる。
+                span = -math.expm1(-width / scale)
+                result = low - scale * math.log1p(-unit * span)
+            elif high <= location:
+                # 🎲 範囲が位置より左だけなら、右端から
+                # 切り取った指数分布を引いた形になる。
+                span = -math.expm1(-width / scale)
+                result = high + scale * math.log1p(-unit * span)
+            else:
+                lower = 0.5 * math.exp((low - location) / scale)
+                upper = 1.0 - 0.5 * math.exp(
+                    -(high - location) / scale
+                )
+                point = lower + unit * (upper - lower)
+                if point <= 0:
+                    return low
+                if point >= 1:
+                    return high
+                if point < 0.5:
+                    result = location + scale * math.log(
+                        2.0 * point
+                    )
+                else:
+                    result = location - scale * math.log(
+                        2.0 * (1.0 - point)
+                    )
             if not math.isfinite(result):
                 raise AslRuntimeError(
                     f"line {line}: {name} の結果が大きすぎます"
