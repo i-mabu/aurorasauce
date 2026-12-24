@@ -2535,3 +2535,25 @@
   組と表の件数の集計
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔎 Phase 130: 正規表現の拡充 9
+
+- ✅ `pattern_center_matches(文字列, パターン)` /
+  `pattern_every_nth_match(文字列, パターン, 間隔)` /
+  `pattern_matches_length_between(文字列, パターン, 短い側, 長い側)` /
+  `pattern_nth_from_end_match(文字列, パターン, 何番目か)`：
+  中央・n 個おき・長さの範囲・後ろからの抽出
+- ✅ `pattern_reverse_each_match(文字列, パターン)` /
+  `pattern_sort_matches_by_length(文字列, パターン)`：
+  一致ごとの反転と長さ順の並び替え
+- ✅ `pattern_wrap_nth_match(文字列, パターン, 何番目か, 前, 後ろ)` /
+  `pattern_mask_between(文字列, パターン, 開始, 終了[, 伏せる文字])`：
+  n 番目の囲みと範囲のマスク
+- ✅ `pattern_count_empty_matches(文字列, パターン)` /
+  `pattern_count_nonempty_matches(文字列, パターン)` /
+  `pattern_max_match_length(文字列, パターン)` /
+  `pattern_min_match_length(文字列, パターン)` /
+  `pattern_total_gap_length(文字列, パターン)`：
+  空・空でない一致の件数、長さの最大・最小、間の部分の合計
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

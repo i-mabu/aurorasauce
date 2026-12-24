@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v2.26.0 |
+| バージョン | v2.27.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -781,6 +781,8 @@
 - `asl run examples/pathway.asl` による実行例
 - 🧾 データ形式の拡充 9（Phase 129）：変換は `key_values_to_json_lines(文字列)` / `json_lines_to_key_values(文字列)` でキーと値の行と JSON Lines、`query_string_to_json_lines(文字列)` / `json_lines_to_query_string(文字列)` でクエリ文字列と JSON Lines を行き来できます（1 件は `key`・`value` の辞書で、値は文字列のまま。余分・不足した項目、文字列でない値、重なったキー、キーと値の行で使えないキー・値の前後の空白、クエリ文字列で空のキーはエラー。空の入力は空の文字列）。`toml_to_csv(文字列[, 区切り])` / `csv_to_toml(文字列[, 区切り])` で TOML と CSV を変換できます（CSV の見出しは `section,key,value` で、キーが無い表はキーと値が空の行として残る。TOML の一番上の値は表だけ、表の中の値は文字列・数値・真偽値だけ。重なったキー、使えないセクション名・キーはエラー。CSV から TOML の値は文字列になり、見出しだけの CSV は空の文字列、空の TOML は見出しだけの CSV）。抽出は `query_string_keys(文字列)` / `key_values_keys(文字列)` でキーを現れた順に、`toml_section_keys(文字列, 表)` で表のキーを現れた順に（無い表・表でない値はエラー）、`json_lines_values(文字列, キー)` で辞書の件から指定したキーの値を順に取り出せます（辞書でない件・キーが無い件・空のキーはエラー、空の JSON Lines は空のリスト）。集計は `count_query_string_pairs(文字列)` / `count_key_values(文字列)` で組の数、`count_toml_sections(文字列)` で一番上の表の数が分かります（空の入力は 0）。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/archiving.asl` による実行例
+- 🔎 正規表現の拡充 9（Phase 130）：抽出は `pattern_center_matches(文字列, パターン)` で中央の一致（奇数件なら真ん中の 1 件、偶数件なら真ん中の 2 件。一致が無ければ空のリスト）、`pattern_every_nth_match(文字列, パターン, 間隔)` で最初の一致から n 個おきの一致（間隔は 1 以上で、1 個おきは全件）、`pattern_matches_length_between(文字列, パターン, 短い側の長さ, 長い側の長さ)` で長さが範囲内の一致（長さは 0 以上で両端を含む）、`pattern_nth_from_end_match(文字列, パターン, 何番目か)` で後ろから n 番目の一致（1 始まりで、対象が無ければ空の文字列）が取り出せます。変換は `pattern_reverse_each_match(文字列, パターン)` で一致した部分ごとに文字を逆にし、`pattern_sort_matches_by_length(文字列, パターン)` で一致を長さの短い順に並び替えられます（同じ長さでは現れた順を保つ）。置換は `pattern_wrap_nth_match(文字列, パターン, 何番目か, 前に付ける文字列, 後ろに付ける文字列)` でn 番目の一致だけを前後から囲み（空の部分への一致も囲み、対象が無ければそのまま）、`pattern_mask_between(文字列, パターン, 開始, 終了[, 伏せる文字])` で n 番目から m 番目まで（どちらも 1 始まりで両端を含む）の一致だけを同じ文字数の伏せ字にできます（省略時は `*`、伏せる文字は 1 文字。範囲に一致が無ければそのまま）。集計は `pattern_count_empty_matches(文字列, パターン)` / `pattern_count_nonempty_matches(文字列, パターン)` で空の部分への一致と空でない一致の件数、`pattern_max_match_length(文字列, パターン)` / `pattern_min_match_length(文字列, パターン)` で一致の長さの最大・最小（一致が無ければ -1 で、空の部分への一致の 0 と区別する）、`pattern_total_gap_length(文字列, パターン)` で一致と一致の間の部分の長さの合計（最初と最後の外側は含めず、一致が 1 件以下なら 0）が求められます。指定（`"i"` / `"m"` / `"s"`）は最後の引数に書けますが、範囲のマスクで指定を書く場合は伏せる文字も書きます。指定や上限・重いパターンの拒否などの決まりは Phase 27 と同じです。間隔・長さ・何番目か・開始・終了・伏せる文字・前後に付ける文字列の形の違い、終了が開始より小さい指定、長い側の長さが短い側より小さい指定、文字列でない引数や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/gleaning.asl` による実行例
 - `asl run examples/sampling.asl` による実行例
 - `asl run examples/gauging.asl` による実行例
 - `asl run examples/identifying.asl` による実行例
