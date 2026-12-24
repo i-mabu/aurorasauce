@@ -2217,3 +2217,21 @@
   値の長さごとの件数、合計、最長・最短のキー
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔤 Phase 115: 文字列の拡充 10
+
+- ✅ `take_words(文字列, 単語数)` /
+  `drop_words(文字列, 単語数)` /
+  `take_lines(文字列, 行数)` /
+  `drop_lines(文字列, 行数)`：
+  先頭の単語・行の取り出しと取り除き
+  （個数は 0 以上で、ある分だけを返す）
+- ✅ `reverse_lines(文字列)` / `sort_chars(文字列)` /
+  `unique_words(文字列)` / `unique_chars(文字列)`：
+  行の逆順、文字の並び替え、重複の除去
+- ✅ `longest_line(文字列)` / `shortest_line(文字列)` /
+  `line_lengths(文字列)` / `word_lengths(文字列)` /
+  `count_unique_words(文字列)`：
+  最長・最短の行、長さのリスト、単語の種類数
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
