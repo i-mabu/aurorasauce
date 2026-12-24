@@ -772,6 +772,23 @@ _BUILTIN_ARITY = {
     "count_equal_pairs": 1,
     "adjacent_sums": 1,
     "adjacent_products": 1,
+    # 🧺 リストの拡充 11（Phase 135）。前半・後半と偶数・
+    # 奇数位置の抽出、局所的な最大・最小、最小・最大要素の
+    # 取り除き、範囲の並び替えと回転、隣り合う比、符号の
+    # 変化と範囲内の件数。
+    "first_half": 1,
+    "second_half": 1,
+    "even_index_elements": 1,
+    "odd_index_elements": 1,
+    "local_maxima": 1,
+    "local_minima": 1,
+    "remove_min_element": 1,
+    "remove_max_element": 1,
+    "sort_range": 3,
+    "rotate_range": 4,
+    "adjacent_ratios": 1,
+    "count_sign_changes": 1,
+    "count_between": 3,
     "floor": 1,
     "ceil": 1,
     "trunc": 1,
@@ -3219,6 +3236,19 @@ _COLLECTION_BUILTINS = frozenset(
         "count_equal_pairs",
         "adjacent_sums",
         "adjacent_products",
+        "first_half",
+        "second_half",
+        "even_index_elements",
+        "odd_index_elements",
+        "local_maxima",
+        "local_minima",
+        "remove_min_element",
+        "remove_max_element",
+        "sort_range",
+        "rotate_range",
+        "adjacent_ratios",
+        "count_sign_changes",
+        "count_between",
     }
 )
 
@@ -8512,6 +8542,22 @@ class Evaluator:
             "adjacent_products",
         ):
             return self._list_expansion10_builtin(name, values, line)
+        if name in (
+            "first_half",
+            "second_half",
+            "even_index_elements",
+            "odd_index_elements",
+            "local_maxima",
+            "local_minima",
+            "remove_min_element",
+            "remove_max_element",
+            "sort_range",
+            "rotate_range",
+            "adjacent_ratios",
+            "count_sign_changes",
+            "count_between",
+        ):
+            return self._list_expansion11_builtin(name, values, line)
         if name == "range_list":
             return self._range_list_builtin(values, line)
         if name == "repeat_value":
@@ -10286,6 +10332,220 @@ class Evaluator:
             return []
         # 🧺 最も長い連続。同点なら先に現れた方を返す。
         return list(max(runs, key=len))
+
+    def _list_expansion11_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🧺 抽出・変換・集計まわり。元のリストは変えず、
+        # 新しいリストや値を返す。
+        target = self._require_list(values[0], line, name)
+        if name in ("first_half", "second_half"):
+            # 🧺 奇数個では真ん中の要素を前半に入れる。
+            # 空のリストはどちらも空のリスト。
+            middle = (len(target) + 1) // 2
+            if name == "first_half":
+                return list(target[:middle])
+            return list(target[middle:])
+        if name in ("even_index_elements", "odd_index_elements"):
+            # 🧺 位置は 0 始まり。偶数位置は先頭から、
+            # 奇数位置は 2 番目から 1 つおきに取り出す。
+            start = 0 if name == "even_index_elements" else 1
+            return list(target[start::2])
+        if name in ("adjacent_ratios", "count_sign_changes"):
+            # 🧺 数値だけのリストが対象。有限でない数値は
+            # 比も符号も決められないため受け付けない。
+            for item in target:
+                if not _is_number(item):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} できるのは"
+                        "数値だけのリストです"
+                    )
+                if isinstance(item, float) and not math.isfinite(item):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} できるのは"
+                        "有限の数値だけのリストです"
+                    )
+            if name == "count_sign_changes":
+                # 🧺 0 は符号を持たないものとして読み飛ばし、
+                # 正と負が入れ替わる回数を数える。
+                signs = [
+                    1 if item > 0 else -1
+                    for item in target
+                    if item != 0
+                ]
+                return sum(
+                    1
+                    for left, right in zip(
+                        signs, signs[1:], strict=False
+                    )
+                    if left != right
+                )
+            # 🧺 隣り合う数値で、後の値を前の値で割った比。
+            # 要素が 1 個以下なら空のリスト。
+            result = []
+            for left, right in zip(
+                target, target[1:], strict=False
+            ):
+                if left == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: adjacent_ratios では"
+                        "0 では割れません"
+                    )
+                try:
+                    value = right / left
+                except OverflowError:
+                    raise AslRuntimeError(
+                        f"line {line}: 計算結果が大きすぎます"
+                    ) from None
+                if isinstance(value, float) and not math.isfinite(
+                    value
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: 計算結果が大きすぎます"
+                    )
+                result.append(value)
+            return result
+        if name in ("sort_range", "rotate_range"):
+            # 🧺 終了位置の要素は範囲に含めない
+            # （reverse_range と同じ流儀）。空の範囲は写し。
+            start = self._require_integer(
+                values[1], line, name, "開始位置"
+            )
+            end = self._require_integer(
+                values[2], line, name, "終了位置"
+            )
+            if start < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の開始位置は "
+                    "0 以上で書いてください"
+                )
+            if start > end:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の開始位置は"
+                    "終了位置以下で書いてください"
+                )
+            if end > len(target):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の終了位置 {end} は"
+                    f"範囲外です（要素は {len(target)} 個です）"
+                )
+            segment = list(target[start:end])
+            if name == "sort_range":
+                # 🧺 範囲の中だけを小さい順に並び替える。
+                # 対象は数値だけか文字列だけの範囲。
+                self._require_orderable(segment, line, name)
+                for item in segment:
+                    if isinstance(item, float) and not math.isfinite(
+                        item
+                    ):
+                        raise AslRuntimeError(
+                            f"line {line}: {name} できるのは"
+                            "有限の数値だけか文字列だけの"
+                            "リストです"
+                        )
+                segment.sort()
+            else:
+                # 🧺 正の数だけ左へ、負の数だけ右へ回す。
+                # 範囲の長さで割った余りだけずらす。
+                shift = self._require_integer(
+                    values[3], line, name, "ずらす数"
+                )
+                if segment:
+                    shift %= len(segment)
+                    segment = segment[shift:] + segment[:shift]
+            return list(target[:start]) + segment + list(target[end:])
+        if name == "count_between":
+            # 🧺 下限から上限まで（両端を含む）に入る要素の
+            # 件数。下限と上限は要素と同じ種類で書く。
+            low, high = values[1], values[2]
+            self._require_orderable(target, line, name)
+            numeric = not target or all(
+                _is_number(item) for item in target
+            )
+            if numeric and target:
+                bounds_ok = all(
+                    _is_number(bound)
+                    and not (
+                        isinstance(bound, float)
+                        and not math.isfinite(bound)
+                    )
+                    for bound in (low, high)
+                )
+            elif target:
+                bounds_ok = all(
+                    isinstance(bound, str) for bound in (low, high)
+                )
+            else:
+                # 🧺 空のリストでは、数値同士か文字列同士の
+                # どちらでも下限と上限を受け付ける。
+                bounds_ok = all(
+                    _is_number(bound)
+                    and not (
+                        isinstance(bound, float)
+                        and not math.isfinite(bound)
+                    )
+                    for bound in (low, high)
+                ) or all(
+                    isinstance(bound, str) for bound in (low, high)
+                )
+            if not bounds_ok:
+                raise AslRuntimeError(
+                    f"line {line}: count_between の下限と上限は"
+                    "要素と同じ種類で書いてください"
+                )
+            for item in target:
+                if isinstance(item, float) and not math.isfinite(item):
+                    raise AslRuntimeError(
+                        f"line {line}: count_between できるのは"
+                        "有限の数値だけか文字列だけのリストです"
+                    )
+            if low > high:
+                raise AslRuntimeError(
+                    f"line {line}: count_between の下限は"
+                    "上限以下で書いてください"
+                )
+            return sum(1 for item in target if low <= item <= high)
+        # 🧺 ここから先は順番を比べるもの。対象は数値だけか
+        # 文字列だけのリストで、有限でない数値は受け付けない。
+        self._require_orderable(target, line, name)
+        for item in target:
+            if isinstance(item, float) and not math.isfinite(item):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "有限の数値だけか文字列だけのリストです"
+                )
+        if name in ("local_maxima", "local_minima"):
+            # 🧺 両隣より厳密に大きい・小さい内側の要素だけ。
+            # 端の要素と、同じ値が並ぶ場所は含めない。
+            result = []
+            for index in range(1, len(target) - 1):
+                left, item, right = (
+                    target[index - 1],
+                    target[index],
+                    target[index + 1],
+                )
+                if name == "local_maxima":
+                    if left < item and right < item:
+                        result.append(item)
+                elif left > item and right > item:
+                    result.append(item)
+            return result
+        # 🧺 最小・最大の要素を 1 個だけ取り除く。
+        # 同じ値が複数ある場合は最初に現れたものを取る。
+        if not target:
+            raise AslRuntimeError(
+                f"line {line}: 空のリストには {name} "
+                "できる要素がありません"
+            )
+        if name == "remove_min_element":
+            index = min(
+                range(len(target)), key=lambda i: target[i]
+            )
+        else:
+            index = max(
+                range(len(target)), key=lambda i: target[i]
+            )
+        return list(target[:index]) + list(target[index + 1 :])
 
     @staticmethod
     def _require_orderable(

@@ -1858,6 +1858,22 @@ EXPECTED = {
         "AURORA: 125.0\n"
         "AURORA: 大きすぎます\n"
     ),
+    "halving.asl": (
+        "AURORA: [1, 2, 3]\n"
+        "AURORA: [4, 5]\n"
+        "AURORA: [10, 30, 50]\n"
+        "AURORA: [20, 40]\n"
+        "AURORA: [3, 4]\n"
+        "AURORA: [1, 0]\n"
+        "AURORA: [3, 2, 1]\n"
+        "AURORA: [3, 2, 5]\n"
+        "AURORA: [9, 1, 2, 3, 8]\n"
+        "AURORA: [1, 3, 4, 2, 5]\n"
+        "AURORA: [3.0, 0.5]\n"
+        "AURORA: 2\n"
+        "AURORA: 2\n"
+        "AURORA: 0 では割れません\n"
+    ),
     "cataloguing.asl": (
         "AURORA: key,value\negg,3\nmilk,2\n\n"
         "AURORA: egg=3\nmilk=2\n\n"

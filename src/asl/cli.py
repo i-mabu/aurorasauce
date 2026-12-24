@@ -1263,6 +1263,23 @@ def run_repl(
                     "元のリストは変わりません。"
                 )
                 print(
+                    "first_half / second_half(list) で前半・後半、"
+                    "even_index_elements / odd_index_elements"
+                    "(list) で偶数・奇数位置の要素、"
+                    "local_maxima / local_minima(list) で"
+                    "両隣より大きい・小さい要素、"
+                    "remove_min_element / remove_max_element"
+                    "(list) で最小・最大要素の取り除き、"
+                    "sort_range(list, 開始, 終了) で範囲の"
+                    "並び替え、rotate_range(list, 開始, 終了, "
+                    "ずらす数) で範囲の回転、adjacent_ratios"
+                    "(list) で隣り合う数値の比、"
+                    "count_sign_changes(list) で符号の変化、"
+                    "count_between(list, 下限, 上限) で"
+                    "範囲内の件数ができます。"
+                    "元のリストは変わりません。"
+                )
+                print(
                     "map_values(dict, \"text\") で値の変換、"
                     "filter_type / keep_value / drop_value で"
                     "絞り込み、invert_dict(dict) でキーと値の"
