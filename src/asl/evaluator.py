@@ -23926,8 +23926,6 @@ class Evaluator:
     def _file_error(action: str, path_text: str, error: OSError) -> str:
         # 📁 よくある失敗は理由が分かる日本語にし、それ以外は
         # OS の説明を添える。パスは書かれた形のまま示す。
-        if isinstance(error, FileNotFoundError):
-            return f"ファイルが見つかりません: {path_text}"
         if isinstance(error, IsADirectoryError) or Path(
             path_text
         ).is_dir():
@@ -23944,6 +23942,8 @@ class Evaluator:
                 f"ファイル{action}"
                 f"（途中のフォルダがありません）: {path_text}"
             )
+        if isinstance(error, FileNotFoundError):
+            return f"ファイルが見つかりません: {path_text}"
         if isinstance(error, PermissionError):
             return f"ファイル{action}（権限がありません）: {path_text}"
         if isinstance(error, FileExistsError):

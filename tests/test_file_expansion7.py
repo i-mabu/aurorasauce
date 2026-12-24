@@ -111,19 +111,19 @@ def test_judgement_and_unique_path(capsys, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     out = _run(
-        f'say is_executable_path("{script}");'
-        f'say is_executable_path("{memo}");'
-        f'say is_executable_path("{tmp_path}/no_such");'
-        f'say is_broken_symlink("{broken}");'
-        f'say is_broken_symlink("{link}");'
-        f'say is_broken_symlink("{memo}");'
-        f'say is_same_entry("{memo}", "{link}");'
-        f'say is_same_entry("{memo}", "{script}");'
-        f'say is_same_entry("{memo}", "{tmp_path}/no_such");'
-        f'say is_same_entry("{broken}", "{broken}");'
-        f'say unique_path("{tmp_path}/note.txt");'
-        f'say unique_path("{memo}");'
-        f'say unique_path("{broken}");',
+        f'say is_executable_path("{script.as_posix()}");'
+        f'say is_executable_path("{memo.as_posix()}");'
+        f'say is_executable_path("{tmp_path.as_posix()}/no_such");'
+        f'say is_broken_symlink("{broken.as_posix()}");'
+        f'say is_broken_symlink("{link.as_posix()}");'
+        f'say is_broken_symlink("{memo.as_posix()}");'
+        f'say is_same_entry("{memo.as_posix()}", "{link.as_posix()}");'
+        f'say is_same_entry("{memo.as_posix()}", "{script.as_posix()}");'
+        f'say is_same_entry("{memo.as_posix()}", "{tmp_path.as_posix()}/no_such");'
+        f'say is_same_entry("{broken.as_posix()}", "{broken.as_posix()}");'
+        f'say unique_path("{tmp_path.as_posix()}/note.txt");'
+        f'say unique_path("{memo.as_posix()}");'
+        f'say unique_path("{broken.as_posix()}");',
         capsys,
     )
 
