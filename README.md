@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v2.31.0 |
+| バージョン | v2.32.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -788,6 +788,8 @@
 - 🎲 乱数の拡充 10（Phase 133）：分布は `random_exponential_power(形, 尺度)` で指数べき分布（一般化正規分布。形が 1 でラプラス分布、2 で正規分布に近い形）、`random_moyal(位置, 尺度)` で位置を中心に右へ長く伸びるモヤル分布、`random_asymmetric_laplace(位置, 尺度, 偏り)` で非対称ラプラス分布（偏りが 1 で左右対称、大きいほど右へ、小さいほど左へ長く伸びる）が得られます。まとまりで数える分布は `random_hermite(平均, 平均)` でポアソン分布の値と別のポアソン分布の値の 2 倍の合計、`random_polya_aeppli(平均, 確率)` でまとまりの個数がポアソン分布・大きさが幾何分布の合計、`random_neyman_type_a(平均, 内側の平均)` でまとまりの個数もまとまりごとの個数もポアソン分布の合計が求められます（いずれも 0 以上の整数で、平均は 0 から 100 まで、確率は 0 より大きく 1 以下）。範囲の決まった抽選は `random_discrete_uniform(下限, 上限)` で下限と上限を含む整数を同じ確率で選び、`random_truncated_exponential(率, 下限, 上限)` で下限から上限までの範囲だけに出る指数分布が得られます（率が 0 なら一様、下限と上限が同じならその値）。並び替えは `random_shuffle_prefix(list)` / `random_shuffle_suffix(list)` で先頭・末尾からランダムな長さの部分だけの並び替え、`random_rotate_prefix(list)` / `random_rotate_suffix(list)` で先頭・末尾だけの回転、`random_interleave_halves(list)` で前半と後半をそれぞれの順序を保ちながら交互に混ぜ合わせられます（どちらから始めるかはランダムで、奇数個では前半が 1 個多い）。形と偏りは正、尺度と率は 0 以上で、尺度 0 でも生成器は進めます。元のリストは変えません。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - 🔢 整数と割合の拡充 9（Phase 134）：判定は `is_hendecagonal_number(整数)` で十一角数か（0 と 1 も `true`、負の数は `false`）、`is_dodecagonal_number(整数)` で十二角数か（0 と 1 も `true`、負の数は `false`）、`is_practical_number(整数)` で自分より小さい正の整数がどれも異なる約数の和で書ける実用数か（1、2、4、6、12 は `true`、3、9、10 は `false`。0 以下は `false`、1000000000000 以下）が分かります。数列は `hendecagonal_number(整数)` で十一角数（0 番目は 0）、`dodecagonal_number(整数)` で十二角数（0 番目は 0）、`pentagonal_pyramidal_number(整数)` で五角数を積み重ねた五角錐数（0 番目は 0）が求められます（いずれも 0 から 1000000 まで）。`jacobsthal_lucas_number(整数)` でヤコブスタール・リュカ数（0 番目は 2、1 番目は 1）、`pell_lucas_number(整数)` でペル・リュカ数（0 番目も 1 番目も 2）が求められます（いずれも 0 から 10000 まで）。割合は `ratio_to_parts_per_million(比)` / `parts_per_million_to_ratio(ppm)` で比と ppm（100 万分の 1 単位。比 0.000125 は 125 ppm）、`percent_to_parts_per_million(割合)` / `parts_per_million_to_percent(ppm)` で割合と ppm（0.0125% は 125 ppm）を変換でき、`fraction_to_parts_per_million(分子, 分母)` で分数を ppm へ直せます（1/8000 は 125 ppm。分母に 0 は渡せない）。整数まわりは整数値の小数も受け付け、割合まわりは有限の数値だけを扱います。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/tallying_up.asl` による実行例
+- 🧺 リストの拡充 11（Phase 135）：抽出は `first_half(list)` / `second_half(list)` で前半・後半（奇数個では真ん中の要素を前半に入れ、空のリストはどちらも空のリスト）、`even_index_elements(list)` / `odd_index_elements(list)` で偶数・奇数位置の要素（位置は 0 始まり）、`local_maxima(list)` / `local_minima(list)` で両隣より厳密に大きい・小さい内側の要素（端の要素と同じ値が並ぶ場所は含めず、要素が 2 個以下なら空のリスト）が得られます。変換は `remove_min_element(list)` / `remove_max_element(list)` で最小・最大の要素を 1 個だけ取り除き（同じ値が複数ある場合は最初に現れたもの、空のリストはエラー）、`sort_range(list, 開始位置, 終了位置)` で範囲の中だけの並び替え、`rotate_range(list, 開始位置, 終了位置, ずらす数)` で範囲の回転ができます（位置は 0 始まりで終了位置の要素は範囲に含めず、空の範囲は写し。正の数は左回転、負の数は右回転で、範囲の長さで割った余りだけずらす）。変換は `adjacent_ratios(list)` で隣り合う数値の比（後の値を前の値で割り、要素が 1 個以下なら空のリスト。0 では割れない）。集計は `count_sign_changes(list)` で符号が正と負の間で入れ替わる回数（0 は読み飛ばす）、`count_between(list, 下限, 上限)` で下限から上限まで（両端を含む）に入る要素の件数が分かります（下限と上限は要素と同じ種類で、下限は上限以下。空のリストでは数値同士か文字列同士のどちらでもよい）。順番を比べるものは数値だけか文字列だけのリストで、有限でない数値は受け付けません。元のリストは変わりません。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/halving.asl` による実行例
 - `asl run examples/parceling.asl` による実行例
 - `asl run examples/assessing.asl` による実行例
 - `asl run examples/sampling.asl` による実行例

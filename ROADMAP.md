@@ -2644,3 +2644,21 @@
   比・割合・分数と ppm の変換
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧺 Phase 135: リストの拡充 11
+
+- ✅ `first_half(list)` / `second_half(list)` /
+  `even_index_elements(list)` / `odd_index_elements(list)`：
+  前半・後半と偶数・奇数位置の抽出
+- ✅ `local_maxima(list)` / `local_minima(list)`：
+  両隣より大きい・小さい要素の抽出
+- ✅ `remove_min_element(list)` / `remove_max_element(list)`：
+  最小・最大要素の取り除き
+- ✅ `sort_range(list, 開始位置, 終了位置)` /
+  `rotate_range(list, 開始位置, 終了位置, ずらす数)`：
+  範囲の並び替えと回転
+- ✅ `adjacent_ratios(list)` / `count_sign_changes(list)` /
+  `count_between(list, 下限, 上限)`：
+  隣り合う比、符号の変化、範囲内の件数
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
