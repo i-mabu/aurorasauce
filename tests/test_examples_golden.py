@@ -2201,6 +2201,25 @@ EXPECTED = {
         "AURORA: 3.0\n"
         "AURORA: 長さは 0 以上です\n"
     ),
+    "signaling.asl": (
+        "AURORA: 109876865\n"
+        "AURORA: 2033385582\n"
+        "AURORA: 399163352\n"
+        "AURORA: true\n"
+        "AURORA: 6175726f7261\n"
+        "AURORA: &875R;W)A\n"
+        "AURORA: Dxurud Vdxfh!\n"
+        "AURORA: Aurora Sauce!\n"
+        "AURORA: Zfiliz\n"
+        "AURORA: Aurora\n"
+        "AURORA: ... --- ... / .- ..- .-. --- .-. .- / "
+        ".---- ..--- ...--\n"
+        "AURORA: sos aurora\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: モールス信号にできない文字です\n"
+    ),
     "winnowing.asl": (
         'AURORA: ["a1", "bb22"]\n'
         'AURORA: ["ccc333", "dddd4444"]\n'

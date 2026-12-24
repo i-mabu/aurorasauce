@@ -777,6 +777,15 @@ def run_repl(
                     "hex_to_xx で形の変換ができます。"
                 )
                 print(
+                    "checksum_elf / checksum_ap / checksum_js で"
+                    "別のチェックサム、uu_to_hex / hex_to_uu で"
+                    "形の変換、encode_caesar / decode_caesar で"
+                    "シーザー暗号、encode_atbash / decode_atbash で"
+                    "アトバシュ暗号、encode_morse / decode_morse / "
+                    "is_valid_morse でモールス信号、checksum_luhn で"
+                    "数字の並びの確認ができます。"
+                )
+                print(
                     "random_decimal() で 0 以上 1 未満の小数、"
                     "random_decimal_between(下限, 上限) で範囲の小数、"
                     "random_choice(list) で 1 つ選択、"

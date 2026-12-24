@@ -2201,6 +2201,22 @@ _BUILTIN_ARITY = {
     "encode_utf7": 1,
     "decode_utf7": 1,
     "is_valid_utf7": 1,
+    # 🔐 符号化とハッシュの拡充 11（Phase 153）。ELF・AP・JS の
+    # チェックサム、uuencode と 16 進数の相互変換、シーザー暗号と
+    # アトバシュ暗号、モールス信号の往復・判定、Luhn チェック。
+    "checksum_elf": 1,
+    "checksum_ap": 1,
+    "checksum_js": 1,
+    "uu_to_hex": 1,
+    "hex_to_uu": 1,
+    "encode_caesar": 2,
+    "decode_caesar": 2,
+    "encode_atbash": 1,
+    "decode_atbash": 1,
+    "encode_morse": 1,
+    "decode_morse": 1,
+    "is_valid_morse": 1,
+    "checksum_luhn": 1,
     "sort": (1, 2),
     "sort_by": (2, 3),
     "unique": 1,
@@ -3236,6 +3252,19 @@ _ENCODING_BUILTINS = frozenset(
         "encode_utf7",
         "decode_utf7",
         "is_valid_utf7",
+        "checksum_elf",
+        "checksum_ap",
+        "checksum_js",
+        "uu_to_hex",
+        "hex_to_uu",
+        "encode_caesar",
+        "decode_caesar",
+        "encode_atbash",
+        "decode_atbash",
+        "encode_morse",
+        "decode_morse",
+        "is_valid_morse",
+        "checksum_luhn",
     }
 )
 
@@ -19168,6 +19197,9 @@ class Evaluator:
             "checksum_jenkins_32",
             "checksum_bkdr",
             "checksum_crc32c",
+            "checksum_elf",
+            "checksum_ap",
+            "checksum_js",
         ):
             # 🔐 壊れていないかの確認用で、ハッシュより短い。
             # 0 以上の整数で返す。改ざんの防止には使えない。
@@ -19188,6 +19220,9 @@ class Evaluator:
                     "checksum_jenkins_32": "jenkins32",
                     "checksum_bkdr": "bkdr",
                     "checksum_crc32c": "crc32c",
+                    "checksum_elf": "elf",
+                    "checksum_ap": "ap",
+                    "checksum_js": "js",
                 }[name],
             )
         if name == "checksum_matches":
@@ -19212,6 +19247,9 @@ class Evaluator:
                 "jenkins32": 4294967295,
                 "bkdr": 4294967295,
                 "crc32c": 4294967295,
+                "elf": 4294967295,
+                "ap": 4294967295,
+                "js": 4294967295,
             }
             if kind not in limits:
                 raise AslRuntimeError(
@@ -19219,7 +19257,8 @@ class Evaluator:
                     '"crc32" / "adler32" / "fnv1a32" / '
                     '"fnv1a64" / "djb2" / "fnv132" / '
                     '"fnv164" / "sdbm" / "jenkins32" / '
-                    '"bkdr" / "crc32c" のどれかで書いてください'
+                    '"bkdr" / "crc32c" / "elf" / "ap" / "js" '
+                    "のどれかで書いてください"
                 )
             if not 0 <= expected <= limits[kind]:
                 raise AslRuntimeError(
@@ -19333,6 +19372,7 @@ class Evaluator:
             "is_valid_uu",
             "is_valid_xx",
             "is_valid_utf7",
+            "is_valid_morse",
         ):
             # 🔐 形として読めるかだけを true / false で返す。
             # 中身が文字列（UTF-8）として読めるかまでは見ない。
@@ -19373,6 +19413,8 @@ class Evaluator:
                     self._xx_bytes(text, name, line)
                 elif name == "is_valid_utf7":
                     self._utf7_text(text, name, line)
+                elif name == "is_valid_morse":
+                    self._morse_text(text, name, line)
                 else:
                     self._url_bytes(text, name, line)
             except AslRuntimeError:
@@ -19537,6 +19579,75 @@ class Evaluator:
             return self._check_encoding_result(result, name, line)
         if name == "decode_utf7":
             return self._utf7_text(text, name, line)
+        if name in ("uu_to_hex", "hex_to_uu"):
+            # 🔐 文字列に戻さず、バイト列のまま形だけ変える。
+            if name == "uu_to_hex":
+                result = self._uu_bytes(text, name, line).hex()
+            else:
+                result = self._uu_encode(
+                    self._hex_bytes(text, name, line)
+                )
+            return self._check_encoding_result(result, name, line)
+        if name in ("encode_caesar", "decode_caesar"):
+            # 🔐 英字だけをずらす古典暗号で、数字や記号・日本語は
+            # そのまま残す。ずらす数は 26 で割った余りで効き、
+            # 負の数も受け付ける。秘密を守る用途には使えない。
+            shift = self._require_integer(
+                values[1], line, name, "ずらす数"
+            ) % 26
+            if name == "decode_caesar":
+                shift = -shift
+            result = "".join(
+                chr(
+                    base + (ord(char) - base + shift) % 26
+                )
+                if char.isascii() and char.isalpha()
+                else char
+                for char in text
+                for base in (65 if char.isupper() else 97,)
+            )
+            return self._check_encoding_result(result, name, line)
+        if name in ("encode_atbash", "decode_atbash"):
+            # 🔐 英字を a と z、b と y のように逆向きに対応させる
+            # 古典暗号で、符号化と復号は同じ操作になる。
+            result = "".join(
+                chr(
+                    base + 25 - (ord(char) - base)
+                )
+                if char.isascii() and char.isalpha()
+                else char
+                for char in text
+                for base in (65 if char.isupper() else 97,)
+            )
+            return self._check_encoding_result(result, name, line)
+        if name == "encode_morse":
+            # 🔐 英字・数字・一部の記号をモールス信号にし、文字の
+            # 間は空白 1 つ、単語の間は " / " で区切る。大文字・
+            # 小文字は区別せず、連続した空白は単語の区切り 1 つに
+            # まとめる。対応しない文字はエラーにする。
+            result = self._morse_encode(text, name, line)
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_morse":
+            return self._morse_text(text, name, line)
+        if name == "checksum_luhn":
+            # 🔐 数字の並びの Luhn チェックで、正しければ true。
+            # 空白とハイフンは取り除いてから見る。数字でない文字や
+            # 数字が 2 つ未満のものは書き方の誤りとして知らせる。
+            digits = text.replace(" ", "").replace("-", "")
+            if len(digits) < 2 or not digits.isascii() or not digits.isdigit():
+                raise AslRuntimeError(
+                    f"line {line}: {name} の文字列は"
+                    "数字を 2 つ以上並べた形で書いてください"
+                )
+            total = 0
+            for index, char in enumerate(reversed(digits)):
+                value = int(char)
+                if index % 2 == 1:
+                    value *= 2
+                    if value > 9:
+                        value -= 9
+                total += value
+            return total % 10 == 0
         if name == "encode_base45":
             # 🔐 2 バイトを 3 文字、余った 1 バイトを 2 文字に
             # する。空白も使う文字の 1 つなので、復号では前後の
@@ -19924,6 +20035,40 @@ class Evaluator:
                     else:
                         value >>= 1
             return value ^ 0xFFFFFFFF
+        if kind == "elf":
+            # 🔐 ELF ハッシュ。左へずらして足し、上位のビットを
+            # 下位へ折り返す。空の文字列は 0。
+            value = 0
+            for byte in data:
+                value = ((value << 4) + byte) & 0xFFFFFFFF
+                high = value & 0xF0000000
+                if high:
+                    value ^= high >> 24
+                value &= ~high & 0xFFFFFFFF
+            return value
+        if kind == "ap":
+            # 🔐 AP ハッシュ。位置の偶数・奇数で混ぜ方を替える。
+            value = 0xAAAAAAAA
+            for index, byte in enumerate(data):
+                if index % 2 == 0:
+                    value ^= (
+                        (value << 7) ^ byte ^ (value >> 3)
+                    ) & 0xFFFFFFFF
+                else:
+                    value ^= ~(
+                        (value << 11) + byte ^ (value >> 5)
+                    ) & 0xFFFFFFFF
+                value &= 0xFFFFFFFF
+            return value
+        if kind == "js":
+            # 🔐 JS ハッシュ。1315423911 から始めて混ぜる。
+            value = 1315423911
+            for byte in data:
+                value ^= (
+                    (value << 5) + byte + (value >> 2)
+                ) & 0xFFFFFFFF
+                value &= 0xFFFFFFFF
+            return value
         if kind in ("fnv1a32", "fnv132"):
             value, prime, mask = 2166136261, 16777619, 0xFFFFFFFF
         else:
@@ -20001,6 +20146,76 @@ class Evaluator:
             raise AslRuntimeError(
                 f"line {line}: {name} の文字列は"
                 "Base91 の形ではありません"
+            )
+        return result
+
+    # 🔐 モールス信号の対応表。英字・数字・一部の記号だけを
+    # 扱い、復号では符号化し直した形と一致するものだけ受ける。
+    _MORSE_CODES = {
+        "a": ".-", "b": "-...", "c": "-.-.", "d": "-..",
+        "e": ".", "f": "..-.", "g": "--.", "h": "....",
+        "i": "..", "j": ".---", "k": "-.-", "l": ".-..",
+        "m": "--", "n": "-.", "o": "---", "p": ".--.",
+        "q": "--.-", "r": ".-.", "s": "...", "t": "-",
+        "u": "..-", "v": "...-", "w": ".--", "x": "-..-",
+        "y": "-.--", "z": "--..",
+        "0": "-----", "1": ".----", "2": "..---",
+        "3": "...--", "4": "....-", "5": ".....",
+        "6": "-....", "7": "--...", "8": "---..",
+        "9": "----.",
+        ".": ".-.-.-", ",": "--..--", "?": "..--..",
+        "'": ".----.", "!": "-.-.--", "/": "-..-.",
+        "(": "-.--.", ")": "-.--.-", "&": ".-...",
+        ":": "---...", ";": "-.-.-.", "=": "-...-",
+        "+": ".-.-.", "-": "-....-", "_": "..--.-",
+        '"': ".-..-.", "@": ".--.-.",
+    }
+
+    @classmethod
+    def _morse_encode(cls, text: str, name: str, line: int) -> str:
+        words = text.lower().split()
+        pieces = []
+        for word in words:
+            codes = []
+            for char in word:
+                code = cls._MORSE_CODES.get(char)
+                if code is None:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の文字列には"
+                        "モールス信号にできない文字が"
+                        "含まれています"
+                    )
+                codes.append(code)
+            pieces.append(" ".join(codes))
+        return " / ".join(pieces)
+
+    @classmethod
+    def _morse_text(cls, text: str, name: str, line: int) -> str:
+        # 🔐 空の文字列は空のまま。単語の区切りは " / "、文字の
+        # 区切りは空白 1 つで、符号化し直した形と一致しない
+        # ものは受け付けない。復号結果は小文字になる。
+        if not text:
+            return ""
+        reverse = {
+            code: char for char, code in cls._MORSE_CODES.items()
+        }
+        words = []
+        for word in text.split(" / "):
+            chars = []
+            for code in word.split(" "):
+                char = reverse.get(code)
+                if char is None:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の文字列は"
+                        "モールス信号の形ではありません"
+                    )
+                chars.append(char)
+            words.append("".join(chars))
+        result = " ".join(words)
+        if cls._morse_encode(result, name, line) != text:
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "モールス信号の形ではありません"
             )
         return result
 
