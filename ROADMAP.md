@@ -3041,3 +3041,24 @@
   `berger_parker_index(list)`：割合の散らばり
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🎲 Phase 155: 乱数の拡充 12
+
+- ✅ `random_circular_uniform()` /
+  `random_beta_geometric(α, β)` /
+  `random_exponential_logarithmic(確率, 率)`：角度と
+  確率そのものを引く分布
+- ✅ `random_galton_watson(平均, 世代数)` /
+  `random_compound_poisson(平均, 金額の平均)`：
+  世代を重ねる個体数と件数ぶんの合計
+- ✅ `random_rounded_normal(平均, 標準偏差)` /
+  `random_delaporte(ポアソン平均, 成功回数, 確率)` /
+  `random_zero_inflated_negative_binomial(0 の確率, 成功回数, 確率)`：
+  整数へ丸めた正規分布と 0 が多い個数
+- ✅ `random_shuffle_blocks(list, 大きさ)` /
+  `random_reverse_blocks(list, 大きさ)` /
+  `random_rotate_blocks(list, 大きさ)` /
+  `random_shuffle_triples(list)` /
+  `random_knockout(list)`：塊の中だけの並び替えと勝ち抜き
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
