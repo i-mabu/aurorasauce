@@ -2066,3 +2066,29 @@
   `toml_keys(文字列)`：件数の集計と一番上のキー
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔎 Phase 108: 正規表現の拡充 7
+
+- ✅ `pattern_matches_are_unique(文字列, パターン)` /
+  `pattern_all_matches_same(文字列, パターン)`：
+  一致の重複と同一の判定
+  （一致が 0 件・1 件でもどちらも `true`）
+- ✅ `pattern_longest_matches(文字列, パターン)` /
+  `pattern_shortest_matches(文字列, パターン)`：
+  最長・最短の一致の全件
+  （同点は現れた順で重複も残す）
+- ✅ `pattern_matches_of_length(文字列, パターン, 長さ)` /
+  `pattern_matches_containing(文字列, パターン, 部分)` /
+  `pattern_matches_starting_with(文字列, パターン, 接頭辞)` /
+  `pattern_matches_ending_with(文字列, パターン, 接尾辞)`：
+  長さ・部分・接頭辞・接尾辞での抽出
+- ✅ `pattern_mask_first(文字列, パターン[, 伏せる文字])` /
+  `pattern_mask_last(文字列, パターン[, 伏せる文字])`：
+  最初・最後の一致だけのマスク
+- ✅ `pattern_remove_lines_without_matching(文字列, パターン)` /
+  `pattern_line_numbers_matching(文字列, パターン)`：
+  一致しない行の取り除きと一致する行番号（1 始まり）
+- ✅ `pattern_average_match_length(文字列, パターン)`：
+  一致の長さの平均（一致が無ければ 0.0）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
