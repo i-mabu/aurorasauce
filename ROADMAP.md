@@ -2699,3 +2699,21 @@
 - ✅ `count_distinct_chars(文字列)`：文字の種類数
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📅 Phase 138: 日付と時刻の拡充 11
+
+- ✅ `is_first_day_of_half_year(日付)` /
+  `is_last_day_of_half_year(日付)`：半期の初めと終わりの判定
+- ✅ `is_first_day_of_week(日付)` /
+  `is_last_day_of_week(日付)`：週の初めと終わりの判定
+- ✅ `add_millennia(日付, 数)` /
+  `millennia_between(開始, 終了)`：千年紀の加減と差
+- ✅ `start_of_decade(日付)` / `end_of_decade(日付)`：
+  年代の初めと終わり
+- ✅ `days_in_decade(日付)` /
+  `days_remaining_in_decade(日付)`：年代の日数と残り日数
+- ✅ `business_days_in_decade(日付)` /
+  `weekend_days_in_decade(日付)`：年代の営業日と週末の日数
+- ✅ `weekday_count_in_decade(日付, 曜日番号)`：年代の曜日の数
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

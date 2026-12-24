@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99 + Phase 100 + Phase 101 + Phase 102 + Phase 103 + Phase 104 + Phase 105 + Phase 106 + Phase 107 + Phase 108 + Phase 109 + Phase 110 + Phase 111 + Phase 112 + Phase 113 + Phase 114 + Phase 115 + Phase 116 + Phase 117 + Phase 118 + Phase 119 + Phase 120 + Phase 121 + Phase 122 + Phase 123 + Phase 124 + Phase 125 + Phase 126 + Phase 127 + Phase 128 + Phase 129 + Phase 130 + Phase 131 + Phase 132 + Phase 133 + Phase 134 + Phase 135 + Phase 136 + Phase 137）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99 + Phase 100 + Phase 101 + Phase 102 + Phase 103 + Phase 104 + Phase 105 + Phase 106 + Phase 107 + Phase 108 + Phase 109 + Phase 110 + Phase 111 + Phase 112 + Phase 113 + Phase 114 + Phase 115 + Phase 116 + Phase 117 + Phase 118 + Phase 119 + Phase 120 + Phase 121 + Phase 122 + Phase 123 + Phase 124 + Phase 125 + Phase 126 + Phase 127 + Phase 128 + Phase 129 + Phase 130 + Phase 131 + Phase 132 + Phase 133 + Phase 134 + Phase 135 + Phase 136 + Phase 137 + Phase 138）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -2914,6 +2914,25 @@
   単語とその件数、文字の種類数
 - 単語の分け方は `split_words` と同じ。元の文字列は
   変えない
+- 範囲外の指定や形の違う入力・引数の個数違いは
+  行番号付きの日本語実行エラー（`try` / `rescue` で
+  受け止められる）。対話モードでも同じ。同名の
+  レシピを定義した場合はそちらが優先される。
+  予約語ではない
+
+## 📅 Phase 138：日付と時刻の拡充 11
+
+- 判定・変換・集計まわりの 13 件を日付と時刻の操作に追加
+- 判定は半期（1〜6 月と 7〜12 月）と週（月曜始まり・
+  日曜終わり）の初めと終わり。変換は千年紀の加減
+  （1000 年として足し、無ければ月末へ寄せる）と
+  まるごとの千年紀の差（0 の側へ切り捨てる）
+- 年代は西暦の末尾が 0 の年から 9 の年までで、
+  初めと終わり・日数・残り日数（その日自身は数えず
+  終わりの日は 0）・営業日と週末の日数・曜日の数。
+  1〜9 年の年代は 0 年から始まるため範囲外
+- 時刻は見ず、日付だけの入力は日付のまま、日時入力は
+  時刻を保って返す
 - 範囲外の指定や形の違う入力・引数の個数違いは
   行番号付きの日本語実行エラー（`try` / `rescue` で
   受け止められる）。対話モードでも同じ。同名の

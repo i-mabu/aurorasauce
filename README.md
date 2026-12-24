@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v2.34.0 |
+| バージョン | v2.35.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -794,6 +794,8 @@
 - `asl run examples/cupboard.asl` による実行例
 - 🔤 文字列の拡充 12（Phase 137）：抽出は `first_half_chars(文字列)` / `second_half_chars(文字列)` で前半・後半の文字（奇数個では真ん中の文字を前半に入れ、空の文字列はどちらも空の文字列）、`even_index_chars(文字列)` / `odd_index_chars(文字列)` で偶数・奇数位置の文字（位置は 0 始まり）、`even_index_words(文字列)` / `odd_index_words(文字列)` で偶数・奇数位置の単語のリストが得られます。変換は `remove_shortest_word(文字列)` / `remove_longest_word(文字列)` で最も短い・長い単語を 1 個だけ取り除き（同じ長さが複数ある場合は最初に現れたもの、単語が無ければエラー）、`sort_range_chars(文字列, 開始位置, 終了位置)` で範囲の中だけを文字コード順に並び替え、`rotate_range_chars(文字列, 開始位置, 終了位置, ずらす数)` で範囲の回転ができます（位置は 0 始まりで終了位置の文字は範囲に含めず、空の範囲は写し。正の数は左回転、負の数は右回転で、範囲の長さで割った余りだけずらす）。検索と集計は `words_between_lengths(文字列, 下限, 上限)` で長さが下限から上限まで（両端を含む）の単語、`count_words_between(文字列, 下限, 上限)` でその件数が分かります（下限・上限は 0 以上で、下限は上限以下）。集計は `count_distinct_chars(文字列)` で文字の種類数（大文字小文字は区別し、空の文字列は 0）が求められます。単語の分け方は `split_words` と同じで、元の文字列は変わりません。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/spelling.asl` による実行例
+- 📅 日付と時刻の拡充 11（Phase 138）：判定は `is_first_day_of_half_year(日付)` / `is_last_day_of_half_year(日付)` で半期（1〜6 月と 7〜12 月）の初めと終わり、`is_first_day_of_week(日付)` / `is_last_day_of_week(日付)` で週（月曜始まり・日曜終わり）の初めと終わりが分かります。変換は `add_millennia(日付, 数)` で千年紀の加減（1000 年として足し、足した先にその日が無ければ月末へ寄せる）、`millennia_between(開始, 終了)` でまるごとの千年紀の差（まるごとでない分は 0 の側へ切り捨てる）が求められます。年代（西暦の末尾が 0 の年から 9 の年まで。2026 年なら2020〜2029 年）は `start_of_decade(日付)` / `end_of_decade(日付)` で初めと終わり、`days_in_decade(日付)` / `days_remaining_in_decade(日付)` で日数と残り日数（その日自身は数えず、終わりの日は 0）、`business_days_in_decade(日付)` / `weekend_days_in_decade(日付)` で営業日（土日を除く）と週末の日数、`weekday_count_in_decade(日付, 曜日番号)` で年代の曜日の数（月曜が 1、日曜が 7）が求められます。1〜9 年の年代は 0 年から始まるため範囲外のエラーになります。時刻は見ず、日付だけの入力は日付のまま、日時入力は時刻を保って返ります。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/millennia.asl` による実行例
 - `asl run examples/parceling.asl` による実行例
 - `asl run examples/assessing.asl` による実行例
 - `asl run examples/sampling.asl` による実行例
