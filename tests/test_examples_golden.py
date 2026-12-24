@@ -1945,6 +1945,27 @@ EXPECTED = {
         "AURORA: 3.5355339059327378\n"
         "AURORA: ありません\n"
     ),
+    "identifying.asl": (
+        "AURORA: 3324270046\n"
+        "AURORA: 4077605343229831646\n"
+        "AURORA: 896136206\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: WP6VA\n"
+        "AURORA: 卵\n"
+        "AURORA: 卵\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 00616263\n"
+        "AURORA: 01GP4RR\n"
+        "AURORA: 8yg1h\n"
+        "AURORA: 卵\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 00616263\n"
+        "AURORA: 03ssir\n"
+        "AURORA: Base36 の形ではありません\n"
+    ),
     "screening.asl": (
         "AURORA: true\n"
         "AURORA: true\n"

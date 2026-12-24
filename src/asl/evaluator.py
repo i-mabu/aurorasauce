@@ -1712,6 +1712,22 @@ _BUILTIN_ARITY = {
     "is_valid_base62": 1,
     "base62_to_hex": 1,
     "hex_to_base62": 1,
+    # 🔐 符号化とハッシュの拡充 8（Phase 120）。FNV-1a と
+    # djb2 のチェックサム、見間違えにくい Crockford Base32、
+    # 数字と小文字だけの Base36 の往復・判定・16 進数変換。
+    "checksum_fnv1a_32": 1,
+    "checksum_fnv1a_64": 1,
+    "checksum_djb2": 1,
+    "encode_base32_crockford": 1,
+    "decode_base32_crockford": 1,
+    "is_valid_base32_crockford": 1,
+    "base32_crockford_to_hex": 1,
+    "hex_to_base32_crockford": 1,
+    "encode_base36": 1,
+    "decode_base36": 1,
+    "is_valid_base36": 1,
+    "base36_to_hex": 1,
+    "hex_to_base36": 1,
     "sort": (1, 2),
     "sort_by": (2, 3),
     "unique": 1,
@@ -2505,6 +2521,19 @@ _ENCODING_BUILTINS = frozenset(
         "is_valid_base62",
         "base62_to_hex",
         "hex_to_base62",
+        "checksum_fnv1a_32",
+        "checksum_fnv1a_64",
+        "checksum_djb2",
+        "encode_base32_crockford",
+        "decode_base32_crockford",
+        "is_valid_base32_crockford",
+        "base32_crockford_to_hex",
+        "hex_to_base32_crockford",
+        "encode_base36",
+        "decode_base36",
+        "is_valid_base36",
+        "base36_to_hex",
+        "hex_to_base36",
     }
 )
 
@@ -2927,6 +2956,10 @@ _BASE62_ALPHABET = (
     "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     "abcdefghijklmnopqrstuvwxyz"
 )
+# 🔐 Crockford Base32 は見間違えやすい I・L・O・U を除いた
+# 32 文字で、埋めの = は付けない。Base36 は数字と小文字だけ。
+_BASE32_CROCKFORD_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+_BASE36_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 # 🔐 encode_url でそのまま残す文字（URL の予約されていない文字）。
 # それ以外は UTF-8 のバイトごとに %XX の形にする。
@@ -14720,14 +14753,27 @@ class Evaluator:
             if expected is None:
                 return actual
             return hmac.compare_digest(actual, expected)
-        if name in ("checksum_crc32", "checksum_adler32"):
+        if name in (
+            "checksum_crc32",
+            "checksum_adler32",
+            "checksum_fnv1a_32",
+            "checksum_fnv1a_64",
+            "checksum_djb2",
+        ):
             # 🔐 壊れていないかの確認用で、ハッシュより短い。
             # 0 以上の整数で返す。改ざんの防止には使えない。
-            data = text.encode("utf-8")
-            return (
-                zlib.crc32(data)
-                if name == "checksum_crc32"
-                else zlib.adler32(data)
+            # FNV-1a は 32 ビット版と 64 ビット版、djb2 は
+            # 32 ビットに収めた値を返す。空の文字列では
+            # それぞれの初期値を返す。
+            return self._checksum_value(
+                text.encode("utf-8"),
+                {
+                    "checksum_crc32": "crc32",
+                    "checksum_adler32": "adler32",
+                    "checksum_fnv1a_32": "fnv1a32",
+                    "checksum_fnv1a_64": "fnv1a64",
+                    "checksum_djb2": "djb2",
+                }[name],
             )
         if name == "checksum_matches":
             # 🔐 チェックサムの数と比べる。種類の省略時は CRC32。
@@ -14739,21 +14785,26 @@ class Evaluator:
             kind = "crc32"
             if len(values) == 3:
                 kind = self._require_string(values[2], line, name)
-            if kind not in ("crc32", "adler32"):
+            limits = {
+                "crc32": 4294967295,
+                "adler32": 4294967295,
+                "fnv1a32": 4294967295,
+                "fnv1a64": 18446744073709551615,
+                "djb2": 4294967295,
+            }
+            if kind not in limits:
                 raise AslRuntimeError(
                     f"line {line}: {name} の種類は "
-                    '"crc32" か "adler32" で書いてください'
+                    '"crc32" / "adler32" / "fnv1a32" / '
+                    '"fnv1a64" / "djb2" のどれかで書いてください'
                 )
-            if not 0 <= expected <= 4294967295:
+            if not 0 <= expected <= limits[kind]:
                 raise AslRuntimeError(
                     f"line {line}: {name} の比べる数は "
-                    "0 から 4294967295 までで書いてください"
+                    f"0 から {limits[kind]} までで書いてください"
                 )
-            data = text.encode("utf-8")
-            actual = (
-                zlib.crc32(data)
-                if kind == "crc32"
-                else zlib.adler32(data)
+            actual = self._checksum_value(
+                text.encode("utf-8"), kind
             )
             return actual == expected
         if name == "hash_matches":
@@ -14840,6 +14891,8 @@ class Evaluator:
             "is_valid_z85",
             "is_valid_base45",
             "is_valid_base62",
+            "is_valid_base32_crockford",
+            "is_valid_base36",
         ):
             # 🔐 形として読めるかだけを true / false で返す。
             # 中身が文字列（UTF-8）として読めるかまでは見ない。
@@ -14868,6 +14921,10 @@ class Evaluator:
                     self._base45_bytes(text, name, line)
                 elif name == "is_valid_base62":
                     self._base62_bytes(text, name, line)
+                elif name == "is_valid_base32_crockford":
+                    self._base32_crockford_bytes(text, name, line)
+                elif name == "is_valid_base36":
+                    self._base36_bytes(text, name, line)
                 else:
                     self._url_bytes(text, name, line)
             except AslRuntimeError:
@@ -14997,6 +15054,52 @@ class Evaluator:
         if name == "decode_base62":
             return self._decode_bytes(
                 self._base62_bytes(text, name, line), name, line
+            )
+        if name in (
+            "base32_crockford_to_hex",
+            "hex_to_base32_crockford",
+            "base36_to_hex",
+            "hex_to_base36",
+        ):
+            # 🔐 文字列に戻さず、バイト列のまま形だけ変える。
+            if name == "base32_crockford_to_hex":
+                result = self._base32_crockford_bytes(
+                    text, name, line
+                ).hex()
+            elif name == "hex_to_base32_crockford":
+                result = self._base32_crockford_encode(
+                    self._hex_bytes(text, name, line)
+                )
+            elif name == "base36_to_hex":
+                result = self._base36_bytes(text, name, line).hex()
+            else:
+                result = self._base36_encode(
+                    self._hex_bytes(text, name, line), name, line
+                )
+            return self._check_encoding_result(result, name, line)
+        if name == "encode_base32_crockford":
+            # 🔐 見間違えやすい文字を除いた 32 文字で、5 ビット
+            # ずつ書き、埋めの = は付けない。
+            result = self._base32_crockford_encode(
+                text.encode("utf-8")
+            )
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_base32_crockford":
+            return self._decode_bytes(
+                self._base32_crockford_bytes(text, name, line),
+                name,
+                line,
+            )
+        if name == "encode_base36":
+            # 🔐 数字と小文字だけを使う。先頭の 0 バイトは
+            # 0 の並びとして残す。
+            result = self._base36_encode(
+                text.encode("utf-8"), name, line
+            )
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_base36":
+            return self._decode_bytes(
+                self._base36_bytes(text, name, line), name, line
             )
         if name == "encode_base58":
             # 🔐 見間違えやすい 0・O・I・l を除いた 58 文字で
@@ -15267,6 +15370,152 @@ class Evaluator:
                 f"line {line}: {name} の中身は"
                 "文字列（UTF-8）として読めません"
             ) from None
+
+    @staticmethod
+    def _checksum_value(data: bytes, kind: str) -> int:
+        # 🔐 チェックサムの計算を 1 か所に集める。FNV-1a は
+        # 1 バイトごとに排他的論理和と素数との掛け算を繰り返し、
+        # djb2 は 33 倍して足す。どちらも決まったビット数に
+        # 収めるため、空の文字列では初期値を返す。
+        if kind == "crc32":
+            return zlib.crc32(data)
+        if kind == "adler32":
+            return zlib.adler32(data)
+        if kind == "djb2":
+            value = 5381
+            for byte in data:
+                value = ((value * 33) + byte) & 0xFFFFFFFF
+            return value
+        if kind == "fnv1a32":
+            value, prime, mask = 2166136261, 16777619, 0xFFFFFFFF
+        else:
+            value = 14695981039346656037
+            prime = 1099511628211
+            mask = 0xFFFFFFFFFFFFFFFF
+        for byte in data:
+            value = ((value ^ byte) * prime) & mask
+        return value
+
+    @staticmethod
+    def _base32_crockford_encode(data: bytes) -> str:
+        # 🔐 バイト列を 5 ビットずつ切り、32 文字で書く。
+        # 末尾に余ったビットは 0 で埋め、= の埋めは付けない。
+        pieces = []
+        buffer = 0
+        bits = 0
+        for byte in data:
+            buffer = (buffer << 8) | byte
+            bits += 8
+            while bits >= 5:
+                bits -= 5
+                pieces.append(
+                    _BASE32_CROCKFORD_ALPHABET[
+                        (buffer >> bits) & 31
+                    ]
+                )
+            buffer &= (1 << bits) - 1
+        if bits:
+            pieces.append(
+                _BASE32_CROCKFORD_ALPHABET[
+                    (buffer << (5 - bits)) & 31
+                ]
+            )
+        return "".join(pieces)
+
+    @staticmethod
+    def _base32_crockford_bytes(
+        text: str, name: str, line: int
+    ) -> bytes:
+        # 🔐 前後の空白だけ取り除く。小文字も読め、見間違え
+        # やすい I・L は 1、O は 0 として読み、区切りの - は
+        # 無視する。バイト列にできない長さ（8 文字の組で
+        # 1・3・6 文字余る形）と、末尾の余りビットが 0 で
+        # ない形は受け付けない。
+        stripped = text.strip().upper().replace("-", "")
+        stripped = (
+            stripped.replace("I", "1")
+            .replace("L", "1")
+            .replace("O", "0")
+        )
+        if len(stripped) % 8 in (1, 3, 6) or any(
+            char not in _BASE32_CROCKFORD_ALPHABET
+            for char in stripped
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Crockford Base32 の形ではありません"
+            )
+        data = bytearray()
+        buffer = 0
+        bits = 0
+        for char in stripped:
+            buffer = (buffer << 5) | (
+                _BASE32_CROCKFORD_ALPHABET.index(char)
+            )
+            bits += 5
+            if bits >= 8:
+                bits -= 8
+                data.append((buffer >> bits) & 0xFF)
+            buffer &= (1 << bits) - 1
+        if buffer:
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Crockford Base32 の形ではありません"
+            )
+        return bytes(data)
+
+    @staticmethod
+    def _base36_encode(data: bytes, name: str, line: int) -> str:
+        # 🔐 全体を 1 つの数として 36 進数に直す。先頭の
+        # 0 バイトは数にすると消えるため、0 の並びで残す。
+        if len(data) > _BASE58_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: {name} の対象は "
+                f"{_BASE58_LIMIT} バイトまでです"
+            )
+        leading = len(data) - len(data.lstrip(b"\x00"))
+        number = int.from_bytes(data, "big") if data else 0
+        digits = []
+        while number:
+            number, remainder = divmod(number, 36)
+            digits.append(_BASE36_ALPHABET[remainder])
+        return "0" * leading + "".join(reversed(digits))
+
+    @staticmethod
+    def _base36_bytes(text: str, name: str, line: int) -> bytes:
+        # 🔐 前後の空白だけ取り除く。大文字・小文字は区別
+        # しない。使えない文字と、戻したバイト列が上限を
+        # 超える形は受け付けない。先頭の 0 は 0 バイトとして
+        # 数える。
+        stripped = text.strip().lower()
+        if any(char not in _BASE36_ALPHABET for char in stripped):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Base36 の形ではありません"
+            )
+        leading = len(stripped) - len(stripped.lstrip("0"))
+        number = 0
+        for char in stripped:
+            number = number * 36 + _BASE36_ALPHABET.index(char)
+            if number.bit_length() > _BASE58_LIMIT * 8:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の対象は "
+                    f"{_BASE58_LIMIT} バイトまでです"
+                )
+        body = (
+            number.to_bytes(
+                (number.bit_length() + 7) // 8, "big"
+            )
+            if number
+            else b""
+        )
+        data = b"\x00" * leading + body
+        if len(data) > _BASE58_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: {name} の対象は "
+                f"{_BASE58_LIMIT} バイトまでです"
+            )
+        return data
 
     @staticmethod
     def _base45_encode(data: bytes) -> str:

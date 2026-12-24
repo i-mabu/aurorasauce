@@ -600,6 +600,18 @@ def run_repl(
                     "できます。"
                 )
                 print(
+                    "checksum_fnv1a_32 / checksum_fnv1a_64 / "
+                    "checksum_djb2 で別のチェックサム、"
+                    "encode_base32_crockford / "
+                    "decode_base32_crockford / "
+                    "is_valid_base32_crockford で Crockford "
+                    "Base32、encode_base36 / decode_base36 / "
+                    "is_valid_base36 で Base36、"
+                    "base32_crockford_to_hex / "
+                    "hex_to_base32_crockford / base36_to_hex / "
+                    "hex_to_base36 で形の変換ができます。"
+                )
+                print(
                     "random_decimal() で 0 以上 1 未満の小数、"
                     "random_decimal_between(下限, 上限) で範囲の小数、"
                     "random_choice(list) で 1 つ選択、"
