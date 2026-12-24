@@ -1763,6 +1763,23 @@ EXPECTED = {
         "AURORA: 3.5355339059327378\n"
         "AURORA: ありません\n"
     ),
+    "registering.asl": (
+        'AURORA: {"name": "egg", "count": "3"}\n'
+        '{"name": "milk", "count": "2"}\n\n'
+        "AURORA: name,count\negg,3\nmilk,2\n\n"
+        'AURORA: {"name": "egg", "count": "3"}\n\n'
+        "AURORA: | name | count |\n| --- | --- |\n| egg | 3 |\n\n"
+        "AURORA: section,key,value\npantry,egg,3\nfridge,,\n\n"
+        "AURORA: [pantry]\negg=3\n\n[fridge]\n\n"
+        "AURORA: 3\n2\n1\n\n"
+        "AURORA: b=2\na=1\n\n"
+        "AURORA: b=egg+box&a=1\n"
+        "AURORA: 2\n"
+        "AURORA: 1\n"
+        'AURORA: {"pantry": 1, "fridge": 0}\n'
+        'AURORA: ["title", "pantry"]\n'
+        "AURORA: 見出しが違います\n"
+    ),
     "cubby.asl": (
         "AURORA: true\n"
         "AURORA: false\n"

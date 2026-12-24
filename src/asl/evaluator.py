@@ -1283,6 +1283,22 @@ _BUILTIN_ARITY = {
     "count_csv_rows": (1, 2),
     "count_markdown_table_rows": 1,
     "ini_sections": 1,
+    # 🧾 データ形式の拡充 7（Phase 107）。表と JSON Lines、
+    # INI と CSV の変換、順序の逆転、件数の集計。
+    # CSV の区切り文字は省略できる。
+    "csv_to_json_lines": (1, 2),
+    "json_lines_to_csv": (1, 2),
+    "markdown_table_to_json_lines": 1,
+    "json_lines_to_markdown_table": 1,
+    "ini_to_csv": (1, 2),
+    "csv_to_ini": (1, 2),
+    "reverse_json_lines": 1,
+    "reverse_key_values": 1,
+    "reverse_query_string": 1,
+    "count_json_lines": 1,
+    "count_ini_keys": 1,
+    "ini_key_counts": 1,
+    "toml_keys": 1,
     # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
     # 使う辞書のリスト（records）の 2 形式。Phase 41 で区切り
     # 文字を 2 番目の引数で指定できるようにした（省略時は
@@ -3127,6 +3143,19 @@ class Evaluator:
             "count_csv_rows",
             "count_markdown_table_rows",
             "ini_sections",
+            "csv_to_json_lines",
+            "json_lines_to_csv",
+            "markdown_table_to_json_lines",
+            "json_lines_to_markdown_table",
+            "ini_to_csv",
+            "csv_to_ini",
+            "reverse_json_lines",
+            "reverse_key_values",
+            "reverse_query_string",
+            "count_json_lines",
+            "count_ini_keys",
+            "ini_key_counts",
+            "toml_keys",
         ):
             return self._data_format_builtin(name, values, line)
         if name in _PATTERN_BUILTINS:
@@ -10245,6 +10274,172 @@ class Evaluator:
         # 🧾 Phase 96 では形式同士の変換、キーと値の行と
         # JSON Lines の整形、表の転置と逆順、行数と
         # セクション名の集計を足した。
+        # 🧾 Phase 107 では表と JSON Lines、INI と CSV の
+        # 変換、順序の逆転、件数の集計を足した。
+        if name in (
+            "csv_to_json_lines",
+            "json_lines_to_csv",
+            "ini_to_csv",
+            "csv_to_ini",
+        ):
+            delimiter = self._csv_delimiter(name, values, line)
+            text = self._require_string(values[0], line, name)
+            if name == "csv_to_json_lines":
+                rows = self._parse_csv_rows(text, line, delimiter)
+                records = self._csv_records(rows, line)
+                return self._check_data_text_result(
+                    "".join(
+                        f"{self._dump_json(record, line)}\n"
+                        for record in records
+                    ),
+                    line,
+                    name,
+                )
+            if name == "json_lines_to_csv":
+                items = self._parse_json_lines_text(text, line)
+                if not items:
+                    return ""
+                if all(isinstance(item, dict) for item in items):
+                    return self._to_csv_records_text(
+                        items, line, name, delimiter
+                    )
+                if all(isinstance(item, list) for item in items):
+                    return self._to_csv_text(
+                        items, line, name, delimiter
+                    )
+                raise AslRuntimeError(
+                    f"line {line}: json_lines_to_csv の要素は"
+                    "辞書だけかリストだけにそろえてください"
+                )
+            if name == "ini_to_csv":
+                parsed_ini = self._parse_ini(text, line)
+                fields = [["section", "key", "value"]]
+                for section, entries in parsed_ini.items():
+                    if not entries:
+                        fields.append([section, "", ""])
+                    for key, value in entries.items():
+                        fields.append([section, key, value])
+                return self._csv_text(fields, delimiter)
+            rows = [
+                row
+                for row, _ in self._parse_csv_rows(
+                    text, line, delimiter
+                )
+            ]
+            if not rows or rows[0] != ["section", "key", "value"]:
+                raise AslRuntimeError(
+                    f"line {line}: csv_to_ini の見出しは"
+                    "section,key,value で書いてください"
+                )
+            converted: dict[str, dict[str, str]] = {}
+            for section, key, value in rows[1:]:
+                if not self._is_ini_section(section):
+                    raise AslRuntimeError(
+                        f"line {line}: csv_to_ini のセクション名 "
+                        f"'{section}' は使えません"
+                    )
+                entries = converted.setdefault(section, {})
+                if not key:
+                    if value:
+                        raise AslRuntimeError(
+                            f"line {line}: csv_to_ini のキーが"
+                            "空の行は値も空にしてください"
+                        )
+                    continue
+                if not self._is_data_key(key):
+                    raise AslRuntimeError(
+                        f"line {line}: csv_to_ini のキー "
+                        f"'{key}' は使えません"
+                    )
+                if key in entries:
+                    raise AslRuntimeError(
+                        f"line {line}: csv_to_ini のセクション "
+                        f"'{section}' のキー '{key}' が"
+                        "重なっています"
+                    )
+                if value != value.strip():
+                    raise AslRuntimeError(
+                        f"line {line}: csv_to_ini のセクション "
+                        f"'{section}' のキー '{key}' の値の"
+                        "前後に空白は入れられません"
+                    )
+                entries[key] = value
+            return self._to_ini(converted, line)
+        if name == "markdown_table_to_json_lines":
+            text = self._require_string(values[0], line, name)
+            table_rows = self._parse_markdown_table(text, line)
+            records = self._csv_records(
+                [
+                    (row, number)
+                    for number, row in enumerate(table_rows, start=1)
+                ],
+                line,
+                label="Markdown 表",
+            )
+            return self._check_data_text_result(
+                "".join(
+                    f"{self._dump_json(record, line)}\n"
+                    for record in records
+                ),
+                line,
+                name,
+            )
+        if name == "json_lines_to_markdown_table":
+            text = self._require_string(values[0], line, name)
+            items = self._parse_json_lines_text(text, line)
+            if not items:
+                return ""
+            if all(isinstance(item, dict) for item in items):
+                return self._records_to_markdown_table(
+                    items, line, name=name
+                )
+            if all(isinstance(item, list) for item in items):
+                return self._to_markdown_table(
+                    items, line, name=name
+                )
+            raise AslRuntimeError(
+                f"line {line}: json_lines_to_markdown_table の"
+                "要素は辞書だけかリストだけにそろえてください"
+            )
+        if name in ("reverse_json_lines", "count_json_lines"):
+            text = self._require_string(values[0], line, name)
+            items = self._parse_json_lines_text(text, line)
+            if name == "count_json_lines":
+                return len(items)
+            return self._check_data_text_result(
+                "".join(
+                    f"{self._dump_json(item, line)}\n"
+                    for item in reversed(items)
+                ),
+                line,
+                name,
+            )
+        if name == "reverse_key_values":
+            text = self._require_string(values[0], line, name)
+            parsed_kv = self._parse_key_values(text, line)
+            return self._to_key_values(
+                dict(reversed(parsed_kv.items())), line
+            )
+        if name == "reverse_query_string":
+            text = self._require_string(values[0], line, name)
+            parsed_qs = self._parse_query_string(text, line)
+            return self._to_query_string(
+                dict(reversed(parsed_qs.items())), line
+            )
+        if name in ("count_ini_keys", "ini_key_counts"):
+            text = self._require_string(values[0], line, name)
+            parsed_ini = self._parse_ini(text, line)
+            if name == "count_ini_keys":
+                return sum(
+                    len(entries) for entries in parsed_ini.values()
+                )
+            return {
+                section: len(entries)
+                for section, entries in parsed_ini.items()
+            }
+        if name == "toml_keys":
+            text = self._require_string(values[0], line, name)
+            return list(self._parse_toml(text, line).keys())
         if name == "ini_to_toml":
             text = self._require_string(values[0], line, name)
             return self._to_toml(self._parse_ini(text, line), line)
@@ -10656,7 +10851,10 @@ class Evaluator:
         )
 
     def _records_to_markdown_table(
-        self, records: list[object], line: int
+        self,
+        records: list[object],
+        line: int,
+        name: str = "json_to_markdown_table",
     ) -> str:
         # 🧾 辞書のリストを見出し行付きの Markdown 表にする。
         # 見出しはキーが最初に現れた順に集め、無いキーの場所は
@@ -10667,23 +10865,21 @@ class Evaluator:
             for key in record:
                 if not key:
                     raise AslRuntimeError(
-                        f"line {line}: json_to_markdown_table の"
+                        f"line {line}: {name} の"
                         "見出しになるキーは空にできません"
                     )
                 if key not in header:
                     header.append(key)
         if not header:
             raise AslRuntimeError(
-                f"line {line}: json_to_markdown_table には"
+                f"line {line}: {name} には"
                 "見出しになるキーがありません"
             )
         rows: list[object] = [header]
         for record in records:
             assert isinstance(record, dict)
             rows.append([record.get(key, "") for key in header])
-        return self._to_markdown_table(
-            rows, line, name="json_to_markdown_table"
-        )
+        return self._to_markdown_table(rows, line, name=name)
 
     @staticmethod
     def _data_scalar_text(

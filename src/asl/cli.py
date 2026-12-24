@@ -356,6 +356,16 @@ def run_repl(
                     "ini_sections で集計ができます。"
                 )
                 print(
+                    "csv_to_json_lines / json_lines_to_csv で CSV と "
+                    "JSON Lines、markdown_table_to_json_lines / "
+                    "json_lines_to_markdown_table で Markdown 表と "
+                    "JSON Lines、ini_to_csv / csv_to_ini で INI と "
+                    "CSV の変換、reverse_json_lines / "
+                    "reverse_key_values / reverse_query_string で"
+                    "順序の逆転、count_json_lines / count_ini_keys / "
+                    "ini_key_counts / toml_keys で集計ができます。"
+                )
+                print(
                     "pattern_matches(文字列, パターン) で正規表現の"
                     "一致確認、pattern_find / pattern_find_all / "
                     "pattern_groups で取り出し、pattern_replace で"
