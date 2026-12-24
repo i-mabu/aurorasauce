@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## v2.21.0（2026-12-24）
+
+### 追加
+
+- 🧺 リストの拡充 10（Phase 124）：変換は `swap_elements(list, 位置, 位置)` で 2 つの要素の入れ替え、`reverse_range(list, 開始位置, 終了位置)` で範囲の逆順ができます（位置は 0 始まり、終了位置の要素は逆順に含めず、空の範囲は写し）。抽出は `center_elements(list)` で中央の要素が得られます（奇数個なら真ん中の 1 個、偶数個なら真ん中の 2 個のリスト。空のリストはエラー）。集計は `count_inversions(list)` で前の要素が後の要素より大きい組の数が分かります（同じ値は数えない）。抽出は `longest_ascending_run(list)` / `longest_descending_run(list)` で減らない・増えない最も長い連続した部分（同じ値が続く分も含め、同点なら先に現れた方。空のリストは空のリスト）、`split_ascending_runs(list)` / `split_descending_runs(list)` で向きが変わる場所での切り分けができます（境目の要素は新しい組の先頭になる）。集計は `count_ascending_pairs(list)` / `count_descending_pairs(list)` / `count_equal_pairs(list)` で隣り合う組のうち増えている・減っている・同じものの数が分かります（同じ値は増減どちらにも数えない）。変換は `adjacent_sums(list)` / `adjacent_products(list)` で隣り合う数値同士の和・積が得られます（要素が 1 個以下なら空のリスト）。順番を比べるものは数値だけか文字列だけのリストで、有限でない数値は受け付けません。元のリストは変わりません。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#124）
+- 🧪 サンプル `examples/ordering.asl` を追加
+
+### 変更
+
+- 🧺 バージョンを `2.20.0` から `2.21.0` に更新（`asl --version` の表示も `asl 2.21.0` になる）
+
 ## v2.20.0（2026-12-24）
 
 ### 追加

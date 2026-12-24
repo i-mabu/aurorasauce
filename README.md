@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v2.20.0 |
+| バージョン | v2.21.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -769,6 +769,8 @@
 - 🎲 乱数の拡充 9（Phase 122）：分布は `random_chi(自由度)` でカイ分布（カイ二乗分布の平方根で 0 以上）、`random_log_logistic(形, 尺度)` で対数を取るとロジスティック分布になる 0 以上の分布、`random_birnbaum_saunders(形, 尺度)` で疲労寿命の分布（尺度を中心に 0 より大きい）、`random_raised_cosine(位置, 尺度)` で位置を中心に尺度までの範囲だけに出る山の形の分布、`random_continuous_bernoulli(確率)` で 0 から 1 までの連続値（確率が大きいほど 1 に寄り、確率 0 では 0、1 では 1、0.5 では一様）が得られます。`random_irwin_hall(個数)` で一様な乱数の合計、`random_bates(個数)` でその平均（0 から 1 までで、個数が多いほど 0.5 に寄る）、`random_poisson_binomial(確率のリスト)` で確率の違う試行の成功回数が求められます（個数は 1 から 10000 まで、確率は空でないリストで 1000000 個まで）。抽出は `random_segment(list)` で連続した部分（長さは 0 から残りの要素数まで）、`random_drop_segment(list)` で連続した部分を取り除いた残り、`random_stride(list)` で間隔（1 から要素数まで）と開始位置を選んだ間隔ごとの取り出しができます。変換は `random_reverse_prefix(list)` / `random_reverse_suffix(list)` で先頭・末尾からランダムな長さ（0 から要素数まで）の部分だけの逆順ができます。形は正、尺度は 0 以上で、尺度 0 でも生成器は進めます。元のリストは変えません。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - 🔢 整数と割合の拡充 8（Phase 123）：判定は `is_nonagonal_number(整数)` で九角数か（0 と 1 も `true`、負の数は `false`）、`is_decagonal_number(整数)` で十角数か（0 と 1 も `true`、負の数は `false`）、`is_semiprime_number(整数)` で素数 2 つの積である半素数か（4 と 6 は `true`、8 と 30 は `false`。1 以下は `false`、1000000000000 以下）が分かります。数列は `nonagonal_number(整数)` で九角数（0 番目は 0）、`decagonal_number(整数)` で十角数（0 番目は 0）、`square_pyramidal_number(整数)` で四角い底を積み重ねた四角錐数（0 番目は 0）が求められます（いずれも 0 から 1000000 まで）。`jacobsthal_number(整数)` でヤコブスタール数（0 番目は 0、1 番目は 1）、`pell_number(整数)` でペル数（0 番目は 0、1 番目は 1）が求められます（いずれも 0 から 10000 まで）。割合は `ratio_to_basis_points(比)` / `basis_points_to_ratio(ベーシスポイント)` で比とベーシスポイント（比 0.0125 は 125）を変換でき、`basis_points_to_fraction(ベーシスポイント)` でベーシスポイントを約分した `[分子, 分母]` の分数へ直せます（125 は `[1, 80]`）。`fraction_to_per_mille(分子, 分母)` / `fraction_to_basis_points(分子, 分母)` で分数をパーミルやベーシスポイントへ直せます（1/8 は 125‰、1250。分母に 0 は渡せない）。整数まわりは整数値の小数も受け付け、割合まわりは有限の数値だけを扱います。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/figuring.asl` による実行例
+- 🧺 リストの拡充 10（Phase 124）：変換は `swap_elements(list, 位置, 位置)` で 2 つの要素の入れ替え、`reverse_range(list, 開始位置, 終了位置)` で範囲の逆順ができます（位置は 0 始まり、終了位置の要素は逆順に含めず、空の範囲は写し）。抽出は `center_elements(list)` で中央の要素が得られます（奇数個なら真ん中の 1 個、偶数個なら真ん中の 2 個のリスト。空のリストはエラー）。集計は `count_inversions(list)` で前の要素が後の要素より大きい組の数が分かります（同じ値は数えない）。抽出は `longest_ascending_run(list)` / `longest_descending_run(list)` で減らない・増えない最も長い連続した部分（同じ値が続く分も含め、同点なら先に現れた方。空のリストは空のリスト）、`split_ascending_runs(list)` / `split_descending_runs(list)` で向きが変わる場所での切り分けができます（境目の要素は新しい組の先頭になる）。集計は `count_ascending_pairs(list)` / `count_descending_pairs(list)` / `count_equal_pairs(list)` で隣り合う組のうち増えている・減っている・同じものの数が分かります（同じ値は増減どちらにも数えない）。変換は `adjacent_sums(list)` / `adjacent_products(list)` で隣り合う数値同士の和・積が得られます（要素が 1 個以下なら空のリスト）。順番を比べるものは数値だけか文字列だけのリストで、有限でない数値は受け付けません。元のリストは変わりません。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/ordering.asl` による実行例
 - `asl run examples/sampling.asl` による実行例
 - `asl run examples/gauging.asl` による実行例
 - `asl run examples/identifying.asl` による実行例

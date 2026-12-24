@@ -2406,3 +2406,23 @@
   分数からパーミル・ベーシスポイントへの変換
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧺 Phase 124: リストの拡充 10
+
+- ✅ `swap_elements(list, 位置, 位置)` /
+  `reverse_range(list, 開始位置, 終了位置)`：
+  要素の入れ替えと範囲の逆順
+- ✅ `center_elements(list)`：中央の要素
+- ✅ `count_inversions(list)`：逆転の件数
+- ✅ `longest_ascending_run(list)` /
+  `longest_descending_run(list)` /
+  `split_ascending_runs(list)` /
+  `split_descending_runs(list)`：
+  単調な連続の抽出と切り分け
+- ✅ `count_ascending_pairs(list)` /
+  `count_descending_pairs(list)` /
+  `count_equal_pairs(list)`：隣り合う組の件数
+- ✅ `adjacent_sums(list)` / `adjacent_products(list)`：
+  隣り合う数値の和・積
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
