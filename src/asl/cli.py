@@ -996,6 +996,20 @@ def run_repl(
                     "求められます。元の辞書は変わりません。"
                 )
                 print(
+                    "keys_starting_with / keys_ending_with / "
+                    "keys_containing(dict, 文字列) でキーの検索、"
+                    "rename_key / put_if_absent で 1 キーの改名と"
+                    "追加、replace_dict_value で値の置き換え、"
+                    "drop_type で型の除外、"
+                    "sort_dict_by_value_length で値の長さでの"
+                    "並び替え、key_length_counts / longest_key / "
+                    "shortest_key でキー長の集計、"
+                    "sum_squares_values / "
+                    "root_mean_square_values で二乗和と"
+                    "二乗平均平方根が求められます。"
+                    "元の辞書は変わりません。"
+                )
+                print(
                     "count_lines / count_words(文字列) で行数・"
                     "単語数、find_last_text(文字列, 部分) で最後の"
                     "出現位置、replace_times(文字列, 探す, 置き換え, "

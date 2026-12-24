@@ -1745,6 +1745,24 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: ありません\n"
     ),
+    "indexing.asl": (
+        'AURORA: ["apple", "apricot"]\n'
+        'AURORA: ["banana"]\n'
+        'AURORA: ["apricot"]\n'
+        'AURORA: {"apple": 3, "berry": 2}\n'
+        'AURORA: {"apple": 3, "banana": 2}\n'
+        'AURORA: {"apple": 3}\n'
+        'AURORA: {"apple": 0, "banana": 0, "cherry": 1}\n'
+        'AURORA: {"apple": 3, "banana": 2}\n'
+        'AURORA: {"b": [1], "c": "de", "a": "xyz"}\n'
+        'AURORA: {"a": "xyz", "c": "de", "b": [1]}\n'
+        'AURORA: {"1": 1, "2": 2, "3": 1}\n'
+        "AURORA: ccc\n"
+        "AURORA: a\n"
+        "AURORA: 25\n"
+        "AURORA: 3.5355339059327378\n"
+        "AURORA: ありません\n"
+    ),
 }
 
 

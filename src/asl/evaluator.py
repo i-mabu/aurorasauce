@@ -511,6 +511,24 @@ _BUILTIN_ARITY = {
     "filter_value_range": 3,
     "geometric_mean_values": 1,
     "harmonic_mean_values": 1,
+    # 📖 辞書の拡充 8（Phase 103）。キーの接頭辞・接尾辞・
+    # 部分一致での検索、1 キーの改名、無いキーへの追加、
+    # 値の置き換え、型の除外、値の長さでの並び替え、
+    # キー長の件数と最長・最短キー、二乗和と二乗平均平方根。
+    # 並び替えの向きは省略できる。
+    "keys_starting_with": 2,
+    "keys_ending_with": 2,
+    "keys_containing": 2,
+    "rename_key": 3,
+    "put_if_absent": 3,
+    "replace_dict_value": 3,
+    "drop_type": 2,
+    "sort_dict_by_value_length": (1, 2),
+    "key_length_counts": 1,
+    "longest_key": 1,
+    "shortest_key": 1,
+    "sum_squares_values": 1,
+    "root_mean_square_values": 1,
     "first": 1,
     "last": 1,
     "take": 2,
@@ -2295,6 +2313,19 @@ _COLLECTION_BUILTINS = frozenset(
         "filter_value_range",
         "geometric_mean_values",
         "harmonic_mean_values",
+        "keys_starting_with",
+        "keys_ending_with",
+        "keys_containing",
+        "rename_key",
+        "put_if_absent",
+        "replace_dict_value",
+        "drop_type",
+        "sort_dict_by_value_length",
+        "key_length_counts",
+        "longest_key",
+        "shortest_key",
+        "sum_squares_values",
+        "root_mean_square_values",
         "first",
         "last",
         "take",
@@ -6463,6 +6494,22 @@ class Evaluator:
             "harmonic_mean_values",
         ):
             return self._dict_expansion7_builtin(name, values, line)
+        if name in (
+            "keys_starting_with",
+            "keys_ending_with",
+            "keys_containing",
+            "rename_key",
+            "put_if_absent",
+            "replace_dict_value",
+            "drop_type",
+            "sort_dict_by_value_length",
+            "key_length_counts",
+            "longest_key",
+            "shortest_key",
+            "sum_squares_values",
+            "root_mean_square_values",
+        ):
+            return self._dict_expansion8_builtin(name, values, line)
         target = self._require_list(values[0], line, name)
         if name in ("first", "last"):
             if not target:
@@ -8945,6 +8992,191 @@ class Evaluator:
                 smallest / value for value in numbers.values()
             )
         )
+
+    def _dict_expansion8_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 辞書の拡充 8（Phase 103）。検索・変換・集計のどれも
+        # 元の辞書は変えず、新しい辞書・リストや値を返す。
+        # 中身の値は参照で受け渡し、形の違う入力は行番号付き
+        # 日本語エラーにする。
+        target = self._require_dict(values[0], line, name)
+        if name in (
+            "keys_starting_with",
+            "keys_ending_with",
+            "keys_containing",
+        ):
+            # 📖 filter_key_prefix などと同じく、空の文字列を
+            # 指定したら全てのキーが合う。並びは元の順のまま。
+            pattern = values[1]
+            labels = {
+                "keys_starting_with": "接頭辞",
+                "keys_ending_with": "接尾辞",
+                "keys_containing": "部分",
+            }
+            if not isinstance(pattern, str):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の{labels[name]}は"
+                    "文字列で書いてください"
+                )
+            if name == "keys_starting_with":
+                return [
+                    key
+                    for key in target
+                    if key.startswith(pattern)
+                ]
+            if name == "keys_ending_with":
+                return [
+                    key for key in target if key.endswith(pattern)
+                ]
+            return [key for key in target if pattern in key]
+        if name == "rename_key":
+            # 📖 rename_keys の 1 キー版。並びは元の位置のまま、
+            # 同じ名前への改名は写しをそのまま返す。改名先が
+            # 別のキーと重なったら知らせる。
+            old_key = self._require_key(values[1], line, name)
+            new_key = values[2]
+            if not isinstance(new_key, str):
+                raise AslRuntimeError(
+                    f"line {line}: rename_key の新しい名前は"
+                    "文字列で書いてください"
+                )
+            if old_key not in target:
+                raise AslRuntimeError(
+                    f"line {line}: キー '{old_key}' は"
+                    "辞書にありません"
+                )
+            if new_key != old_key and new_key in target:
+                raise AslRuntimeError(
+                    f"line {line}: rename_key の新しいキー "
+                    f"'{new_key}' が重なっています"
+                )
+            return {
+                new_key if key == old_key else key: value
+                for key, value in target.items()
+            }
+        if name == "put_if_absent":
+            # 📖 既にあるキーはそのまま、無いキーだけを末尾に
+            # 足す（fill_defaults の 1 キー版）。
+            key = self._require_key(values[1], line, name)
+            result = dict(target)
+            if key not in result:
+                result[key] = values[2]
+            return result
+        if name == "replace_dict_value":
+            # 📖 値の比べ方は == と同じ（入れ子は中身で比べ、
+            # 1 と 1.0 は同じ、1 と true は別）。合う値が
+            # 無ければ写しをそのまま返す。
+            return {
+                key: (
+                    values[2]
+                    if self._equal(value, values[1], set())
+                    else value
+                )
+                for key, value in target.items()
+            }
+        if name == "drop_type":
+            # 📖 filter_type の逆向き。型の名前は type_of が
+            # 返す日本語の名前で指定する。
+            type_name = values[1]
+            if type_name not in ("数値", "文字列", "真偽値",
+                                 "リスト", "辞書"):
+                raise AslRuntimeError(
+                    f"line {line}: drop_type の型は \"数値\" / "
+                    "\"文字列\" / \"真偽値\" / \"リスト\" / \"辞書\" の"
+                    "どれかで書いてください"
+                )
+            return {
+                key: value
+                for key, value in target.items()
+                if self._type_builtin("type_of", value) != type_name
+            }
+        if name == "sort_dict_by_value_length":
+            # 📖 向きは sort_dict_by_key_length と同じく省略・
+            # "asc" が短い順、"desc" が長い順。対象は長さの
+            # ある値（文字列・リスト・辞書）だけで、種類が
+            # 混ざっていても長さで比べる。同じ長さの並びは
+            # 元の順のまま。
+            descending = self._sort_descending(values, line, name)
+            for key, value in target.items():
+                if not isinstance(value, (str, list, dict)):
+                    raise AslRuntimeError(
+                        f"line {line}: sort_dict_by_value_length "
+                        f"のキー '{key}' の値は文字列・リスト・"
+                        "辞書で書いてください"
+                    )
+            ordered = sorted(
+                target.items(),
+                key=lambda item: len(item[1]),
+                reverse=descending,
+            )
+            return dict(ordered)
+        if name == "key_length_counts":
+            # 📖 キーの長さごとの件数を、長さの文字列表現を
+            # キーにして短い順に返す。空の辞書は空の辞書。
+            counts: dict[int, int] = {}
+            for key in target:
+                counts[len(key)] = counts.get(len(key), 0) + 1
+            return {
+                str(length): counts[length]
+                for length in sorted(counts)
+            }
+        if name in ("longest_key", "shortest_key"):
+            # 📖 同じ長さのキーが複数あれば、先に現れたものを
+            # 返す。空の辞書は知らせる。
+            if not target:
+                raise AslRuntimeError(
+                    f"line {line}: 空の辞書の{name}は"
+                    "取り出せません"
+                )
+            if name == "longest_key":
+                return max(target, key=len)
+            return min(target, key=len)
+        # 📖 sum_squares_values / root_mean_square_values。
+        # 対象は有限の数値だけの辞書。二乗和は空の辞書で 0、
+        # 二乗平均平方根は空の辞書では求められない。
+        numbers = self._numeric_dict_values(target, line, name)
+        if name == "sum_squares_values":
+            if all(isinstance(value, int) for value in numbers.values()):
+                return sum(
+                    value * value for value in numbers.values()
+                )
+            try:
+                total = math.fsum(
+                    value * value for value in numbers.values()
+                )
+            except OverflowError:
+                total = math.inf
+            if not math.isfinite(total):
+                raise AslRuntimeError(
+                    f"line {line}: sum_squares_values の結果が"
+                    "大きすぎます"
+                )
+            return total
+        if not numbers:
+            raise AslRuntimeError(
+                f"line {line}: 空の辞書の{name}は求められません"
+            )
+        # 📖 一番大きい絶対値で割ってから二乗し、大きな値でも
+        # 途中であふれないようにする。全部 0 なら 0。
+        largest = max(abs(value) for value in numbers.values())
+        if largest == 0:
+            return 0.0
+        try:
+            result = largest * math.sqrt(
+                math.fsum(
+                    (value / largest) ** 2
+                    for value in numbers.values()
+                )
+                / len(numbers)
+            )
+        except OverflowError:
+            result = math.inf
+        if not math.isfinite(result):
+            raise AslRuntimeError(
+                f"line {line}: {name} の結果が大きすぎます"
+            )
+        return result
 
     @staticmethod
     def _round_dict_value(
