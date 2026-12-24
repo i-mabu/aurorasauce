@@ -1583,6 +1583,20 @@ EXPECTED = {
         "AURORA: 2020-W53-7\n"
         "AURORA: その ISO 週はありません\n"
     ),
+    "compartments.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: journal/2026\n"
+        "AURORA: .\n"
+        "AURORA: journal/2026/memo.txt\n"
+        "AURORA: journal/memo.txt\n"
+        "AURORA: notes/memo.txt\n"
+        "AURORA: false\n"
+        "AURORA: false\n"
+        "AURORA: フォルダがありません\n"
+    ),
 }
 
 

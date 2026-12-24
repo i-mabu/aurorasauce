@@ -255,6 +255,18 @@ def run_repl(
                     "分かります。"
                 )
                 print(
+                    "is_regular_file / is_regular_folder で通常の"
+                    "ファイル・フォルダか、is_newer_file / "
+                    "is_larger_file で新しい・大きいファイルかの"
+                    "判定、has_same_extension / has_same_folder で"
+                    "拡張子と置き場所の一致、parent_path / "
+                    "insert_path_part / remove_path_part / "
+                    "replace_path_part で親フォルダと部分の編集、"
+                    "count_hidden_entries / count_symlinks / "
+                    "total_file_size で隠しものとリンクの件数と"
+                    "直下のファイルの大きさの合計が分かります。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"
