@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99 + Phase 100）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -1600,6 +1600,38 @@
   ない形や符号化し直して元の形と一致しない形を受け付けず、
   前後の空白も文字として扱う。形の違う入力や引数の
   個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも
+  同じ。同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
+- 組み込みレシピ `random_kumaraswamy(α, β)` /
+  `random_arcsine(下限, 上限)` /
+  `random_wigner_semicircle(半径)` /
+  `random_yule_simon(形)` / `random_borel(平均)` /
+  `random_beta_binomial(回数, α, β)` /
+  `random_zero_inflated_poisson(確率, 平均)` /
+  `random_truncated_normal(平均, 標準偏差, 下限, 上限)` /
+  `random_window(list, 大きさ)` /
+  `random_chunks(list, 個数)` /
+  `random_replace(list, 値)` / `random_duplicate(list)` /
+  `random_shuffle_segment(list)`：乱数の拡充 7。
+  分布は 0 以上 1 未満のベータ分布に似た形、両端に
+  寄りやすい形、-半径 から半径 まで中央に寄る半円の
+  形、正規分布を下限から上限の範囲だけに切り取った
+  値（α・β・標準偏差は正、半径は 0 以上、下限は上限
+  より小さい数値）。整数の分布は小さい値ほど出やすい
+  1 以上の整数、平均が大きいほど大きな値が出やすい
+  1 以上の整数（平均は 0 以上 1 未満）、成功確率を
+  ベータ分布で決める回数（回数は 0 から 1000000 まで）、
+  確率の分だけ余分に 0 が出るポアソン分布の回数
+  （確率は 0 から 1 まで、平均は 0 から 100 まで）。
+  抽出・並び替えは連続した部分の写し（大きさは 0 以上
+  で要素数以下）、順序を保った切り分け（空のかたまりも
+  あり得る。個数は 1 から 10000 まで）、1 つの要素の
+  置き換えとすぐ後ろへの複製（空のリストはエラー）、
+  連続した部分だけの並び替え（要素が 2 個未満なら
+  写しをそのまま返す）。元のリストは変えず、種を
+  固定すれば再現できる。形の違う入力や引数の個数違いは
+  行番号付きの日本語実行エラー
   （`try` / `rescue` で受け止められる）。対話モードでも
   同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない

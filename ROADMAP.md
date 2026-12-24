@@ -1880,3 +1880,28 @@
   （組の数は 1000000 まで）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🎲 Phase 100: 乱数の拡充 7
+
+- ✅ `random_kumaraswamy(α, β)` /
+  `random_arcsine(下限, 上限)` /
+  `random_wigner_semicircle(半径)` /
+  `random_truncated_normal(平均, 標準偏差, 下限, 上限)`：
+  0 以上 1 未満・両端に寄る・中央に寄る半円・範囲を
+  切り取った正規分布（α・β・標準偏差は正、半径は
+  0 以上、下限は上限より小さい数値）
+- ✅ `random_yule_simon(形)` / `random_borel(平均)`：
+  1 以上の整数（形は正、平均は 0 以上 1 未満）
+- ✅ `random_beta_binomial(回数, α, β)` /
+  `random_zero_inflated_poisson(確率, 平均)`：
+  成功確率をベータ分布で決める回数と、余分に 0 が
+  出るポアソン分布の回数
+- ✅ `random_window(list, 大きさ)` /
+  `random_chunks(list, 個数)`：連続した部分の抽出と、
+  順序を保った切り分け（空のかたまりもあり得る）
+- ✅ `random_replace(list, 値)` /
+  `random_duplicate(list)` /
+  `random_shuffle_segment(list)`：1 つの置き換え・
+  複製と、連続した部分だけの並び替え
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
