@@ -1119,6 +1119,23 @@ _BUILTIN_ARITY = {
     "weekday_count_in_quarter": 2,
     "start_of_fiscal_quarter": 1,
     "end_of_fiscal_quarter": 1,
+    # 📅 日付と時刻の拡充 9（Phase 116）。四半期の初めと
+    # 終わり・うるう日の判定、年代の加減と差、年度の
+    # 四半期の日数・残り日数・営業日と週末の日数、半期と
+    # 年度の曜日の数、年度の半期の初めと終わり。
+    "is_first_day_of_quarter": 1,
+    "is_last_day_of_quarter": 1,
+    "is_leap_day": 1,
+    "add_decades": 2,
+    "decades_between": 2,
+    "days_in_fiscal_quarter": 1,
+    "days_remaining_in_fiscal_quarter": 1,
+    "business_days_in_fiscal_quarter": 1,
+    "weekend_days_in_fiscal_quarter": 1,
+    "weekday_count_in_half_year": 2,
+    "weekday_count_in_fiscal_year": 2,
+    "start_of_fiscal_half_year": 1,
+    "end_of_fiscal_half_year": 1,
     "read_file": 1,
     "write_file": 2,
     "append_file": 2,
@@ -2167,6 +2184,19 @@ _DATE_BUILTINS = frozenset(
         "weekday_count_in_quarter",
         "start_of_fiscal_quarter",
         "end_of_fiscal_quarter",
+        "is_first_day_of_quarter",
+        "is_last_day_of_quarter",
+        "is_leap_day",
+        "add_decades",
+        "decades_between",
+        "days_in_fiscal_quarter",
+        "days_remaining_in_fiscal_quarter",
+        "business_days_in_fiscal_quarter",
+        "weekend_days_in_fiscal_quarter",
+        "weekday_count_in_half_year",
+        "weekday_count_in_fiscal_year",
+        "start_of_fiscal_half_year",
+        "end_of_fiscal_half_year",
     }
 )
 
@@ -18219,6 +18249,178 @@ class Evaluator:
             day = (
                 1
                 if name == "start_of_fiscal_quarter"
+                else self._days_in_month(year, month)
+            )
+            shifted = moment.replace(year=year, month=month, day=day)
+            if has_time:
+                return self._format_moment(shifted)
+            return shifted.date().isoformat()
+        if name in (
+            "is_first_day_of_quarter",
+            "is_last_day_of_quarter",
+            "is_leap_day",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 時刻は見ない。四半期は暦の 3 か月で、うるう日は
+            # 2 月 29 日（quarter / is_leap_year と同じ流儀）。
+            if name == "is_first_day_of_quarter":
+                return moment.month % 3 == 1 and moment.day == 1
+            if name == "is_last_day_of_quarter":
+                return moment.month % 3 == 0 and moment.day == (
+                    self._days_in_month(moment.year, moment.month)
+                )
+            return (moment.month, moment.day) == (2, 29)
+        if name == "add_decades":
+            moment, has_time = self._parse_moment(
+                values[0], line, name
+            )
+            amount = self._require_integer(
+                values[1], line, name, "足す数"
+            )
+            # 📅 年代は 10 年（120 か月）として足し、足した先に
+            # その日が無ければ月末へ寄せる（add_years と同じ
+            # 流儀。うるう日はうるう年でない年では 2 月末日）。
+            shifted = self._shift_months(moment, amount * 120)
+            if shifted is None:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            # 📅 日付だけの入力は日付のまま、日時入力は日時で返す。
+            if has_time:
+                return self._format_moment(shifted)
+            return shifted.date().isoformat()
+        if name == "decades_between":
+            start, _ = self._parse_moment(values[0], line, name)
+            end, _ = self._parse_moment(values[1], line, name)
+            # 📅 日付部分だけを見て、まるごとの月数を 120 で割る
+            # （時刻は見ない。まるごとでない年代は 0 の側へ
+            # 切り捨てる。years_between と同じ流儀）。
+            months = self._complete_months(
+                start.date(), end.date()
+            )
+            return months // 120 if months >= 0 else -(-months // 120)
+        if name in (
+            "days_in_fiscal_quarter",
+            "days_remaining_in_fiscal_quarter",
+            "business_days_in_fiscal_quarter",
+            "weekend_days_in_fiscal_quarter",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 年度の四半期は 4〜6 月・7〜9 月・10〜12 月・
+            # 翌年 1〜3 月（fiscal_quarter と同じ流儀）。
+            # 営業日は土日を除く日数、週末は土日の日数
+            # （祝日は見ない。時刻は見ない）。残り日数はその日
+            # 自身を数えず、終わりの日は 0。
+            fiscal = (
+                moment.year
+                if moment.month >= 4
+                else moment.year - 1
+            )
+            quarter_index = (moment.month - 4) % 12 // 3
+            start_index = fiscal * 12 + 3 + quarter_index * 3
+            year, month = divmod(start_index, 12)
+            month += 1
+            if year < 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            first = datetime.date(year, month, 1)
+            period_days = sum(
+                self._days_in_month(
+                    (start_index + offset) // 12,
+                    (start_index + offset) % 12 + 1,
+                )
+                for offset in range(3)
+            )
+            if name == "days_in_fiscal_quarter":
+                return period_days
+            if name == "days_remaining_in_fiscal_quarter":
+                end = first + datetime.timedelta(
+                    days=period_days - 1
+                )
+                return (end - moment.date()).days
+            weekend = sum(
+                1
+                for offset in range(period_days)
+                if (first.weekday() + offset) % 7 >= 5
+            )
+            if name == "weekend_days_in_fiscal_quarter":
+                return weekend
+            return period_days - weekend
+        if name in (
+            "weekday_count_in_half_year",
+            "weekday_count_in_fiscal_year",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            weekday = self._require_integer(
+                values[1], line, name, "曜日番号"
+            )
+            if not 1 <= weekday <= 7:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の曜日番号は月曜が 1、"
+                    "日曜が 7 の範囲で書いてください"
+                )
+            # 📅 半期は 1〜6 月と 7〜12 月、年度は 4 月始まり・
+            # 翌年 3 月終わり。最初のその曜日から数える
+            # （時刻は見ない）。
+            if name == "weekday_count_in_half_year":
+                first_month = 1 if moment.month <= 6 else 7
+                first = datetime.date(
+                    moment.year, first_month, 1
+                )
+                period_days = sum(
+                    self._days_in_month(moment.year, month)
+                    for month in range(
+                        first_month, first_month + 6
+                    )
+                )
+            else:
+                fiscal = (
+                    moment.year
+                    if moment.month >= 4
+                    else moment.year - 1
+                )
+                if fiscal < 1:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果が日付の範囲を"
+                        "超えました"
+                    )
+                first = datetime.date(fiscal, 4, 1)
+                period_days = (
+                    366 if self._is_leap_year(fiscal + 1) else 365
+                )
+            offset = (weekday - first.isoweekday()) % 7
+            return (period_days - 1 - offset) // 7 + 1
+        if name in (
+            "start_of_fiscal_half_year",
+            "end_of_fiscal_half_year",
+        ):
+            moment, has_time = self._parse_moment(
+                values[0], line, name
+            )
+            # 📅 年度の半期は 4〜9 月と 10〜翌年 3 月。
+            # 日付だけの入力は日付のまま、日時入力は時刻を保つ。
+            fiscal = (
+                moment.year
+                if moment.month >= 4
+                else moment.year - 1
+            )
+            half_index = (moment.month - 4) % 12 // 6
+            start_index = fiscal * 12 + 3 + half_index * 6
+            if name == "end_of_fiscal_half_year":
+                start_index += 5
+            year, month = divmod(start_index, 12)
+            month += 1
+            if not 1 <= year <= 9999:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            day = (
+                1
+                if name == "start_of_fiscal_half_year"
                 else self._days_in_month(year, month)
             )
             shifted = moment.replace(year=year, month=month, day=day)

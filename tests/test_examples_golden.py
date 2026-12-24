@@ -1694,6 +1694,24 @@ EXPECTED = {
         "AURORA: 0QmIN\n"
         "AURORA: バイト数が範囲外です\n"
     ),
+    "decades.asl": (
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 2036-12-23\n"
+        "AURORA: 2038-02-28 13:05:09\n"
+        "AURORA: 3\n"
+        "AURORA: 92\n"
+        "AURORA: 8\n"
+        "AURORA: 66\n"
+        "AURORA: 26\n"
+        "AURORA: 27\n"
+        "AURORA: 52\n"
+        "AURORA: 2026-10-01\n"
+        "AURORA: 2027-03-31 13:05:09\n"
+        "AURORA: 曜日番号は 1 から 7 です\n"
+    ),
     "proofreading.asl": (
         "AURORA: egg milk\n"
         "AURORA: sugar flour\n"

@@ -1310,6 +1310,23 @@ def run_repl(
                     "end_of_fiscal_quarter で年度の四半期の"
                     "初めと終わりが求められます。"
                 )
+                print(
+                    "is_first_day_of_quarter / "
+                    "is_last_day_of_quarter で四半期の初めと"
+                    "終わりの判定、is_leap_day でうるう日の"
+                    "判定、add_decades / decades_between で"
+                    "年代の加減と差、days_in_fiscal_quarter / "
+                    "days_remaining_in_fiscal_quarter で年度の"
+                    "四半期の日数と残り日数、"
+                    "business_days_in_fiscal_quarter / "
+                    "weekend_days_in_fiscal_quarter で営業日と"
+                    "週末の日数、weekday_count_in_half_year / "
+                    "weekday_count_in_fiscal_year(日付, "
+                    "曜日番号) で半期と年度の曜日の数、"
+                    "start_of_fiscal_half_year / "
+                    "end_of_fiscal_half_year で年度の半期の"
+                    "初めと終わりが求められます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
