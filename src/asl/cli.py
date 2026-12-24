@@ -939,6 +939,17 @@ def run_repl(
                     "文字列) で判定ができます。"
                 )
                 print(
+                    "starts_with_any / ends_with_any(文字列, 候補) で"
+                    "先頭・末尾の判定、first_unique_char / "
+                    "last_unique_char で 1 回だけ現れる文字、"
+                    "alternating_case で交互の大文字小文字、"
+                    "rot13_text / caesar_shift(文字列, ずらす数) で"
+                    "ずらし、mask_text(文字列[, 残す文字数]) で"
+                    "伏せ字、remove_empty_lines / sort_lines / "
+                    "unique_lines で行の整理、is_pangram / "
+                    "is_isogram で判定ができます。"
+                )
+                print(
                     "is_valid_date / is_valid_datetime(文字列) で"
                     "日付・日時の形の判定、is_before / is_after / "
                     "is_same_day で前後と同日の判定、"

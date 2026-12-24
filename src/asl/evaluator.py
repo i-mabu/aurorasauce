@@ -381,6 +381,23 @@ _BUILTIN_ARITY = {
     "average_word_length": 1,
     "is_anagram": 2,
     "hamming_distance": 2,
+    # 🔤 文字列の拡充 8（Phase 93）。候補リストによる先頭・
+    # 末尾の判定、1 回だけ現れる文字の抽出、交互の大文字小文字、
+    # ROT13 とシーザー暗号、伏せ字、行の整理、パングラムと
+    # アイソグラムの判定。mask_text の残す文字数は省略できる。
+    "starts_with_any": 2,
+    "ends_with_any": 2,
+    "first_unique_char": 1,
+    "last_unique_char": 1,
+    "alternating_case": 1,
+    "rot13_text": 1,
+    "caesar_shift": 2,
+    "mask_text": (1, 2),
+    "remove_empty_lines": 1,
+    "sort_lines": 1,
+    "unique_lines": 1,
+    "is_pangram": 1,
+    "is_isogram": 1,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -3576,6 +3593,126 @@ class Evaluator:
                 1 for char, other_char in zip(text, other)
                 if char != other_char
             )
+        if name in ("starts_with_any", "ends_with_any"):
+            parts = self._require_list(values[1], line, name)
+            checked: list[str] = []
+            for part in parts:
+                if not isinstance(part, str) or not part:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の候補は空でない"
+                        "文字列のリストで書いてください"
+                    )
+                checked.append(part)
+            # 🔤 候補のどれかで始まるか・終わるか。候補が空の
+            # リストなら false（contains_any と同じ流儀）。
+            if name == "starts_with_any":
+                return any(text.startswith(part) for part in checked)
+            return any(text.endswith(part) for part in checked)
+        if name in ("first_unique_char", "last_unique_char"):
+            # 🔤 1 回だけ現れる文字の最初・最後のもの。大文字
+            # 小文字と空白もそのまま数え、無ければ空の文字列。
+            counts: dict[str, int] = {}
+            for char in text:
+                counts[char] = counts.get(char, 0) + 1
+            unique = [char for char in text if counts[char] == 1]
+            if not unique:
+                return ""
+            return unique[0] if name == "first_unique_char" else unique[-1]
+        if name == "alternating_case":
+            # 🔤 文字だけを小文字・大文字の順に交互にそろえる。
+            # 文字でないものはそのまま残し、順番も進めない。
+            result: list[str] = []
+            upper_next = False
+            for char in text:
+                if char.isalpha():
+                    result.append(
+                        char.upper() if upper_next else char.lower()
+                    )
+                    upper_next = not upper_next
+                else:
+                    result.append(char)
+            return "".join(result)
+        if name in ("rot13_text", "caesar_shift"):
+            # 🔤 ASCII のアルファベットだけをずらす。大文字小文字
+            # は保ち、それ以外はそのまま。ずらす数は 26 で割った
+            # 余りで考え、負の数や大きな数も受け付ける。
+            shift = 13
+            if name == "caesar_shift":
+                shift = self._require_integer(
+                    values[1], line, name, "ずらす数"
+                ) % 26
+            result = []
+            for char in text:
+                if "a" <= char <= "z":
+                    result.append(
+                        chr((ord(char) - ord("a") + shift) % 26 + ord("a"))
+                    )
+                elif "A" <= char <= "Z":
+                    result.append(
+                        chr((ord(char) - ord("A") + shift) % 26 + ord("A"))
+                    )
+                else:
+                    result.append(char)
+            return "".join(result)
+        if name == "mask_text":
+            # 🔤 先頭と末尾の指定した文字数（省略時は 1 文字）を
+            # 残し、間を同じ文字数の * で伏せる。残す分で全体が
+            # 覆われてしまう短さなら、全部を伏せる。
+            keep = 1
+            if len(values) == 2:
+                keep = self._require_integer(
+                    values[1], line, name, "残す文字数"
+                )
+                if keep < 0:
+                    raise AslRuntimeError(
+                        f"line {line}: mask_text の残す文字数は "
+                        "0 以上で書いてください"
+                    )
+            if len(text) <= keep * 2:
+                return "*" * len(text)
+            if keep == 0:
+                return "*" * len(text)
+            return (
+                text[:keep]
+                + "*" * (len(text) - keep * 2)
+                + text[-keep:]
+            )
+        if name in ("remove_empty_lines", "sort_lines", "unique_lines"):
+            # 🔤 split_lines と同じ分け方の行を整理して、改行で
+            # つなぎ直す。空行は空白だけの行も含めて取り除き、
+            # 並び替えは文字コード順、重複の除去は最初に現れた
+            # 行を残す。行が無ければ空の文字列。
+            lines = self._split_lines(text)
+            if name == "remove_empty_lines":
+                lines = [row for row in lines if row.strip()]
+            elif name == "sort_lines":
+                lines = sorted(lines)
+            else:
+                seen: set[str] = set()
+                kept: list[str] = []
+                for row in lines:
+                    if row not in seen:
+                        seen.add(row)
+                        kept.append(row)
+                lines = kept
+            return "\n".join(lines)
+        if name == "is_pangram":
+            # 🔤 ASCII のアルファベット 26 文字が全部現れるか。
+            # 大文字小文字は区別しない。
+            letters = {
+                char.lower()
+                for char in text
+                if "a" <= char.lower() <= "z" and char.isascii()
+            }
+            return len(letters) == 26
+        if name == "is_isogram":
+            # 🔤 文字が 1 つも重なっていないか。大文字小文字は
+            # 区別せず、文字でないものは数えない。文字が無ければ
+            # 重なりも無いものとして true。
+            letters = [
+                char.lower() for char in text if char.isalpha()
+            ]
+            return len(letters) == len(set(letters))
         if name == "is_alphanumeric":
             # 🔤 文字（仮名・漢字・アルファベットなど）と十進
             # 数字だけか。空の文字列は false（is_digits /
