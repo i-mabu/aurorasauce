@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## v1.93.0（2026-12-24）
+
+### 追加
+
+- 🧾 データ形式の拡充 6（Phase 96）：変換は `ini_to_toml(文字列)` / `toml_to_ini(文字列)` で INI と TOML を行き来できます（INI の値は文字列のまま。TOML から INI は表だけを受け付け、値は文字列・数値・真偽値だけで、入れ子・リスト・表の外の値はエラー）。`query_string_to_key_values(文字列)` / `key_values_to_query_string(文字列)` でクエリ文字列とキーと値の行を変換できます（キーと値の行では値の前後の空白が失われるため、その形はエラー）。整形は `format_key_values(文字列)` で順序を保ってコメントと空行を取り除き、`format_json_lines(文字列)` / `sort_json_lines(文字列)` で JSON Lines を 1 行 1 件にそろえて空行を取り除き、並び替えは整形後の文字列の文字コード順です。表は `transpose_markdown_table(文字列)` で Markdown 表の転置、`reverse_markdown_table_rows(文字列)` で見出しを固定した行の逆順、`reverse_csv_columns(文字列[, 区切り])` で CSV の列の逆順ができます（空の CSV は空の文字列）。集計は `count_csv_rows(文字列[, 区切り])` / `count_markdown_table_rows(文字列)` で見出しを除く行数（空の CSV と見出しだけは 0）、`ini_sections(文字列)` でセクション名を現れた順に取り出せます。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#96）
+- 🧪 サンプル `examples/converting.asl` を追加
+
+### 変更
+
+- 🔢 バージョンを `1.92.0` から `1.93.0` に更新（`asl --version` の表示も `asl 1.93.0` になる）
+
 ## v1.92.0（2026-12-24）
 
 ### 追加

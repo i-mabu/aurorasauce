@@ -1772,3 +1772,33 @@
   数えず、空のフォルダは 0。引数なしは作業フォルダ）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧾 Phase 96: データ形式の拡充 6
+
+- ✅ `ini_to_toml(文字列)` / `toml_to_ini(文字列)`：
+  INI と TOML の変換（INI の値は文字列のまま。
+  TOML から INI は表だけを受け付け、値は文字列・
+  数値・真偽値だけで、入れ子・リスト・表の外の
+  値はエラー）
+- ✅ `query_string_to_key_values(文字列)` /
+  `key_values_to_query_string(文字列)`：クエリ文字列と
+  キーと値の行の変換（値の前後の空白が失われる形は
+  エラー）
+- ✅ `format_key_values(文字列)`：順序を保った整形
+  （コメントと空行を取り除く）
+- ✅ `format_json_lines(文字列)` /
+  `sort_json_lines(文字列)`：JSON Lines の整形と
+  整形後の文字列の文字コード順の並び替え
+  （空行を取り除く）
+- ✅ `transpose_markdown_table(文字列)` /
+  `reverse_markdown_table_rows(文字列)` /
+  `reverse_csv_columns(文字列[, 区切り])`：Markdown 表の
+  転置、見出しを固定した行の逆順、CSV の列の逆順
+  （空の CSV は空の文字列）
+- ✅ `count_csv_rows(文字列[, 区切り])` /
+  `count_markdown_table_rows(文字列)` /
+  `ini_sections(文字列)`：見出しを除く行数
+  （空の CSV と見出しだけは 0）と、セクション名を
+  現れた順に取り出す
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
