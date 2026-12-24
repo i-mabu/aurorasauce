@@ -2299,3 +2299,26 @@
   列数・セクション数・キー数と表の名前の集計
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔎 Phase 119: 正規表現の拡充 8
+
+- ✅ `pattern_has_empty_match(文字列, パターン)` /
+  `pattern_has_nonempty_match(文字列, パターン)`：
+  空の部分への一致と空でない一致の判定
+- ✅ `pattern_matches_not_containing(文字列, パターン, 部分)` /
+  `pattern_matches_not_starting_with(文字列, パターン, 接頭辞)` /
+  `pattern_matches_not_ending_with(文字列, パターン, 接尾辞)`：
+  合わない一致の抽出
+- ✅ `pattern_count_unique_matches(文字列, パターン)` /
+  `pattern_median_match_length(文字列, パターン)` /
+  `pattern_first_match_length(文字列, パターン)` /
+  `pattern_last_match_length(文字列, パターン)`：
+  種類数と長さの中央値・最初と最後の長さ
+- ✅ `pattern_line_numbers_without_matching(文字列, パターン)`：
+  一致しない行番号
+- ✅ `pattern_mask_nth(文字列, パターン, 何番目か[, 伏せる文字])` /
+  `pattern_wrap_first_match(文字列, パターン, 前, 後ろ)` /
+  `pattern_wrap_last_match(文字列, パターン, 前, 後ろ)`：
+  n 番目のマスクと最初・最後の囲み
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
