@@ -2113,3 +2113,23 @@
   文字列に戻さない形同士の変換
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📈 Phase 110: 統計の拡充 8
+
+- ✅ `power_mean(list, 指数)` / `contraharmonic_mean(list)`：
+  べき平均と二乗和を合計で割る平均
+  （0 以上の数値だけ。指数 0 は幾何平均）
+- ✅ `interquartile_mean(list)` / `olympic_mean(list)`：
+  両端を取り除いた中央の平均
+- ✅ `octiles(list)` / `interdecile_range(list)`：
+  八分位数と中央 80% の幅
+- ✅ `kelly_skewness(list)` / `moors_kurtosis(list)`：
+  百分位数から求める歪みと尖り
+- ✅ `cumulative_frequencies(list)` / `lorenz_curve(list)`：
+  値ごとの累積割合と偏りの曲線
+- ✅ `kolmogorov_smirnov_statistic(list, list)` /
+  `wasserstein_distance(list, list)` /
+  `common_language_effect_size(list, list)`：
+  2 つの分布の距離と大小の割合
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
