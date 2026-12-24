@@ -1487,3 +1487,31 @@
   （空の CSV は空の文字列）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔎 Phase 86: 正規表現の拡充 5
+
+- ✅ `pattern_take_matches(文字列, パターン, 件数)` /
+  `pattern_drop_matches(文字列, パターン, 件数)`：
+  先頭の件数分と、それを除いた残りの一致
+  （件数は 0 以上で、一致より多くてもある分だけ）
+- ✅ `pattern_matches_between(文字列, パターン, 開始, 終了)` /
+  `pattern_remove_between(文字列, パターン, 開始, 終了)` /
+  `pattern_replace_between(文字列, パターン, 置き換える文字列,
+  開始, 終了)`：n 番目から m 番目まで（両端を含む）の
+  抽出・取り除き・置換
+- ✅ `pattern_match_frequencies(文字列, パターン)` /
+  `pattern_most_common_match(文字列, パターン)` /
+  `pattern_least_common_match(文字列, パターン)`：
+  出現回数の辞書（最初に現れた順）と最頻・最少の一致
+  （同点は先に現れた一致、無ければ空の文字列）
+- ✅ `pattern_count_lines_matching(文字列, パターン)` /
+  `pattern_count_lines_without_matching(文字列, パターン)` /
+  `pattern_first_line_matching(文字列, パターン)` /
+  `pattern_last_line_matching(文字列, パターン)`：
+  一致する行・しない行の件数と最初・最後の行
+  （分け方は `split_lines` と同じ）
+- ✅ `pattern_group_spans_all(文字列, パターン, グループ)`：
+  全ての一致のグループの開始・終了位置の組
+  （一致しなかった任意のグループは空のリスト）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
