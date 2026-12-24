@@ -1653,6 +1653,26 @@ EXPECTED = {
         "AURORA: false\n"
         "AURORA: フォルダがありません\n"
     ),
+    "transcribing.asl": (
+        "AURORA: 56\n"
+        "AURORA: 96\n"
+        "AURORA: 56\n"
+        "AURORA: 64\n"
+        "AURORA: true\n"
+        "AURORA: 2L74g\n"
+        "AURORA: 卵\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 00616263\n"
+        "AURORA: 1ZiCa\n"
+        "AURORA: <=cVR\n"
+        "AURORA: 卵a\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 61626364\n"
+        "AURORA: vpA.S\n"
+        "AURORA: 4バイトの倍数ではありません\n"
+    ),
 }
 
 

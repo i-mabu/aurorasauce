@@ -498,6 +498,16 @@ def run_repl(
                     "検証ができます。"
                 )
                 print(
+                    "hmac_sha3_224 / hmac_sha3_384 / "
+                    "hmac_sha512_224 / hmac_sha512_256 で別の"
+                    "方式の鍵付きハッシュ、encode_base58 / "
+                    "decode_base58 / is_valid_base58 で Base58、"
+                    "encode_z85 / decode_z85 / is_valid_z85 で "
+                    "Z85、base58_to_hex / hex_to_base58 / "
+                    "z85_to_hex / hex_to_z85 で形の変換が"
+                    "できます。"
+                )
+                print(
                     "random_decimal() で 0 以上 1 未満の小数、"
                     "random_decimal_between(下限, 上限) で範囲の小数、"
                     "random_choice(list) で 1 つ選択、"

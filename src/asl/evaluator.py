@@ -1378,6 +1378,23 @@ _BUILTIN_ARITY = {
     "encode_punycode": 1,
     "decode_punycode": 1,
     "is_valid_punycode": 1,
+    # 🔐 符号化とハッシュの拡充 6（Phase 98）。HMAC の
+    # SHA3-224 / SHA3-384 / SHA-512/224 / SHA-512/256、
+    # Base58 と Z85 の往復・判定、16 進数との相互変換。
+    "hmac_sha3_224": 2,
+    "hmac_sha3_384": 2,
+    "hmac_sha512_224": 2,
+    "hmac_sha512_256": 2,
+    "encode_base58": 1,
+    "decode_base58": 1,
+    "is_valid_base58": 1,
+    "encode_z85": 1,
+    "decode_z85": 1,
+    "is_valid_z85": 1,
+    "base58_to_hex": 1,
+    "hex_to_base58": 1,
+    "z85_to_hex": 1,
+    "hex_to_z85": 1,
     "sort": (1, 2),
     "sort_by": (2, 3),
     "unique": 1,
@@ -2005,6 +2022,20 @@ _ENCODING_BUILTINS = frozenset(
         "encode_punycode",
         "decode_punycode",
         "is_valid_punycode",
+        "hmac_sha3_224",
+        "hmac_sha3_384",
+        "hmac_sha512_224",
+        "hmac_sha512_256",
+        "encode_base58",
+        "decode_base58",
+        "is_valid_base58",
+        "encode_z85",
+        "decode_z85",
+        "is_valid_z85",
+        "base58_to_hex",
+        "hex_to_base58",
+        "z85_to_hex",
+        "hex_to_z85",
     }
 )
 
@@ -2328,6 +2359,18 @@ _PATTERN_RESULT_LIMIT = 100_000
 # 🔐 ハッシュと符号化（Phase 28）の上限。入力と結果のどちらも
 # 文字列の上限までに抑える（符号化で長くなる分も含める）。
 _ENCODING_LIMIT = _TEXT_RESULT_LIMIT
+
+# 🔐 Base58 は全体を 1 つの数として変換するため、巨大な入力で
+# 終わらなくならないよう対象のバイト列に上限を付ける。
+_BASE58_LIMIT = 4096
+_BASE58_ALPHABET = (
+    "123456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+    "abcdefghijkmnopqrstuvwxyz"
+)
+_Z85_ALPHABET = (
+    "0123456789abcdefghijklmnopqrstuvwxyz"
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#"
+)
 
 # 🔐 encode_url でそのまま残す文字（URL の予約されていない文字）。
 # それ以外は UTF-8 のバイトごとに %XX の形にする。
@@ -11752,6 +11795,10 @@ class Evaluator:
             "hmac_sha512",
             "hmac_sha3_256",
             "hmac_sha3_512",
+            "hmac_sha3_224",
+            "hmac_sha3_384",
+            "hmac_sha512_224",
+            "hmac_sha512_256",
             "hmac_matches",
         ):
             # 🔐 鍵と組み合わせたハッシュ。鍵を知らない相手は
@@ -11777,6 +11824,22 @@ class Evaluator:
                 "sha512": (hashlib.sha512, 128),
                 "sha3_256": (hashlib.sha3_256, 64),
                 "sha3_512": (hashlib.sha3_512, 128),
+                "sha3_224": (hashlib.sha3_224, 56),
+                "sha3_384": (hashlib.sha3_384, 96),
+                # 🔐 SHA-512 を切り詰めた方式で、SHA-224 /
+                # SHA-256 の HMAC とは別の値になる。
+                "sha512_224": (
+                    lambda data=b"": hashlib.new(
+                        "sha512_224", data
+                    ),
+                    56,
+                ),
+                "sha512_256": (
+                    lambda data=b"": hashlib.new(
+                        "sha512_256", data
+                    ),
+                    64,
+                ),
             }
             if name == "hmac_matches":
                 algorithm_name = "sha256"
@@ -11789,7 +11852,9 @@ class Evaluator:
                     raise AslRuntimeError(
                         f"line {line}: {name} の方式は "
                         '"sha224" / "sha256" / "sha384" / '
-                        '"sha512" / "sha3_256" / "sha3_512" '
+                        '"sha512" / "sha3_224" / "sha3_256" / '
+                        '"sha3_384" / "sha3_512" / '
+                        '"sha512_224" / "sha512_256" '
                         "のどれかで書いてください"
                     )
                 digest, digits = chosen
@@ -11934,6 +11999,8 @@ class Evaluator:
             "is_valid_base32_hex",
             "is_valid_ascii85",
             "is_valid_quoted_printable",
+            "is_valid_base58",
+            "is_valid_z85",
         ):
             # 🔐 形として読めるかだけを true / false で返す。
             # 中身が文字列（UTF-8）として読めるかまでは見ない。
@@ -11954,6 +12021,10 @@ class Evaluator:
                     self._ascii85_bytes(text, name, line)
                 elif name == "is_valid_quoted_printable":
                     self._quoted_printable_bytes(text, name, line)
+                elif name == "is_valid_base58":
+                    self._base58_bytes(text, name, line)
+                elif name == "is_valid_z85":
+                    self._z85_bytes(text, name, line)
                 else:
                     self._url_bytes(text, name, line)
             except AslRuntimeError:
@@ -12023,6 +12094,48 @@ class Evaluator:
                     self._hex_bytes(text, name, line)
                 )
             return self._check_encoding_result(result, name, line)
+        if name in (
+            "base58_to_hex",
+            "hex_to_base58",
+            "z85_to_hex",
+            "hex_to_z85",
+        ):
+            # 🔐 文字列に戻さず、バイト列のまま形だけ変える。
+            if name == "base58_to_hex":
+                result = self._base58_bytes(text, name, line).hex()
+            elif name == "hex_to_base58":
+                result = self._base58_encode(
+                    self._hex_bytes(text, name, line), name, line
+                )
+            elif name == "z85_to_hex":
+                result = self._z85_bytes(text, name, line).hex()
+            else:
+                result = self._z85_encode(
+                    self._hex_bytes(text, name, line), name, line
+                )
+            return self._check_encoding_result(result, name, line)
+        if name == "encode_base58":
+            # 🔐 見間違えやすい 0・O・I・l を除いた 58 文字で
+            # 書く。先頭の 0 バイトは 1 の並びとして残す。
+            result = self._base58_encode(
+                text.encode("utf-8"), name, line
+            )
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_base58":
+            return self._decode_bytes(
+                self._base58_bytes(text, name, line), name, line
+            )
+        if name == "encode_z85":
+            # 🔐 4 バイトを 5 文字にする符号化で、引用符と
+            # バックスラッシュを含まない 85 文字を使う。
+            result = self._z85_encode(
+                text.encode("utf-8"), name, line
+            )
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_z85":
+            return self._decode_bytes(
+                self._z85_bytes(text, name, line), name, line
+            )
         if name == "encode_punycode":
             # 🔐 ASCII の文字はそのまま残し、それ以外を ASCII の
             # 文字と数字で表す。ドメイン名の検証はしない。
@@ -12270,6 +12383,105 @@ class Evaluator:
                 f"line {line}: {name} の中身は"
                 "文字列（UTF-8）として読めません"
             ) from None
+
+    @staticmethod
+    def _base58_encode(data: bytes, name: str, line: int) -> str:
+        # 🔐 全体を 1 つの数として 58 進数に直す。先頭の
+        # 0 バイトは数にすると消えるため、1 の並びで残す。
+        if len(data) > _BASE58_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: {name} の対象は "
+                f"{_BASE58_LIMIT} バイトまでです"
+            )
+        leading = len(data) - len(data.lstrip(b"\x00"))
+        number = int.from_bytes(data, "big") if data else 0
+        digits = []
+        while number:
+            number, remainder = divmod(number, 58)
+            digits.append(_BASE58_ALPHABET[remainder])
+        return "1" * leading + "".join(reversed(digits))
+
+    @staticmethod
+    def _base58_bytes(text: str, name: str, line: int) -> bytes:
+        # 🔐 前後の空白だけ取り除く。使えない文字と、戻した
+        # バイト列が上限を超える形は受け付けない。先頭の 1 は
+        # 0 バイトとして数えるため、同じバイト列の書き方は
+        # 1 つだけになる。
+        stripped = text.strip()
+        if any(char not in _BASE58_ALPHABET for char in stripped):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Base58 の形ではありません"
+            )
+        leading = len(stripped) - len(stripped.lstrip("1"))
+        number = 0
+        for char in stripped:
+            number = number * 58 + _BASE58_ALPHABET.index(char)
+            if number.bit_length() > _BASE58_LIMIT * 8:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の対象は "
+                    f"{_BASE58_LIMIT} バイトまでです"
+                )
+        body = (
+            number.to_bytes(
+                (number.bit_length() + 7) // 8, "big"
+            )
+            if number
+            else b""
+        )
+        data = b"\x00" * leading + body
+        if len(data) > _BASE58_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: {name} の対象は "
+                f"{_BASE58_LIMIT} バイトまでです"
+            )
+        return data
+
+    @staticmethod
+    def _z85_encode(data: bytes, name: str, line: int) -> str:
+        # 🔐 4 バイトの組ごとに 85 進数の 5 文字へ直す。
+        # 組にできない長さは、埋めを勝手に足さず知らせる。
+        if len(data) % 4:
+            raise AslRuntimeError(
+                f"line {line}: {name} の対象は"
+                "4 バイトの倍数で書いてください"
+            )
+        pieces = []
+        for start in range(0, len(data), 4):
+            number = int.from_bytes(
+                data[start : start + 4], "big"
+            )
+            digits = [""] * 5
+            for position in range(4, -1, -1):
+                number, remainder = divmod(number, 85)
+                digits[position] = _Z85_ALPHABET[remainder]
+            pieces.append("".join(digits))
+        return "".join(pieces)
+
+    @staticmethod
+    def _z85_bytes(text: str, name: str, line: int) -> bytes:
+        # 🔐 前後の空白だけ取り除く。長さは 5 の倍数で、
+        # 5 文字の値が 4 バイトに収まる形だけを受け付ける。
+        stripped = text.strip()
+        if len(stripped) % 5 or any(
+            char not in _Z85_ALPHABET for char in stripped
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Z85 の形ではありません"
+            )
+        data = bytearray()
+        for start in range(0, len(stripped), 5):
+            number = 0
+            for char in stripped[start : start + 5]:
+                number = number * 85 + _Z85_ALPHABET.index(char)
+            if number > 0xFFFFFFFF:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の文字列は"
+                    "Z85 の形ではありません"
+                )
+            data.extend(number.to_bytes(4, "big"))
+        return bytes(data)
 
     @staticmethod
     def _base64_bytes(text: str, name: str, line: int) -> bytes:
