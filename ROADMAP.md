@@ -2557,3 +2557,23 @@
   空・空でない一致の件数、長さの最大・最小、間の部分の合計
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔐 Phase 131: 符号化とハッシュの拡充 9
+
+- ✅ `hash_md5(文字列)` / `hash_sha1(文字列)`：
+  古い方式のハッシュ（32 / 40 桁。改ざん防止には
+  使えず、古い値との照合用。`hash_matches` /
+  `is_valid_hash` の方式にも追加）
+- ✅ `checksum_fnv1_32(文字列)` /
+  `checksum_fnv1_64(文字列)` / `checksum_sdbm(文字列)`：
+  FNV-1（掛け算が先）と sdbm のチェックサム
+  （`checksum_matches` の種類にも追加）
+- ✅ `encode_base91(文字列)` / `decode_base91(文字列)` /
+  `is_valid_base91(文字列)`：Base91 との往復と判定
+- ✅ `base91_to_hex(文字列)` / `hex_to_base91(文字列)`：
+  文字列に戻さない形同士の変換
+- ✅ `encode_uu(文字列)` / `decode_uu(文字列)` /
+  `is_valid_uu(文字列)`：uuencode との往復と判定
+  （45 バイトごとに 1 行、0 の文字は `` ` ``）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
