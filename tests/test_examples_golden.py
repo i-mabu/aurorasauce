@@ -1694,6 +1694,22 @@ EXPECTED = {
         "AURORA: 0QmIN\n"
         "AURORA: バイト数が範囲外です\n"
     ),
+    "drawer.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: false\n"
+        "AURORA: 2026/memo.txt\n"
+        "AURORA: .\n"
+        "AURORA: 2026/memo.txt\n"
+        "AURORA: journal/2026\n"
+        "AURORA: .\n"
+        "AURORA: 2026/memo.txt\n"
+        "AURORA: 2026/memo.txt/journal\n"
+        "AURORA: memo.txt/2026/journal\n"
+        "AURORA: 位置が範囲外です\n"
+    ),
     "decades.asl": (
         "AURORA: true\n"
         "AURORA: true\n"

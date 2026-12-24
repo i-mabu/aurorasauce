@@ -278,6 +278,18 @@ def run_repl(
                     "大きさの集計が分かります。"
                 )
                 print(
+                    "has_same_stem / is_path_descendant で名前の芯の"
+                    "一致と子孫関係の判定、is_same_size_file / "
+                    "is_same_age_file で大きさと更新日時の一致の"
+                    "判定、take_last_path_parts / drop_path_parts / "
+                    "drop_last_path_parts / slice_path_parts で"
+                    "部分の抽出と取り除き、move_path_part / "
+                    "swap_path_parts で部分の移動と入れ替え、"
+                    "list_nonempty_files / count_nonempty_files / "
+                    "median_file_size で空でないファイルと直下の"
+                    "大きさの中央値が分かります。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"
