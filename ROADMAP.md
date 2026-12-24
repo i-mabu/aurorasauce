@@ -2257,3 +2257,25 @@
   年度の半期の初めと終わり
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📁 Phase 117: ファイルとパスの拡充 9
+
+- ✅ `has_same_stem(パス, パス)` /
+  `is_path_descendant(パス, パス)`：名前の芯の一致と
+  子孫関係の判定
+- ✅ `is_same_size_file(パス, パス)` /
+  `is_same_age_file(パス, パス)`：大きさと更新日時の
+  一致の判定
+- ✅ `take_last_path_parts(パス, 個数)` /
+  `drop_path_parts(パス, 個数)` /
+  `drop_last_path_parts(パス, 個数)` /
+  `slice_path_parts(パス, 開始位置, 終了位置)` /
+  `move_path_part(パス, 位置, 位置)` /
+  `swap_path_parts(パス, 位置, 位置)`：末尾からの抽出と
+  先頭・末尾からの取り除き、範囲の抽出、移動と入れ替え
+- ✅ `list_nonempty_files([フォルダ])` /
+  `count_nonempty_files([フォルダ])` /
+  `median_file_size([フォルダ])`：空でないファイルの
+  一覧と件数、直下の大きさの中央値
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
