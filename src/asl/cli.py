@@ -647,6 +647,21 @@ def run_repl(
                     "1 つの置き換え、random_duplicate(list) で"
                     "1 つの複製、random_shuffle_segment(list) で"
                     "連続した部分の並び替えができます。"
+                    "random_erlang(形, 尺度) / "
+                    "random_inverse_gamma(形, 尺度) / "
+                    "random_lomax(形, 尺度) / "
+                    "random_hypsecant(位置, 尺度) / "
+                    "random_half_logistic(尺度) / "
+                    "random_reciprocal(下限, 上限) で分布、"
+                    "random_skellam(平均, 平均) で差の整数、"
+                    "random_sibuya(θ) で 1 以上の整数、"
+                    "random_prefix(list) / random_suffix(list) で"
+                    "先頭・末尾からの抽出、"
+                    "random_extract(list, 個数) で取り出した分と"
+                    "残りの組、random_remove_many(list, 個数) で"
+                    "取り除いた残り、"
+                    "random_rotate_segment(list) で連続した部分の"
+                    "回転ができます。"
                     'seed(42) や seed("言葉") で種を固定できます。'
                 )
                 print(
