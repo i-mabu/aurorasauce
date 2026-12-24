@@ -1694,6 +1694,24 @@ EXPECTED = {
         "AURORA: 0QmIN\n"
         "AURORA: バイト数が範囲外です\n"
     ),
+    "slicing.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 34\n"
+        "AURORA: 40\n"
+        "AURORA: 20\n"
+        "AURORA: 11\n"
+        "AURORA: 15\n"
+        "AURORA: 125.0\n"
+        "AURORA: 1.25\n"
+        "AURORA: 125.0\n"
+        "AURORA: 0.125\n"
+        "AURORA: [1, 8]\n"
+        "AURORA: 大きすぎます\n"
+    ),
     "picking.asl": (
         "AURORA: 8.764804749368428\n"
         "AURORA: 0.966265825466087\n"

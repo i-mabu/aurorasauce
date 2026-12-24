@@ -779,6 +779,20 @@ _BUILTIN_ARITY = {
     "compare_fractions": 4,
     "percent_to_per_mille": 1,
     "per_mille_to_percent": 1,
+    # 🔢 整数と割合の拡充 7（Phase 112）。判定、数列、割合。
+    "is_heptagonal_number": 1,
+    "is_octagonal_number": 1,
+    "is_sphenic_number": 1,
+    "heptagonal_number": 1,
+    "octagonal_number": 1,
+    "tetrahedral_number": 1,
+    "lazy_caterer_number": 1,
+    "cake_number": 1,
+    "percent_to_basis_points": 1,
+    "basis_points_to_percent": 1,
+    "ratio_to_per_mille": 1,
+    "per_mille_to_ratio": 1,
+    "per_mille_to_fraction": 1,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -3392,6 +3406,19 @@ class Evaluator:
             "compare_fractions",
             "percent_to_per_mille",
             "per_mille_to_percent",
+            "is_heptagonal_number",
+            "is_octagonal_number",
+            "is_sphenic_number",
+            "heptagonal_number",
+            "octagonal_number",
+            "tetrahedral_number",
+            "lazy_caterer_number",
+            "cake_number",
+            "percent_to_basis_points",
+            "basis_points_to_percent",
+            "ratio_to_per_mille",
+            "per_mille_to_ratio",
+            "per_mille_to_fraction",
             "pi",
             "e",
             "tau",
@@ -20144,6 +20171,19 @@ class Evaluator:
             "compare_fractions",
             "percent_to_per_mille",
             "per_mille_to_percent",
+            "is_heptagonal_number",
+            "is_octagonal_number",
+            "is_sphenic_number",
+            "heptagonal_number",
+            "octagonal_number",
+            "tetrahedral_number",
+            "lazy_caterer_number",
+            "cake_number",
+            "percent_to_basis_points",
+            "basis_points_to_percent",
+            "ratio_to_per_mille",
+            "per_mille_to_ratio",
+            "per_mille_to_fraction",
         ):
             return self._integer_percent_builtin(name, values, line)
         if name in (
@@ -20530,6 +20570,19 @@ class Evaluator:
             "compare_fractions",
             "percent_to_per_mille",
             "per_mille_to_percent",
+            "is_heptagonal_number",
+            "is_octagonal_number",
+            "is_sphenic_number",
+            "heptagonal_number",
+            "octagonal_number",
+            "tetrahedral_number",
+            "lazy_caterer_number",
+            "cake_number",
+            "percent_to_basis_points",
+            "basis_points_to_percent",
+            "ratio_to_per_mille",
+            "per_mille_to_ratio",
+            "per_mille_to_fraction",
         ):
             return self._integer_percent4_builtin(name, values, line)
         if name in (
@@ -20826,6 +20879,19 @@ class Evaluator:
             "compare_fractions",
             "percent_to_per_mille",
             "per_mille_to_percent",
+            "is_heptagonal_number",
+            "is_octagonal_number",
+            "is_sphenic_number",
+            "heptagonal_number",
+            "octagonal_number",
+            "tetrahedral_number",
+            "lazy_caterer_number",
+            "cake_number",
+            "percent_to_basis_points",
+            "basis_points_to_percent",
+            "ratio_to_per_mille",
+            "per_mille_to_ratio",
+            "per_mille_to_fraction",
         ):
             return self._integer_percent6_builtin(name, values, line)
         if name == "percent_to_ratio":
@@ -21073,6 +21139,22 @@ class Evaluator:
         # 分数。整数まわりは整数値の小数も受け付け、割合まわりは
         # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 / 79 /
         # 90 と同じ。
+        if name in (
+            "is_heptagonal_number",
+            "is_octagonal_number",
+            "is_sphenic_number",
+            "heptagonal_number",
+            "octagonal_number",
+            "tetrahedral_number",
+            "lazy_caterer_number",
+            "cake_number",
+            "percent_to_basis_points",
+            "basis_points_to_percent",
+            "ratio_to_per_mille",
+            "per_mille_to_ratio",
+            "per_mille_to_fraction",
+        ):
+            return self._integer_percent7_builtin(name, values, line)
         if name in ("percent_to_per_mille", "per_mille_to_percent"):
             value = self._finite_number(values[0], line, name)
             # 🔢 パーミルは 1000 分率（12.5% は 125‰）。
@@ -21204,6 +21286,120 @@ class Evaluator:
                 current + previous
             )
         return current
+
+    def _integer_percent7_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 整数と割合の拡充 7（Phase 112）。判定、数列、割合。
+        # 整数まわりは整数値の小数も受け付け、割合まわりは
+        # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 / 79 /
+        # 90 / 101 と同じ。
+        if name in (
+            "percent_to_basis_points",
+            "basis_points_to_percent",
+            "ratio_to_per_mille",
+            "per_mille_to_ratio",
+            "per_mille_to_fraction",
+        ):
+            value = self._finite_number(values[0], line, name)
+            if name == "per_mille_to_fraction":
+                # 🔢 表示と同じ十進の形から分数に直す
+                # （125‰ は 1/8）。percent_to_fraction と同じ。
+                decimal_value = Decimal(str(value)) / 1000
+                numerator, denominator = (
+                    decimal_value.as_integer_ratio()
+                )
+                divisor = math.gcd(numerator, denominator)
+                return [numerator // divisor, denominator // divisor]
+            # 🔢 ベーシスポイントは 1% の 100 分の 1
+            # （1.25% は 125）。パーミルは 1000 分率で、
+            # 比 0.125 は 125‰ になる。
+            if name == "percent_to_basis_points":
+                result = value * 100
+            elif name == "basis_points_to_percent":
+                result = value / 100
+            elif name == "ratio_to_per_mille":
+                result = value * 1000
+            else:
+                result = value / 1000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "is_heptagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 40n+9 が平方数で、その平方根を 10 で割った
+            # 余りが 7 なら七角数（大きな整数でも溢れない）。
+            root = math.isqrt(40 * value + 9)
+            return root * root == 40 * value + 9 and root % 10 == 7
+        if name == "is_octagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 12n+4 が平方数で、その平方根を 6 で割った
+            # 余りが 4 なら八角数。
+            root = math.isqrt(12 * value + 4)
+            return root * root == 12 * value + 4 and root % 6 == 4
+        if name == "is_sphenic_number":
+            if value <= 0:
+                return False
+            if value > 10**12:
+                raise AslRuntimeError(
+                    f"line {line}: is_sphenic_number の値は "
+                    "1000000000000 以下で書いてください"
+                )
+            # 🔢 異なる 3 つの素数の積なら楔数。同じ素数を
+            # 2 回以上含む場合と、素因数が 3 個でない場合は
+            # 違う（30 は 2×3×5 で楔数、60 は違う）。
+            rest = value
+            distinct = 0
+            divisor = 2
+            while divisor * divisor <= rest:
+                if rest % divisor == 0:
+                    distinct += 1
+                    rest //= divisor
+                    if rest % divisor == 0:
+                        return False
+                divisor += 1 if divisor == 2 else 2
+            if rest > 1:
+                distinct += 1
+            return distinct == 3
+        # 🔢 数列の計算は、結果が大きくなりすぎない範囲に限る。
+        limits = {
+            "heptagonal_number": 1000000,
+            "octagonal_number": 1000000,
+            "tetrahedral_number": 1000000,
+            "lazy_caterer_number": 1000000,
+            "cake_number": 1000000,
+        }
+        limit = limits[name]
+        if not 0 <= value <= limit:
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は 0 から {limit} までで"
+                "書いてください"
+            )
+        if name == "heptagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする七角数。
+            return value * (5 * value - 3) // 2
+        if name == "octagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする八角数。
+            return value * (3 * value - 2)
+        if name == "tetrahedral_number":
+            # 🔢 三角数を積み重ねた四面体数（0 番目は 0）。
+            return value * (value + 1) * (value + 2) // 6
+        if name == "lazy_caterer_number":
+            # 🔢 円を直線で切ったときの最大の分け数
+            # （切らないときは 1 つ）。
+            return value * (value + 1) // 2 + 1
+        # 🔢 球を平面で切ったときの最大の分け数
+        # （切らないときは 1 つ）。
+        return (value**3 + 5 * value + 6) // 6
 
     @staticmethod
     def _divisor_sum(target: int) -> int:

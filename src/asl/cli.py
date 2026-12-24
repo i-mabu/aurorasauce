@@ -910,6 +910,22 @@ def run_repl(
                     "パーミルの変換が求められます。"
                 )
                 print(
+                    "is_heptagonal_number / is_octagonal_number / "
+                    "is_sphenic_number(整数) で七角数・八角数・"
+                    "異なる 3 つの素数の積の判定、"
+                    "heptagonal_number / octagonal_number / "
+                    "tetrahedral_number / lazy_caterer_number / "
+                    "cake_number(整数) で数列の値、"
+                    "percent_to_basis_points(割合) / "
+                    "basis_points_to_percent(ベーシスポイント) で"
+                    "割合とベーシスポイントの変換、"
+                    "ratio_to_per_mille(比) / "
+                    "per_mille_to_ratio(パーミル) で比と"
+                    "パーミルの変換、"
+                    "per_mille_to_fraction(パーミル) でパーミルを"
+                    "分数へ直すことが求められます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "
