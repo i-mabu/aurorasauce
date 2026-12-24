@@ -1837,6 +1837,21 @@ def run_repl(
                     "日数、weekday_count_in_decade(日付, "
                     "曜日番号) で年代の曜日の数が求められます。"
                 )
+                print(
+                    "is_first_day_of_decade / "
+                    "is_last_day_of_decade で年代の初めと"
+                    "終わりの判定、is_first_day_of_century / "
+                    "is_last_day_of_century で世紀の初めと"
+                    "終わりの判定、is_same_decade / "
+                    "is_same_century で同じ年代・世紀かの"
+                    "判定、start_of_century / end_of_century で"
+                    "世紀の初めと終わり、days_in_century / "
+                    "days_remaining_in_century で世紀の日数と"
+                    "残り日数、business_days_in_century / "
+                    "weekend_days_in_century で営業日と週末の"
+                    "日数、weekday_count_in_century(日付, "
+                    "曜日番号) で世紀の曜日の数が求められます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

@@ -1816,6 +1816,26 @@ EXPECTED = {
         "AURORA: usrga\n"
         "AURORA: 個数が多すぎます\n"
     ),
+    "chronicle.asl": (
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 2000-01-01\n"
+        "AURORA: 2099-12-31\n"
+        "AURORA: 36525\n"
+        "AURORA: 26671\n"
+        "AURORA: 26089\n"
+        "AURORA: 10436\n"
+        "AURORA: 5218\n"
+        "AURORA: 5217\n"
+        "AURORA: 曜日番号は 1 から 7 です\n"
+    ),
     "larder.asl": (
         'AURORA: {"a": 1, "b": 2, "c": 3}\n'
         'AURORA: {"d": 4, "e": 5}\n'

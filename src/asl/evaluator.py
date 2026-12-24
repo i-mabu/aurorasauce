@@ -1405,6 +1405,23 @@ _BUILTIN_ARITY = {
     "business_days_in_decade": 1,
     "weekend_days_in_decade": 1,
     "weekday_count_in_decade": 2,
+    # 📅 日付と時刻の拡充 12（Phase 149）。年代と世紀の初めと
+    # 終わりの判定、同じ年代・世紀かの判定、世紀の初めと
+    # 終わり・日数・残り日数・営業日と週末の日数、世紀の
+    # 曜日の数。
+    "is_first_day_of_decade": 1,
+    "is_last_day_of_decade": 1,
+    "is_first_day_of_century": 1,
+    "is_last_day_of_century": 1,
+    "is_same_decade": 2,
+    "is_same_century": 2,
+    "start_of_century": 1,
+    "end_of_century": 1,
+    "days_in_century": 1,
+    "days_remaining_in_century": 1,
+    "business_days_in_century": 1,
+    "weekend_days_in_century": 1,
+    "weekday_count_in_century": 2,
     "read_file": 1,
     "write_file": 2,
     "append_file": 2,
@@ -2823,6 +2840,19 @@ _DATE_BUILTINS = frozenset(
         "business_days_in_decade",
         "weekend_days_in_decade",
         "weekday_count_in_decade",
+        "is_first_day_of_decade",
+        "is_last_day_of_decade",
+        "is_first_day_of_century",
+        "is_last_day_of_century",
+        "is_same_decade",
+        "is_same_century",
+        "start_of_century",
+        "end_of_century",
+        "days_in_century",
+        "days_remaining_in_century",
+        "business_days_in_century",
+        "weekend_days_in_century",
+        "weekday_count_in_century",
     }
 )
 
@@ -24302,6 +24332,111 @@ class Evaluator:
                 if (first.weekday() + offset) % 7 >= 5
             )
             if name == "weekend_days_in_decade":
+                return weekend
+            return period_days - weekend
+        if name in (
+            "is_first_day_of_decade",
+            "is_last_day_of_decade",
+            "is_first_day_of_century",
+            "is_last_day_of_century",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 年代は末尾が 0 の年から 9 の年まで、世紀は
+            # 末尾が 00 の年から 99 の年まで（2026 年なら
+            # 2020〜2029 年と 2000〜2099 年。時刻は見ない）。
+            if name == "is_first_day_of_decade":
+                return (
+                    moment.year % 10 == 0
+                    and moment.month == 1
+                    and moment.day == 1
+                )
+            if name == "is_last_day_of_decade":
+                return (
+                    moment.year % 10 == 9
+                    and moment.month == 12
+                    and moment.day == 31
+                )
+            if name == "is_first_day_of_century":
+                return (
+                    moment.year % 100 == 0
+                    and moment.month == 1
+                    and moment.day == 1
+                )
+            return (
+                moment.year % 100 == 99
+                and moment.month == 12
+                and moment.day == 31
+            )
+        if name in ("is_same_decade", "is_same_century"):
+            start, _ = self._parse_moment(values[0], line, name)
+            end, _ = self._parse_moment(values[1], line, name)
+            # 📅 年代・世紀の区切りは初めと終わりの判定と
+            # 同じ流儀（時刻は見ない）。
+            span = 10 if name == "is_same_decade" else 100
+            return start.year // span == end.year // span
+        if name in (
+            "start_of_century",
+            "end_of_century",
+            "days_in_century",
+            "days_remaining_in_century",
+            "business_days_in_century",
+            "weekend_days_in_century",
+            "weekday_count_in_century",
+        ):
+            moment, has_time = self._parse_moment(
+                values[0], line, name
+            )
+            weekday = None
+            if name == "weekday_count_in_century":
+                weekday = self._require_integer(
+                    values[1], line, name, "曜日番号"
+                )
+                if not 1 <= weekday <= 7:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の曜日番号は月曜が 1、"
+                        "日曜が 7 の範囲で書いてください"
+                    )
+            # 📅 世紀は西暦の末尾が 00 の年から 99 の年まで
+            # （2026 年なら 2000〜2099 年）。営業日は土日を
+            # 除く日数、週末は土日の日数（祝日と時刻は
+            # 見ない）。残り日数はその日自身を数えず、
+            # 終わりの日は 0。1〜99 年の世紀は 0 年から
+            # 始まるため範囲外とする。
+            start_year = moment.year // 100 * 100
+            if start_year < 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            first = datetime.date(start_year, 1, 1)
+            last = datetime.date(start_year + 99, 12, 31)
+            if name in ("start_of_century", "end_of_century"):
+                target = first if name == "start_of_century" else last
+                shifted = moment.replace(
+                    year=target.year,
+                    month=target.month,
+                    day=target.day,
+                )
+                if has_time:
+                    return self._format_moment(shifted)
+                return shifted.date().isoformat()
+            period_days = (last - first).days + 1
+            if name == "days_in_century":
+                return period_days
+            if name == "days_remaining_in_century":
+                return (last - moment.date()).days
+            if weekday is not None:
+                offset = (weekday - first.isoweekday()) % 7
+                return (period_days - 1 - offset) // 7 + 1
+            # 💡 週末の日数は週の数と余りから数え、世紀の
+            # 全日を数え上げない。
+            full_weeks, rest = divmod(period_days, 7)
+            weekend = full_weeks * 2 + sum(
+                1
+                for offset in range(rest)
+                if (first.weekday() + offset) % 7 >= 5
+            )
+            if name == "weekend_days_in_century":
                 return weekend
             return period_days - weekend
         if name in ("days_between", "seconds_between"):
