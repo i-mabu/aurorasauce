@@ -546,6 +546,18 @@ def run_repl(
                     "できます。"
                 )
                 print(
+                    "hash_shake128(文字列[, バイト数]) / "
+                    "hash_shake256(文字列[, バイト数]) で長さを"
+                    "指定できるハッシュ、hmac_blake2s / "
+                    "hmac_blake2b で BLAKE2 の鍵付きハッシュ、"
+                    "encode_base45 / decode_base45 / "
+                    "is_valid_base45 で Base45、encode_base62 / "
+                    "decode_base62 / is_valid_base62 で Base62、"
+                    "base45_to_hex / hex_to_base45 / "
+                    "base62_to_hex / hex_to_base62 で形の変換が"
+                    "できます。"
+                )
+                print(
                     "random_decimal() で 0 以上 1 未満の小数、"
                     "random_decimal_between(下限, 上限) で範囲の小数、"
                     "random_choice(list) で 1 つ選択、"

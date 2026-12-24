@@ -1673,6 +1673,27 @@ EXPECTED = {
         "AURORA: vpA.S\n"
         "AURORA: 4バイトの倍数ではありません\n"
     ),
+    "tagging.asl": (
+        "AURORA: 64\n"
+        "AURORA: 32\n"
+        "AURORA: 22bfb040ceec7477\n"
+        "AURORA: 64\n"
+        "AURORA: 128\n"
+        "AURORA: true\n"
+        "AURORA: +0T14\n"
+        "AURORA: 卵\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 00616263\n"
+        "AURORA: 720WJC\n"
+        "AURORA: 117dV\n"
+        "AURORA: 卵\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 00616263\n"
+        "AURORA: 0QmIN\n"
+        "AURORA: バイト数が範囲外です\n"
+    ),
     "surveying.asl": (
         "AURORA: [6, 8, 7, 9, 8, 10]\n"
         "AURORA: [21, 24, 24, 27]\n"

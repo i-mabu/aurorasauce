@@ -1546,6 +1546,23 @@ _BUILTIN_ARITY = {
     "hex_to_base58": 1,
     "z85_to_hex": 1,
     "hex_to_z85": 1,
+    # 🔐 符号化とハッシュの拡充 7（Phase 109）。長さを指定できる
+    # SHAKE、BLAKE2 の HMAC、Base45 と Base62 の往復・判定、
+    # 16 進数との相互変換。
+    "hash_shake128": (1, 2),
+    "hash_shake256": (1, 2),
+    "hmac_blake2s": 2,
+    "hmac_blake2b": 2,
+    "encode_base45": 1,
+    "decode_base45": 1,
+    "is_valid_base45": 1,
+    "base45_to_hex": 1,
+    "hex_to_base45": 1,
+    "encode_base62": 1,
+    "decode_base62": 1,
+    "is_valid_base62": 1,
+    "base62_to_hex": 1,
+    "hex_to_base62": 1,
     "sort": (1, 2),
     "sort_by": (2, 3),
     "unique": 1,
@@ -2257,6 +2274,20 @@ _ENCODING_BUILTINS = frozenset(
         "hex_to_base58",
         "z85_to_hex",
         "hex_to_z85",
+        "hash_shake128",
+        "hash_shake256",
+        "hmac_blake2s",
+        "hmac_blake2b",
+        "encode_base45",
+        "decode_base45",
+        "is_valid_base45",
+        "base45_to_hex",
+        "hex_to_base45",
+        "encode_base62",
+        "decode_base62",
+        "is_valid_base62",
+        "base62_to_hex",
+        "hex_to_base62",
     }
 )
 
@@ -2630,6 +2661,15 @@ _BASE58_ALPHABET = (
 _Z85_ALPHABET = (
     "0123456789abcdefghijklmnopqrstuvwxyz"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#"
+)
+# 🔐 Base45 は QR コード向けの 45 文字で、空白も文字の 1 つ。
+# Base62 は数字・大文字・小文字だけを使う。
+_BASE45_ALPHABET = (
+    "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:"
+)
+_BASE62_ALPHABET = (
+    "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    "abcdefghijklmnopqrstuvwxyz"
 )
 
 # 🔐 encode_url でそのまま残す文字（URL の予約されていない文字）。
@@ -13144,6 +13184,26 @@ class Evaluator:
                 f"line {line}: {name} の文字列は "
                 f"{_ENCODING_LIMIT} 文字までです"
             )
+        if name in ("hash_shake128", "hash_shake256"):
+            # 🔐 出力の長さをバイト数で指定できるハッシュ。
+            # 省略時は 32 バイト（64 桁）。短い出力は長い出力の
+            # 先頭と一致する。長すぎる指定は書き方の誤りとする。
+            length = 32
+            if len(values) == 2:
+                length = self._require_integer(
+                    values[1], line, name, "バイト数"
+                )
+            if not 1 <= length <= 512:
+                raise AslRuntimeError(
+                    f"line {line}: {name} のバイト数は "
+                    "1 から 512 までで書いてください"
+                )
+            algorithm = (
+                hashlib.shake_128
+                if name == "hash_shake128"
+                else hashlib.shake_256
+            )
+            return algorithm(text.encode("utf-8")).hexdigest(length)
         if name in (
             "hash_sha224",
             "hash_sha256",
@@ -13194,6 +13254,8 @@ class Evaluator:
             "hmac_sha3_384",
             "hmac_sha512_224",
             "hmac_sha512_256",
+            "hmac_blake2s",
+            "hmac_blake2b",
             "hmac_matches",
         ):
             # 🔐 鍵と組み合わせたハッシュ。鍵を知らない相手は
@@ -13235,6 +13297,8 @@ class Evaluator:
                     ),
                     64,
                 ),
+                "blake2s": (hashlib.blake2s, 64),
+                "blake2b": (hashlib.blake2b, 128),
             }
             if name == "hmac_matches":
                 algorithm_name = "sha256"
@@ -13249,7 +13313,8 @@ class Evaluator:
                         '"sha224" / "sha256" / "sha384" / '
                         '"sha512" / "sha3_224" / "sha3_256" / '
                         '"sha3_384" / "sha3_512" / '
-                        '"sha512_224" / "sha512_256" '
+                        '"sha512_224" / "sha512_256" / '
+                        '"blake2s" / "blake2b" '
                         "のどれかで書いてください"
                     )
                 digest, digits = chosen
@@ -13396,6 +13461,8 @@ class Evaluator:
             "is_valid_quoted_printable",
             "is_valid_base58",
             "is_valid_z85",
+            "is_valid_base45",
+            "is_valid_base62",
         ):
             # 🔐 形として読めるかだけを true / false で返す。
             # 中身が文字列（UTF-8）として読めるかまでは見ない。
@@ -13420,6 +13487,10 @@ class Evaluator:
                     self._base58_bytes(text, name, line)
                 elif name == "is_valid_z85":
                     self._z85_bytes(text, name, line)
+                elif name == "is_valid_base45":
+                    self._base45_bytes(text, name, line)
+                elif name == "is_valid_base62":
+                    self._base62_bytes(text, name, line)
                 else:
                     self._url_bytes(text, name, line)
             except AslRuntimeError:
@@ -13509,6 +13580,47 @@ class Evaluator:
                     self._hex_bytes(text, name, line), name, line
                 )
             return self._check_encoding_result(result, name, line)
+        if name in (
+            "base45_to_hex",
+            "hex_to_base45",
+            "base62_to_hex",
+            "hex_to_base62",
+        ):
+            # 🔐 文字列に戻さず、バイト列のまま形だけ変える。
+            if name == "base45_to_hex":
+                result = self._base45_bytes(text, name, line).hex()
+            elif name == "hex_to_base45":
+                result = self._base45_encode(
+                    self._hex_bytes(text, name, line)
+                )
+            elif name == "base62_to_hex":
+                result = self._base62_bytes(text, name, line).hex()
+            else:
+                result = self._base62_encode(
+                    self._hex_bytes(text, name, line), name, line
+                )
+            return self._check_encoding_result(result, name, line)
+        if name == "encode_base45":
+            # 🔐 2 バイトを 3 文字、余った 1 バイトを 2 文字に
+            # する。空白も使う文字の 1 つなので、復号では前後の
+            # 空白を取り除かない。
+            result = self._base45_encode(text.encode("utf-8"))
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_base45":
+            return self._decode_bytes(
+                self._base45_bytes(text, name, line), name, line
+            )
+        if name == "encode_base62":
+            # 🔐 数字・大文字・小文字だけを使う。先頭の 0 バイトは
+            # 0 の並びとして残す。
+            result = self._base62_encode(
+                text.encode("utf-8"), name, line
+            )
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_base62":
+            return self._decode_bytes(
+                self._base62_bytes(text, name, line), name, line
+            )
         if name == "encode_base58":
             # 🔐 見間違えやすい 0・O・I・l を除いた 58 文字で
             # 書く。先頭の 0 バイトは 1 の並びとして残す。
@@ -13778,6 +13890,106 @@ class Evaluator:
                 f"line {line}: {name} の中身は"
                 "文字列（UTF-8）として読めません"
             ) from None
+
+    @staticmethod
+    def _base45_encode(data: bytes) -> str:
+        # 🔐 2 バイトの組は 3 文字、余った 1 バイトは 2 文字。
+        # 下の桁から先に書く決まり（RFC 9285）。
+        pieces = []
+        for start in range(0, len(data) - 1, 2):
+            number = data[start] * 256 + data[start + 1]
+            pieces.append(_BASE45_ALPHABET[number % 45])
+            pieces.append(_BASE45_ALPHABET[(number // 45) % 45])
+            pieces.append(_BASE45_ALPHABET[number // 2025])
+        if len(data) % 2:
+            number = data[-1]
+            pieces.append(_BASE45_ALPHABET[number % 45])
+            pieces.append(_BASE45_ALPHABET[number // 45])
+        return "".join(pieces)
+
+    @staticmethod
+    def _base45_bytes(text: str, name: str, line: int) -> bytes:
+        # 🔐 空白も使う文字の 1 つなので取り除かない。3 文字の
+        # 組は 2 バイト、末尾の 2 文字は 1 バイトに収まる値だけ
+        # を受け付け、1 文字だけ余る形は受け付けない。
+        if len(text) % 3 == 1 or any(
+            char not in _BASE45_ALPHABET for char in text
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Base45 の形ではありません"
+            )
+        data = bytearray()
+        position = 0
+        while position < len(text):
+            group = text[position : position + 3]
+            number = sum(
+                _BASE45_ALPHABET.index(char) * 45**index
+                for index, char in enumerate(group)
+            )
+            limit = 65535 if len(group) == 3 else 255
+            if number > limit:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の文字列は"
+                    "Base45 の形ではありません"
+                )
+            data.extend(
+                number.to_bytes(2 if len(group) == 3 else 1, "big")
+            )
+            position += 3
+        return bytes(data)
+
+    @staticmethod
+    def _base62_encode(data: bytes, name: str, line: int) -> str:
+        # 🔐 全体を 1 つの数として 62 進数に直す。先頭の
+        # 0 バイトは数にすると消えるため、0 の並びで残す。
+        if len(data) > _BASE58_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: {name} の対象は "
+                f"{_BASE58_LIMIT} バイトまでです"
+            )
+        leading = len(data) - len(data.lstrip(b"\x00"))
+        number = int.from_bytes(data, "big") if data else 0
+        digits = []
+        while number:
+            number, remainder = divmod(number, 62)
+            digits.append(_BASE62_ALPHABET[remainder])
+        return "0" * leading + "".join(reversed(digits))
+
+    @staticmethod
+    def _base62_bytes(text: str, name: str, line: int) -> bytes:
+        # 🔐 前後の空白だけ取り除く。使えない文字と、戻した
+        # バイト列が上限を超える形は受け付けない。先頭の 0 は
+        # 0 バイトとして数える。
+        stripped = text.strip()
+        if any(char not in _BASE62_ALPHABET for char in stripped):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Base62 の形ではありません"
+            )
+        leading = len(stripped) - len(stripped.lstrip("0"))
+        number = 0
+        for char in stripped:
+            number = number * 62 + _BASE62_ALPHABET.index(char)
+            if number.bit_length() > _BASE58_LIMIT * 8:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の対象は "
+                    f"{_BASE58_LIMIT} バイトまでです"
+                )
+        body = (
+            number.to_bytes(
+                (number.bit_length() + 7) // 8, "big"
+            )
+            if number
+            else b""
+        )
+        data = b"\x00" * leading + body
+        if len(data) > _BASE58_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: {name} の対象は "
+                f"{_BASE58_LIMIT} バイトまでです"
+            )
+        return data
 
     @staticmethod
     def _base58_encode(data: bytes, name: str, line: int) -> str:

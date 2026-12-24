@@ -75,7 +75,7 @@ def test_hmac_algorithms_and_matches(capsys):
         'say hmac_sha512_256("abc", 1);',
         'say hmac_matches("abc", "key", "abc", "sha3_384");',
         'say hmac_matches("abc", "key",'
-        ' hmac_sha256("abc", "key"), "blake2s");',
+        ' hmac_sha256("abc", "key"), "md5");',
         'say hmac_sha3_384("abc");',
     ],
 )
