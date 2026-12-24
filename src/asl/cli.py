@@ -639,6 +639,26 @@ def run_repl(
                     "最大・最小・平均が分かります。"
                 )
                 print(
+                    "pattern_first_third_matches / "
+                    "pattern_middle_third_matches / "
+                    "pattern_last_third_matches で一致の 3 等分、"
+                    "pattern_drop_shortest_matches / "
+                    "pattern_drop_longest_matches / "
+                    "pattern_keep_shortest_matches / "
+                    "pattern_keep_longest_matches で短い・長い"
+                    "一致の取り除きと保持、"
+                    "pattern_adjacent_match_length_differences で"
+                    "隣り合う一致の長さの差、"
+                    "pattern_reverse_sort_range_matches で範囲の"
+                    "中だけの降順、"
+                    "pattern_count_matches_longer_than / "
+                    "pattern_count_matches_shorter_than で境界より"
+                    "長い・短い一致の件数、"
+                    "pattern_gap_length_range / "
+                    "pattern_median_gap_length で間の部分の長さの"
+                    "幅と中央値が分かります。"
+                )
+                print(
                     "hash_sha256(文字列) / hash_sha512(文字列) で"
                     "ハッシュ、encode_base64 / decode_base64、"
                     "encode_hex / decode_hex、encode_url / "

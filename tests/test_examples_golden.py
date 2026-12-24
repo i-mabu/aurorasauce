@@ -2201,6 +2201,24 @@ EXPECTED = {
         "AURORA: 3.0\n"
         "AURORA: 長さは 0 以上です\n"
     ),
+    "winnowing.asl": (
+        'AURORA: ["a1", "bb22"]\n'
+        'AURORA: ["ccc333", "dddd4444"]\n'
+        'AURORA: ["eeeee55555", "ffffff666666"]\n'
+        'AURORA: ["ccc333", "dddd4444", "eeeee55555", '
+        '"ffffff666666"]\n'
+        'AURORA: ["a1", "bb22", "ccc333", "dddd4444"]\n'
+        'AURORA: ["a1", "bb22"]\n'
+        'AURORA: ["ffffff666666", "eeeee55555"]\n'
+        "AURORA: [2, 2, 2, 2, 2]\n"
+        'AURORA: ["a1", "dddd4444", "ccc333", "bb22", '
+        '"eeeee55555", "ffffff666666"]\n'
+        "AURORA: 3\n"
+        "AURORA: 2\n"
+        "AURORA: 2\n"
+        "AURORA: 2.0\n"
+        "AURORA: 個数は一致の個数までです\n"
+    ),
     "wrapping.asl": (
         "AURORA: 0eead800a7bb14ae70100898ede930c3\n"
         "AURORA: 2e662cb0e1d3c5747a35a3278aee68f5cf2f6c78\n"
