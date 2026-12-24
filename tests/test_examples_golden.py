@@ -1565,6 +1565,24 @@ EXPECTED = {
         "AURORA: false\n"
         "AURORA: 残す文字数は 0 以上です\n"
     ),
+    "quarterly.asl": (
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 2026-04-30\n"
+        "AURORA: 2026-06-23 13:05:09\n"
+        "AURORA: 3\n"
+        "AURORA: 182\n"
+        "AURORA: 8\n"
+        "AURORA: 366\n"
+        "AURORA: 66\n"
+        "AURORA: 26\n"
+        "AURORA: 53\n"
+        "AURORA: 2025-12-29\n"
+        "AURORA: 2020-W53-7\n"
+        "AURORA: その ISO 週はありません\n"
+    ),
 }
 
 

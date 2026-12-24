@@ -1000,6 +1000,22 @@ def run_repl(
                     "time_from_seconds(秒数) で時刻が"
                     "求められます。"
                 )
+                print(
+                    "is_same_half_year / "
+                    "is_same_fiscal_quarter で同半期・同年度の"
+                    "四半期の判定、is_first_day_of_month / "
+                    "is_last_day_of_month で月初め・月終わりの"
+                    "判定、add_quarters / quarters_between で"
+                    "四半期の加減と差、days_in_half_year / "
+                    "days_remaining_in_half_year / "
+                    "days_in_fiscal_year で半期・年度の日数と"
+                    "残り日数、business_days_in_quarter / "
+                    "weekend_days_in_quarter で四半期の営業日と"
+                    "週末の日数、weekday_count_in_year(年, "
+                    "曜日番号) で年の曜日の数、"
+                    "date_from_iso_week(ISO の年, ISO 週, "
+                    "曜日番号) で日付が求められます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
