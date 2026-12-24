@@ -290,6 +290,18 @@ def run_repl(
                     "大きさの中央値が分かります。"
                 )
                 print(
+                    "is_path_child / is_path_parent / "
+                    "is_same_path_depth で直下の子・直接の親・"
+                    "深さの一致の判定、first_path_part / "
+                    "last_path_part / center_path_parts で部分の"
+                    "抽出、duplicate_path_part / "
+                    "rotate_path_parts / sort_path_parts / "
+                    "unique_path_parts で部分の編集、"
+                    "list_larger_files / count_larger_files / "
+                    "extension_average_sizes で直下の大きさの"
+                    "集計が分かります。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"

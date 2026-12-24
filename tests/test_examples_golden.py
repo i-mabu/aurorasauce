@@ -1799,6 +1799,23 @@ EXPECTED = {
         "AURORA: 2027-03-31 13:05:09\n"
         "AURORA: 曜日番号は 1 から 7 です\n"
     ),
+    "pathway.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: journal\n"
+        "AURORA: memo.txt\n"
+        'AURORA: ["2026"]\n'
+        'AURORA: ["2026", "12"]\n'
+        "AURORA: journal/journal/memo.txt\n"
+        "AURORA: 2026/memo.txt/journal\n"
+        "AURORA: memo.txt/journal/2026\n"
+        "AURORA: journal/memo.txt/notes\n"
+        "AURORA: journal/memo.txt\n"
+        "AURORA: 取り出せる部分がありません\n"
+    ),
     "centuries.asl": (
         "AURORA: true\n"
         "AURORA: true\n"

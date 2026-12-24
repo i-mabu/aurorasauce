@@ -1396,6 +1396,24 @@ _BUILTIN_ARITY = {
     "list_nonempty_files": (0, 1),
     "count_nonempty_files": (0, 1),
     "median_file_size": (0, 1),
+    # 📁 ファイルとパスの拡充 10（Phase 128）。直下の子・
+    # 直接の親・深さの一致の判定、最初・最後・中央の部分の
+    # 抽出、部分の複製・回転・並び替え・重複取り除き、
+    # 指定より大きいファイルの一覧と件数、拡張子別の平均。
+    # 平均は引数なしで作業フォルダを指す。
+    "is_path_child": 2,
+    "is_path_parent": 2,
+    "is_same_path_depth": 2,
+    "first_path_part": 1,
+    "last_path_part": 1,
+    "center_path_parts": 1,
+    "duplicate_path_part": 2,
+    "rotate_path_parts": 2,
+    "sort_path_parts": 1,
+    "unique_path_parts": 1,
+    "list_larger_files": 2,
+    "count_larger_files": 2,
+    "extension_average_sizes": (0, 1),
     "parse_json": 1,
     "to_json": 1,
     # 🧾 データ形式の拡充（Phase 41）。JSON の検証・整形・
@@ -2263,6 +2281,19 @@ _FILE_BUILTINS = frozenset(
         "list_nonempty_files",
         "count_nonempty_files",
         "median_file_size",
+        "is_path_child",
+        "is_path_parent",
+        "is_same_path_depth",
+        "first_path_part",
+        "last_path_part",
+        "center_path_parts",
+        "duplicate_path_part",
+        "rotate_path_parts",
+        "sort_path_parts",
+        "unique_path_parts",
+        "list_larger_files",
+        "count_larger_files",
+        "extension_average_sizes",
     }
 )
 
@@ -17038,6 +17069,19 @@ class Evaluator:
             "swap_path_parts",
         ):
             return self._path_expansion9(name, values, line)
+        if name in (
+            "is_path_child",
+            "is_path_parent",
+            "is_same_path_depth",
+            "first_path_part",
+            "last_path_part",
+            "center_path_parts",
+            "duplicate_path_part",
+            "rotate_path_parts",
+            "sort_path_parts",
+            "unique_path_parts",
+        ):
+            return self._path_expansion10(name, values, line)
         if name in ("current_folder", "home_folder"):
             return str(
                 Path.cwd() if name == "current_folder" else Path.home()
@@ -17071,6 +17115,7 @@ class Evaluator:
             "list_nonempty_files",
             "count_nonempty_files",
             "median_file_size",
+            "extension_average_sizes",
         ) and not values:
             path_text = "."
         else:
@@ -17154,6 +17199,14 @@ class Evaluator:
             "median_file_size",
         ):
             return self._file_expansion9(
+                name, values, path, path_text, line
+            )
+        if name in (
+            "list_larger_files",
+            "count_larger_files",
+            "extension_average_sizes",
+        ):
+            return self._file_expansion10(
                 name, values, path, path_text, line
             )
         if name in (
@@ -18797,6 +18850,174 @@ class Evaluator:
         if len(sizes) % 2:
             return sizes[middle]
         return (sizes[middle - 1] + sizes[middle]) / 2
+
+    # 📁 直下の子・直接の親・深さの一致の判定と、部分の抽出・
+    # 複製・回転・並び替え・重複取り除き（Phase 128）。実在は
+    # 確かめず、"." や ".." を字面のまま整理してから比べる・
+    # 編集する（大文字・小文字は区別する）。部分はルートを
+    # 除いたもので、絶対パスと相対パスは子・親にならない。
+    def _path_expansion10(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        def split_parts(text: str) -> tuple[str, list[str]]:
+            normalized = os.path.normpath(text)
+            normalized_path = Path(normalized)
+            parts = [
+                part
+                for part in normalized_path.parts
+                if part != normalized_path.anchor
+            ]
+            if normalized == ".":
+                parts = []
+            return normalized_path.anchor, parts
+
+        target_text = self._require_path(values[0], line, name)
+        anchor, parts = split_parts(target_text)
+
+        def rebuild(new_parts: list[str]) -> str:
+            if anchor:
+                return str(Path(anchor, *new_parts))
+            return str(Path(*new_parts)) if new_parts else "."
+
+        if name in (
+            "is_path_child",
+            "is_path_parent",
+            "is_same_path_depth",
+        ):
+            other_text = self._require_path(values[1], line, name)
+            other_anchor, other_parts = split_parts(other_text)
+            if name == "is_same_path_depth":
+                return len(parts) == len(other_parts)
+            if bool(anchor) != bool(other_anchor):
+                return False
+            if anchor != other_anchor:
+                return False
+            if name == "is_path_child":
+                return (
+                    len(parts) == len(other_parts) + 1
+                    and parts[:-1] == other_parts
+                )
+            return (
+                len(other_parts) == len(parts) + 1
+                and other_parts[:-1] == parts
+            )
+        if name in (
+            "first_path_part",
+            "last_path_part",
+            "center_path_parts",
+        ):
+            if not parts:
+                raise AslRuntimeError(
+                    f"line {line}: {name} のパスには"
+                    "取り出せる部分がありません"
+                )
+            if name == "first_path_part":
+                return parts[0]
+            if name == "last_path_part":
+                return parts[-1]
+            middle = len(parts) // 2
+            if len(parts) % 2:
+                return [parts[middle]]
+            return [parts[middle - 1], parts[middle]]
+        if name == "duplicate_path_part":
+            position = self._require_integer(
+                values[1], line, name, "位置"
+            )
+            if position < 0 or position >= len(parts):
+                if not parts:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のパスには"
+                        "取り出せる部分がありません"
+                    )
+                raise AslRuntimeError(
+                    f"line {line}: {name} の位置が範囲外です"
+                    f"（0 から {len(parts) - 1} までです）"
+                )
+            duplicated = list(parts)
+            duplicated.insert(position + 1, parts[position])
+            return rebuild(duplicated)
+        if name == "rotate_path_parts":
+            shift = self._require_integer(
+                values[1], line, name, "ずらす数"
+            )
+            if not parts:
+                return rebuild(parts)
+            offset = shift % len(parts)
+            return rebuild(parts[offset:] + parts[:offset])
+        if name == "sort_path_parts":
+            return rebuild(sorted(parts))
+        seen: set[str] = set()
+        unique: list[str] = []
+        for part in parts:
+            if part not in seen:
+                seen.add(part)
+                unique.append(part)
+        return rebuild(unique)
+
+    # 📁 指定より大きいファイルの一覧と件数、拡張子別の平均の
+    # 大きさ（Phase 128）。直下の通常ファイルだけが対象で、
+    # 隠しファイルも含み、リンクと入れ子は数えない。同じ
+    # 大きさのファイルは「より大きい」に含めない。拡張子が
+    # 無いファイルは空の文字列のキーにまとめる。
+    def _file_expansion10(
+        self,
+        name: str,
+        values: list[object],
+        path: Path,
+        path_text: str,
+        line: int,
+    ) -> object:
+        threshold = 0
+        if name in ("list_larger_files", "count_larger_files"):
+            threshold = self._require_integer(
+                values[1], line, name, "大きさ"
+            )
+            if threshold < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の大きさが範囲外です"
+                    "（0 以上です）"
+                )
+        if not path.is_dir():
+            if path.is_symlink() or path.exists():
+                raise AslRuntimeError(
+                    f"line {line}: フォルダではありません: {path_text}"
+                )
+            raise AslRuntimeError(
+                f"line {line}: フォルダが見つかりません: {path_text}"
+            )
+        try:
+            entries = list(path.iterdir())
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: フォルダの一覧を読めません: "
+                f"{path_text} ({error})"
+            ) from None
+        try:
+            files = [
+                (entry, entry.stat().st_size)
+                for entry in entries
+                if entry.is_file() and not entry.is_symlink()
+            ]
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: ファイルの情報を読めません: "
+                f"{path_text} ({error})"
+            ) from None
+        if name == "list_larger_files":
+            return sorted(
+                entry.name for entry, size in files if size > threshold
+            )
+        if name == "count_larger_files":
+            return sum(1 for _entry, size in files if size > threshold)
+        totals: dict[str, int] = {}
+        counts: dict[str, int] = {}
+        for entry, size in files:
+            extension = entry.suffix.removeprefix(".")
+            totals[extension] = totals.get(extension, 0) + size
+            counts[extension] = counts.get(extension, 0) + 1
+        return {
+            key: totals[key] / counts[key] for key in sorted(totals)
+        }
 
     # 📁 名前変更と複写（Phase 25）。移動先・複写先にすでに
     # 何かあれば上書きせずエラーで止める（取り返しがつかない
