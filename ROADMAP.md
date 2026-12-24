@@ -1998,3 +1998,26 @@
   （長音符と中黒はどちらでもない）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📅 Phase 105: 日付と時刻の拡充 8
+
+- ✅ `is_first_day_of_year(日付)` /
+  `is_last_day_of_year(日付)` /
+  `is_same_time(日時, 日時)`：年の初めと
+  終わり、同じ時刻の判定
+- ✅ `add_half_years(日付, 足す数)` /
+  `half_years_between(日付, 日付)` /
+  `days_remaining_in_week(日付)`：半期の
+  加減と差、週の残り日数
+- ✅ `business_days_in_half_year(日付)` /
+  `weekend_days_in_half_year(日付)` /
+  `business_days_in_fiscal_year(日付)` /
+  `weekend_days_in_fiscal_year(日付)`：半期と
+  年度の営業日と週末の日数（祝日は見ない）
+- ✅ `weekday_count_in_quarter(日付, 曜日番号)`：
+  四半期の曜日の数
+- ✅ `start_of_fiscal_quarter(日付)` /
+  `end_of_fiscal_quarter(日付)`：年度の
+  四半期の初めと終わり
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
