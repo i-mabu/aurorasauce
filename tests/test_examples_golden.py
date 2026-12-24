@@ -1800,6 +1800,22 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: Base91 の形ではありません\n"
     ),
+    "typesetting.asl": (
+        "AURORA: sug\n"
+        "AURORA: arm\n"
+        "AURORA: ilk\n"
+        "AURORA: milk sugar flour\n"
+        "AURORA: egg milk jam\n"
+        "AURORA: egg jam milk\n"
+        "AURORA: sugar flour milk\n"
+        "AURORA: [2, 1, 0]\n"
+        "AURORA: 2\n"
+        "AURORA: 2\n"
+        "AURORA: gar\n"
+        "AURORA: 3\n"
+        "AURORA: usrga\n"
+        "AURORA: 個数が多すぎます\n"
+    ),
     "larder.asl": (
         'AURORA: {"a": 1, "b": 2, "c": 3}\n'
         'AURORA: {"d": 4, "e": 5}\n'

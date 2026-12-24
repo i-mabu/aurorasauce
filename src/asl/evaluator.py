@@ -464,6 +464,23 @@ _BUILTIN_ARITY = {
     "words_between_lengths": 3,
     "count_words_between": 3,
     "count_distinct_chars": 1,
+    # 🔤 文字列の拡充 13（Phase 148）。3 等分した文字、
+    # 短い・長い単語の取り除きと保持、隣り合う単語の
+    # 長さの絶対差、範囲の降順並び替え、長さの境界で
+    # 数える単語、文字コード範囲内の文字と件数。
+    "first_third_chars": 1,
+    "middle_third_chars": 1,
+    "last_third_chars": 1,
+    "drop_shortest_words": 2,
+    "drop_longest_words": 2,
+    "keep_shortest_words": 2,
+    "keep_longest_words": 2,
+    "adjacent_word_length_differences": 1,
+    "reverse_sort_range_chars": 3,
+    "count_words_longer_than": 2,
+    "count_words_shorter_than": 2,
+    "chars_between": 3,
+    "count_chars_between": 3,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -5751,6 +5768,144 @@ class Evaluator:
             if name == "words_between_lengths":
                 return words
             return len(words)
+        if name in (
+            "first_third_chars",
+            "middle_third_chars",
+            "last_third_chars",
+        ):
+            # 🔤 大きさの差は 1 文字までで、余りは先の部分
+            # から順に 1 文字ずつ多くする（first_third と
+            # 同じ流儀）。2 文字以下では後の部分が空になる。
+            base, extra = divmod(len(text), 3)
+            sizes = [
+                base + (1 if index < extra else 0)
+                for index in range(3)
+            ]
+            starts = [0, sizes[0], sizes[0] + sizes[1]]
+            index = (
+                "first_third_chars",
+                "middle_third_chars",
+                "last_third_chars",
+            ).index(name)
+            return text[starts[index] : starts[index] + sizes[index]]
+        if name in (
+            "drop_shortest_words",
+            "drop_longest_words",
+            "keep_shortest_words",
+            "keep_longest_words",
+        ):
+            # 🔤 単語の分け方は split_words と同じ。同じ長さ
+            # が複数ある場合は最初に現れたものから取り除き・
+            # 保持する。取り除いた残りは元の順、保持した
+            # ものは短い順・長い順に半角空白でつなぐ。
+            words = text.split()
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            if count < 0 or count > len(words):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の個数は 0 から"
+                    f"単語の個数（{len(words)} 個）までで"
+                    "書いてください"
+                )
+            shortest = name in (
+                "drop_shortest_words",
+                "keep_shortest_words",
+            )
+            order = sorted(
+                range(len(words)),
+                key=lambda i: (
+                    len(words[i]) if shortest else -len(words[i]),
+                    i,
+                ),
+            )
+            if name.startswith("keep_"):
+                return " ".join(words[i] for i in order[:count])
+            removed = set(order[:count])
+            return " ".join(
+                word
+                for index, word in enumerate(words)
+                if index not in removed
+            )
+        if name == "adjacent_word_length_differences":
+            # 🔤 隣り合う単語の長さの差の絶対値のリスト。
+            # 単語が 1 個以下なら空のリスト。
+            lengths = [len(word) for word in text.split()]
+            return [
+                abs(lengths[index + 1] - lengths[index])
+                for index in range(len(lengths) - 1)
+            ]
+        if name == "reverse_sort_range_chars":
+            # 🔤 終了位置の文字は範囲に含めない
+            # （sort_range_chars と同じ流儀）。範囲の中だけ
+            # 文字コードの降順に並び替え、空の範囲は写し。
+            start = self._require_integer(
+                values[1], line, name, "開始位置"
+            )
+            end = self._require_integer(
+                values[2], line, name, "終了位置"
+            )
+            if start < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の開始位置は "
+                    "0 以上で書いてください"
+                )
+            if start > end:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の開始位置は"
+                    "終了位置以下で書いてください"
+                )
+            if end > len(text):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の終了位置 {end} は"
+                    f"範囲外です（文字は {len(text)} 個です）"
+                )
+            segment = "".join(sorted(text[start:end], reverse=True))
+            return text[:start] + segment + text[end:]
+        if name in (
+            "count_words_longer_than",
+            "count_words_shorter_than",
+        ):
+            # 🔤 境界より厳密に長い・短い単語の件数。
+            # 境界は 0 以上。
+            bound = self._require_integer(
+                values[1], line, name, "境界"
+            )
+            if bound < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の境界は "
+                    "0 以上で書いてください"
+                )
+            if name == "count_words_longer_than":
+                return sum(
+                    1 for word in text.split() if len(word) > bound
+                )
+            return sum(
+                1 for word in text.split() if len(word) < bound
+            )
+        if name in ("chars_between", "count_chars_between"):
+            # 🔤 下限から上限まで（両端を含む）の文字コード
+            # 範囲に入る文字を元の順でつないだ文字列と、
+            # その件数。下限・上限は 1 文字で、下限は上限
+            # 以下。大文字小文字は区別する。
+            low = self._require_string(values[1], line, name)
+            high = self._require_string(values[2], line, name)
+            if len(low) != 1 or len(high) != 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の下限と上限は "
+                    "1 文字で書いてください"
+                )
+            if low > high:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の下限は"
+                    "上限以下で書いてください"
+                )
+            kept = "".join(
+                char for char in text if low <= char <= high
+            )
+            if name == "chars_between":
+                return kept
+            return len(kept)
         if name == "count_distinct_chars":
             # 🔤 文字の種類数（count_unique_words の文字版）。
             # 大文字小文字は区別し、空の文字列は 0。

@@ -1684,6 +1684,25 @@ def run_repl(
                     "種類数が求められます。"
                 )
                 print(
+                    "first_third_chars / middle_third_chars / "
+                    "last_third_chars で 3 等分した文字、"
+                    "drop_shortest_words / drop_longest_words"
+                    "(文字列, 個数) で短い・長い単語の"
+                    "取り除き、keep_shortest_words / "
+                    "keep_longest_words で短い・長い単語の"
+                    "保持、adjacent_word_length_differences で"
+                    "隣り合う単語の長さの絶対差、"
+                    "reverse_sort_range_chars(文字列, 開始位置, "
+                    "終了位置) で範囲の降順並び替え、"
+                    "count_words_longer_than / "
+                    "count_words_shorter_than(文字列, 境界) で"
+                    "境界より長い・短い単語の件数、"
+                    "chars_between(文字列, 下限, 上限) で"
+                    "文字コード範囲内の文字、"
+                    "count_chars_between でその件数が"
+                    "求められます。"
+                )
+                print(
                     "is_valid_date / is_valid_datetime(文字列) で"
                     "日付・日時の形の判定、is_before / is_after / "
                     "is_same_day で前後と同日の判定、"
