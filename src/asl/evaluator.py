@@ -1214,6 +1214,23 @@ _BUILTIN_ARITY = {
     "weekday_count_in_fiscal_year": 2,
     "start_of_fiscal_half_year": 1,
     "end_of_fiscal_half_year": 1,
+    # 📅 日付と時刻の拡充 10（Phase 127）。年度と年度の半期の
+    # 初めと終わりの判定、世紀の加減と差、年度の半期の日数・
+    # 残り日数・営業日と週末の日数、年度の四半期と半期の
+    # 曜日の数、年度の半期の番号。
+    "is_first_day_of_fiscal_year": 1,
+    "is_last_day_of_fiscal_year": 1,
+    "is_first_day_of_fiscal_half_year": 1,
+    "is_last_day_of_fiscal_half_year": 1,
+    "add_centuries": 2,
+    "centuries_between": 2,
+    "days_in_fiscal_half_year": 1,
+    "days_remaining_in_fiscal_half_year": 1,
+    "business_days_in_fiscal_half_year": 1,
+    "weekend_days_in_fiscal_half_year": 1,
+    "weekday_count_in_fiscal_quarter": 2,
+    "weekday_count_in_fiscal_half_year": 2,
+    "fiscal_half_year": 1,
     "read_file": 1,
     "write_file": 2,
     "append_file": 2,
@@ -2387,6 +2404,19 @@ _DATE_BUILTINS = frozenset(
         "weekday_count_in_fiscal_year",
         "start_of_fiscal_half_year",
         "end_of_fiscal_half_year",
+        "is_first_day_of_fiscal_year",
+        "is_last_day_of_fiscal_year",
+        "is_first_day_of_fiscal_half_year",
+        "is_last_day_of_fiscal_half_year",
+        "add_centuries",
+        "centuries_between",
+        "days_in_fiscal_half_year",
+        "days_remaining_in_fiscal_half_year",
+        "business_days_in_fiscal_half_year",
+        "weekend_days_in_fiscal_half_year",
+        "weekday_count_in_fiscal_quarter",
+        "weekday_count_in_fiscal_half_year",
+        "fiscal_half_year",
     }
 )
 
@@ -20195,6 +20225,127 @@ class Evaluator:
             if has_time:
                 return self._format_moment(shifted)
             return shifted.date().isoformat()
+        if name in (
+            "is_first_day_of_fiscal_year",
+            "is_last_day_of_fiscal_year",
+            "is_first_day_of_fiscal_half_year",
+            "is_last_day_of_fiscal_half_year",
+            "fiscal_half_year",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 年度は 4 月始まり・翌年 3 月終わり、年度の半期は
+            # 4〜9 月が 1、10〜翌年 3 月が 2（時刻は見ない）。
+            if name == "is_first_day_of_fiscal_year":
+                return (moment.month, moment.day) == (4, 1)
+            if name == "is_last_day_of_fiscal_year":
+                return (moment.month, moment.day) == (3, 31)
+            if name == "is_first_day_of_fiscal_half_year":
+                return moment.month in (4, 10) and moment.day == 1
+            if name == "is_last_day_of_fiscal_half_year":
+                return (moment.month, moment.day) in (
+                    (9, 30),
+                    (3, 31),
+                )
+            return 1 if 4 <= moment.month <= 9 else 2
+        if name == "add_centuries":
+            moment, has_time = self._parse_moment(
+                values[0], line, name
+            )
+            amount = self._require_integer(
+                values[1], line, name, "足す数"
+            )
+            # 📅 世紀は 100 年（1200 か月）として足し、足した先に
+            # その日が無ければ月末へ寄せる（add_years と同じ流儀）。
+            shifted = self._shift_months(moment, amount * 1200)
+            if shifted is None:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            if has_time:
+                return self._format_moment(shifted)
+            return shifted.date().isoformat()
+        if name == "centuries_between":
+            start, _ = self._parse_moment(values[0], line, name)
+            end, _ = self._parse_moment(values[1], line, name)
+            # 📅 まるごとの月数を 1200 で割り、まるごとでない分は
+            # 0 の側へ切り捨てる（years_between と同じ流儀）。
+            months = self._complete_months(
+                start.date(), end.date()
+            )
+            return months // 1200 if months >= 0 else -(
+                -months // 1200
+            )
+        if name in (
+            "days_in_fiscal_half_year",
+            "days_remaining_in_fiscal_half_year",
+            "business_days_in_fiscal_half_year",
+            "weekend_days_in_fiscal_half_year",
+            "weekday_count_in_fiscal_quarter",
+            "weekday_count_in_fiscal_half_year",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            weekday = None
+            if name.startswith("weekday_count"):
+                weekday = self._require_integer(
+                    values[1], line, name, "曜日番号"
+                )
+                if not 1 <= weekday <= 7:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の曜日番号は月曜が 1、"
+                        "日曜が 7 の範囲で書いてください"
+                    )
+            # 📅 年度の四半期は 3 か月、年度の半期は 6 か月で、
+            # どちらも 4 月から数える。営業日は土日を除く日数、
+            # 週末は土日の日数（祝日と時刻は見ない）。残り日数は
+            # その日自身を数えず、終わりの日は 0。
+            fiscal = (
+                moment.year
+                if moment.month >= 4
+                else moment.year - 1
+            )
+            period_months = (
+                3
+                if name == "weekday_count_in_fiscal_quarter"
+                else 6
+            )
+            period_index = (
+                (moment.month - 4) % 12 // period_months
+            )
+            start_index = (
+                fiscal * 12 + 3 + period_index * period_months
+            )
+            year, month = divmod(start_index, 12)
+            month += 1
+            if year < 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            first = datetime.date(year, month, 1)
+            period_days = sum(
+                self._days_in_month(
+                    (start_index + offset) // 12,
+                    (start_index + offset) % 12 + 1,
+                )
+                for offset in range(period_months)
+            )
+            if name == "days_in_fiscal_half_year":
+                return period_days
+            if name == "days_remaining_in_fiscal_half_year":
+                elapsed = (moment.date() - first).days
+                return period_days - 1 - elapsed
+            if weekday is not None:
+                offset = (weekday - first.isoweekday()) % 7
+                return (period_days - 1 - offset) // 7 + 1
+            weekend = sum(
+                1
+                for offset in range(period_days)
+                if (first.weekday() + offset) % 7 >= 5
+            )
+            if name == "weekend_days_in_fiscal_half_year":
+                return weekend
+            return period_days - weekend
         if name in ("days_between", "seconds_between"):
             start, _ = self._parse_moment(values[0], line, name)
             end, _ = self._parse_moment(values[1], line, name)

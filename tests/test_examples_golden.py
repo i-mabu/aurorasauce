@@ -1799,6 +1799,25 @@ EXPECTED = {
         "AURORA: 2027-03-31 13:05:09\n"
         "AURORA: 曜日番号は 1 から 7 です\n"
     ),
+    "centuries.asl": (
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 2126-12-23\n"
+        "AURORA: 2128-02-29 13:05:09\n"
+        "AURORA: 3\n"
+        "AURORA: 182\n"
+        "AURORA: 98\n"
+        "AURORA: 130\n"
+        "AURORA: 52\n"
+        "AURORA: 14\n"
+        "AURORA: 27\n"
+        "AURORA: 1\n"
+        "AURORA: 2\n"
+        "AURORA: 曜日番号は 1 から 7 です\n"
+    ),
     "proofreading.asl": (
         "AURORA: egg milk\n"
         "AURORA: sugar flour\n"
