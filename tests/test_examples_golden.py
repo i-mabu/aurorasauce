@@ -1694,6 +1694,22 @@ EXPECTED = {
         "AURORA: 0QmIN\n"
         "AURORA: バイト数が範囲外です\n"
     ),
+    "reshuffling.asl": (
+        "AURORA: [30, 10, 30]\n"
+        "AURORA: [20]\n"
+        "AURORA: [10, 99, 30]\n"
+        "AURORA: [2, 3, 1, 4]\n"
+        "AURORA: [2]\n"
+        "AURORA: [1, 1, 3]\n"
+        "AURORA: 3\n"
+        "AURORA: 3\n"
+        "AURORA: 1\n"
+        'AURORA: ["a", "b"]\n'
+        'AURORA: ["c"]\n'
+        'AURORA: [[1, "a"], [2, 0], [3, 0]]\n'
+        "AURORA: [[1, 3], [2, 0]]\n"
+        "AURORA: 位置が範囲外です\n"
+    ),
     "slicing.asl": (
         "AURORA: true\n"
         "AURORA: false\n"

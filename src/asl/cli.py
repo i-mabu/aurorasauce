@@ -1022,6 +1022,21 @@ def run_repl(
                     "元のリストは変わりません。"
                 )
                 print(
+                    "take_at_indices(list, 位置) で位置の並びでの"
+                    "抽出、drop_at_indices(list, 位置) で取り除き、"
+                    "replace_at_indices(list, 位置, 値) で置き換え、"
+                    "move_element(list, 位置, 位置) で要素の移動、"
+                    "remove_values / keep_values(list, 値) で値の"
+                    "並びでの取り除きと残し、count_runs(list) で"
+                    "連続の件数、longest_run_length / "
+                    "shortest_run_length(list) で連続の最長・最短、"
+                    "most_common_values / least_common_values"
+                    "(list) で最頻・最少の値、zip_longest_lists"
+                    "(list, list, 値) で長さの違うリストの対応付け、"
+                    "transpose_padded(list, 値) で埋めた転置が"
+                    "できます。元のリストは変わりません。"
+                )
+                print(
                     "map_values(dict, \"text\") で値の変換、"
                     "filter_type / keep_value / drop_value で"
                     "絞り込み、invert_dict(dict) でキーと値の"

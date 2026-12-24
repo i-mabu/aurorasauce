@@ -672,6 +672,23 @@ _BUILTIN_ARITY = {
     "count_common": 2,
     "is_subset": 2,
     "is_disjoint": 2,
+    # 🧺 リストの拡充 9（Phase 113）。位置の並びでの抽出・
+    # 取り除き・置き換え、要素の移動、値の並びでの取り除きと
+    # 残し、連続の件数と長さ、最頻・最少の値、長さの違う
+    # リストの対応付けと埋めた転置。
+    "take_at_indices": 2,
+    "drop_at_indices": 2,
+    "replace_at_indices": 3,
+    "move_element": 3,
+    "remove_values": 2,
+    "keep_values": 2,
+    "count_runs": 1,
+    "longest_run_length": 1,
+    "shortest_run_length": 1,
+    "most_common_values": 1,
+    "least_common_values": 1,
+    "zip_longest_lists": 3,
+    "transpose_padded": 2,
     "floor": 1,
     "ceil": 1,
     "trunc": 1,
@@ -2650,6 +2667,19 @@ _COLLECTION_BUILTINS = frozenset(
         "count_common",
         "is_subset",
         "is_disjoint",
+        "take_at_indices",
+        "drop_at_indices",
+        "replace_at_indices",
+        "move_element",
+        "remove_values",
+        "keep_values",
+        "count_runs",
+        "longest_run_length",
+        "shortest_run_length",
+        "most_common_values",
+        "least_common_values",
+        "zip_longest_lists",
+        "transpose_padded",
     }
 )
 
@@ -7045,6 +7075,22 @@ class Evaluator:
             "is_disjoint",
         ):
             return self._list_expansion8_builtin(name, values, line)
+        if name in (
+            "take_at_indices",
+            "drop_at_indices",
+            "replace_at_indices",
+            "move_element",
+            "remove_values",
+            "keep_values",
+            "count_runs",
+            "longest_run_length",
+            "shortest_run_length",
+            "most_common_values",
+            "least_common_values",
+            "zip_longest_lists",
+            "transpose_padded",
+        ):
+            return self._list_expansion9_builtin(name, values, line)
         if name == "range_list":
             return self._range_list_builtin(values, line)
         if name == "repeat_value":
@@ -8447,6 +8493,170 @@ class Evaluator:
         if name == "is_subset":
             return len(common) == len(target_kinds)
         return not common
+
+    def _list_expansion9_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🧺 抽出・変換・集計まわり。元のリストは変えず、
+        # 新しいリストや値を返す。値の比べ方は == と同じ
+        # （入れ子は中身で比べ、1 と 1.0 は同じ、1 と true は別）。
+        target = self._require_list(values[0], line, name)
+        if name in (
+            "take_at_indices",
+            "drop_at_indices",
+            "replace_at_indices",
+        ):
+            # 🧺 位置は 0 始まりの整数の並び。抽出は書いた順の
+            # まま重なった位置もその回数だけ取り出し、
+            # 取り除きと置き換えは重なった位置を 1 回分として
+            # 扱う。範囲外の位置は知らせる。
+            raw_positions = self._require_list(
+                values[1], line, name
+            )
+            positions = []
+            for raw in raw_positions:
+                position = self._require_integer(
+                    raw, line, name, "位置"
+                )
+                if position < 0 or position >= len(target):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の位置 {position} は"
+                        f"範囲外です（要素は {len(target)} 個です）"
+                    )
+                positions.append(position)
+            if name == "take_at_indices":
+                return [target[position] for position in positions]
+            chosen = set(positions)
+            if name == "drop_at_indices":
+                return [
+                    item
+                    for position, item in enumerate(target)
+                    if position not in chosen
+                ]
+            return [
+                values[2] if position in chosen else item
+                for position, item in enumerate(target)
+            ]
+        if name == "move_element":
+            # 🧺 移動先は、移した後の位置（0 始まり）で書く。
+            # 同じ位置への移動は写しをそのまま返す。
+            source = self._list_position(
+                values[1], len(target), line, name
+            )
+            destination = self._list_position(
+                values[2], len(target), line, name
+            )
+            result = list(target)
+            result.insert(destination, result.pop(source))
+            return result
+        if name in ("remove_values", "keep_values"):
+            # 🧺 値の並びに含まれる要素を全部取り除くか、
+            # 含まれる要素だけを残す。並びが空なら、
+            # 取り除きは写し、残しは空のリストになる。
+            wanted = self._require_list(values[1], line, name)
+            return [
+                item
+                for item in target
+                if any(
+                    self._equal(item, value, set())
+                    for value in wanted
+                )
+                == (name == "keep_values")
+            ]
+        if name in (
+            "count_runs",
+            "longest_run_length",
+            "shortest_run_length",
+        ):
+            # 🧺 隣り合う同じ値を 1 つの連続として数える
+            # （run_lengths と同じ分け方）。件数は空のリスト
+            # でも 0 だが、長さは比べる連続が無いので
+            # 空のリストでは知らせる。
+            lengths: list[int] = []
+            previous: object = None
+            for item in target:
+                if lengths and self._equal(previous, item, set()):
+                    lengths[-1] += 1
+                else:
+                    lengths.append(1)
+                previous = item
+            if name == "count_runs":
+                return len(lengths)
+            if not lengths:
+                raise AslRuntimeError(
+                    f"line {line}: 空のリストの{name}は"
+                    "求められません"
+                )
+            if name == "longest_run_length":
+                return max(lengths)
+            return min(lengths)
+        if name in (
+            "most_common_values",
+            "least_common_values",
+        ):
+            # 🧺 種類ごとに現れた順に数え、最も多い・少ない
+            # 個数の値を同点も含めて全部返す。空のリストは
+            # 比べる値が無いので知らせる。
+            if not target:
+                raise AslRuntimeError(
+                    f"line {line}: 空のリストの{name}は"
+                    "求められません"
+                )
+            kinds: list[list[object]] = []
+            for item in target:
+                for kind in kinds:
+                    if self._equal(kind[0], item, set()):
+                        kind[1] = int(kind[1]) + 1
+                        break
+                else:
+                    kinds.append([item, 1])
+            counts = [int(kind[1]) for kind in kinds]
+            wanted_count = (
+                max(counts)
+                if name == "most_common_values"
+                else min(counts)
+            )
+            return [
+                kind[0]
+                for kind in kinds
+                if int(kind[1]) == wanted_count
+            ]
+        if name == "zip_longest_lists":
+            # 🧺 zip_lists と違い、長い方に合わせて組を作り、
+            # 足りない側は埋める値にする。どちらも空なら
+            # 空のリストになる。
+            other = self._require_list(values[1], line, name)
+            size = max(len(target), len(other))
+            return [
+                [
+                    target[index]
+                    if index < len(target)
+                    else values[2],
+                    other[index]
+                    if index < len(other)
+                    else values[2],
+                ]
+                for index in range(size)
+            ]
+        # 🧺 transpose_padded は、行の長さがそろっていなくても
+        # 一番長い行に合わせて転置し、足りない場所は埋める
+        # 値にする。行がリストでなければ知らせる。
+        rows = [
+            self._require_list(row, line, name) for row in target
+        ]
+        width = max((len(row) for row in rows), default=0)
+        if len(rows) * width > _LIST_RESULT_LIMIT:
+            raise AslRuntimeError(
+                f"line {line}: transpose_padded の結果は "
+                f"{_LIST_RESULT_LIMIT} 個までです"
+            )
+        return [
+            [
+                row[column] if column < len(row) else values[1]
+                for row in rows
+            ]
+            for column in range(width)
+        ]
 
     @staticmethod
     def _require_orderable(
