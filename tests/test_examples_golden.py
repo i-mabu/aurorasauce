@@ -1361,6 +1361,25 @@ EXPECTED = {
         "AURORA: 2.5\n"
         "AURORA: 0 の逆数は求められません\n"
     ),
+    "captioning.asl": (
+        "AURORA: g\n"
+        "AURORA: gg\n"
+        'AURORA: ["milk"]\n'
+        'AURORA: ["milk", "sugar"]\n'
+        "AURORA: egg sugar\n"
+        "AURORA: sgr\n"
+        'AURORA: ["sugar", "flour"]\n'
+        'AURORA: ["egg", "milk"]\n'
+        'AURORA: ["egg", "milk", "sugar"]\n'
+        "AURORA: sagur\n"
+        "AURORA: gge klim\n"
+        "AURORA: 【egg】 【milk】\n"
+        "AURORA: 7\n"
+        "AURORA: 4\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 中央の文字はありません\n"
+    ),
     "phrasing.asl": (
         "AURORA: egg.milk.http.server\n"
         "AURORA: Egg-Milk-Powder\n"

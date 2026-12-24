@@ -430,6 +430,23 @@ _BUILTIN_ARITY = {
     "line_lengths": 1,
     "word_lengths": 1,
     "count_unique_words": 1,
+    # 🔤 文字列の拡充 11（Phase 126）。中央の文字・単語、
+    # 間隔ごとの単語・文字、長さでの単語の絞り込み、範囲の
+    # 逆順、単語ごとの逆順、長さ順の単語、単語の前後への
+    # 文字列の追加、母音・子音の件数、同じ文字だけかの判定。
+    "center_chars": 1,
+    "center_words": 1,
+    "every_nth_word": 2,
+    "every_nth_char": 2,
+    "words_at_least_length": 2,
+    "words_at_most_length": 2,
+    "reverse_range_chars": 3,
+    "reverse_each_word": 1,
+    "sort_words_by_length": 1,
+    "wrap_words": 3,
+    "count_vowels": 1,
+    "count_consonants": 1,
+    "is_all_same_char": 1,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -4861,6 +4878,151 @@ class Evaluator:
             # 🔤 split_words と同じ分け方の単語の種類数。
             # 大文字小文字は区別し、単語が無ければ 0。
             return len(set(text.split()))
+        if name in ("center_chars", "center_words"):
+            # 🔤 center_elements と同じ流儀で、奇数個なら
+            # 真ん中の 1 つ、偶数個なら真ん中の 2 つを返す。
+            # 文字は文字列、単語はリスト。空なら取り出せない。
+            if name == "center_chars":
+                if not text:
+                    raise AslRuntimeError(
+                        f"line {line}: 空の文字列のcenter_charsは"
+                        "取り出せません"
+                    )
+                middle = len(text) // 2
+                if len(text) % 2:
+                    return text[middle : middle + 1]
+                return text[middle - 1 : middle + 1]
+            words = text.split()
+            if not words:
+                raise AslRuntimeError(
+                    f"line {line}: 単語の無い文字列のcenter_wordsは"
+                    "取り出せません"
+                )
+            middle = len(words) // 2
+            if len(words) % 2:
+                return words[middle : middle + 1]
+            return words[middle - 1 : middle + 1]
+        if name in ("every_nth_word", "every_nth_char"):
+            # 🔤 every_nth と同じ流儀で、先頭から間隔ごとに
+            # 取り出す。間隔は 1 以上。単語は半角空白でつなぐ。
+            step = self._require_integer(
+                values[1], line, name, "間隔"
+            )
+            if step < 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の間隔は "
+                    "1 以上で書いてください"
+                )
+            if name == "every_nth_word":
+                return " ".join(text.split()[::step])
+            return text[::step]
+        if name in (
+            "words_at_least_length",
+            "words_at_most_length",
+        ):
+            # 🔤 split_words と同じ分け方の単語から、長さが
+            # 指定以上・以下のものだけを元の順のリストで返す。
+            # 長さは 0 以上で、同じ長さの単語も含める。
+            length = self._require_integer(
+                values[1], line, name, "長さ"
+            )
+            if length < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の長さは "
+                    "0 以上で書いてください"
+                )
+            if name == "words_at_least_length":
+                return [
+                    word
+                    for word in text.split()
+                    if len(word) >= length
+                ]
+            return [
+                word
+                for word in text.split()
+                if len(word) <= length
+            ]
+        if name == "reverse_range_chars":
+            # 🔤 reverse_range と同じ流儀で、開始位置から
+            # 終了位置の手前までの文字だけを逆順にする。
+            # 位置は 0 始まりで、空の範囲は写しになる。
+            start = self._require_integer(
+                values[1], line, name, "開始位置"
+            )
+            end = self._require_integer(
+                values[2], line, name, "終了位置"
+            )
+            if start < 0:
+                raise AslRuntimeError(
+                    f"line {line}: reverse_range_chars の"
+                    "開始位置は 0 以上で書いてください"
+                )
+            if start > end:
+                raise AslRuntimeError(
+                    f"line {line}: reverse_range_chars の"
+                    "開始位置は終了位置以下で書いてください"
+                )
+            if end > len(text):
+                raise AslRuntimeError(
+                    f"line {line}: reverse_range_chars の"
+                    f"終了位置 {end} は範囲外です"
+                    f"（文字は {len(text)} 個です）"
+                )
+            return (
+                text[:start]
+                + text[start:end][::-1]
+                + text[end:]
+            )
+        if name == "reverse_each_word":
+            # 🔤 split_words と同じ分け方の単語ごとに文字を
+            # 逆順にして、半角空白でつなぐ。単語の並びは
+            # 変えず、単語が無ければ空の文字列。
+            return " ".join(
+                word[::-1] for word in text.split()
+            )
+        if name == "sort_words_by_length":
+            # 🔤 sort_words と同じくリストで返し、長さの
+            # 短い順に並び替える。同じ長さは元の順のまま。
+            return sorted(text.split(), key=len)
+        if name == "wrap_words":
+            # 🔤 wrap_values の単語版で、各単語の前後に
+            # 文字列を付けて半角空白でつなぐ。付ける文字列は
+            # 空でもよく、単語が無ければ空の文字列。
+            prefix = self._require_string(values[1], line, name)
+            suffix = self._require_string(values[2], line, name)
+            words = text.split()
+            result_length = sum(
+                len(prefix) + len(word) + len(suffix)
+                for word in words
+            ) + max(len(words) - 1, 0)
+            if result_length > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: wrap_words の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            return " ".join(
+                prefix + word + suffix for word in words
+            )
+        if name in ("count_vowels", "count_consonants"):
+            # 🔤 英字の母音（a e i o u、大文字も同じ）と
+            # 子音（母音以外の英字）の件数。y は子音として
+            # 数え、英字以外は数えない。
+            vowels = set("aeiouAEIOU")
+            if name == "count_vowels":
+                return sum(
+                    1 for char in text if char in vowels
+                )
+            return sum(
+                1
+                for char in text
+                if char.isascii()
+                and char.isalpha()
+                and char not in vowels
+            )
+        if name == "is_all_same_char":
+            # 🔤 全ての文字が同じか。1 文字は true、空の
+            # 文字列は false（is_digits などと同じ流儀）。
+            return bool(text) and len(set(text)) == 1
         if name == "is_alphanumeric":
             # 🔤 文字（仮名・漢字・アルファベットなど）と十進
             # 数字だけか。空の文字列は false（is_digits /

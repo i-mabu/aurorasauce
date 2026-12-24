@@ -1361,6 +1361,23 @@ def run_repl(
                     "求められます。"
                 )
                 print(
+                    "center_chars / center_words で中央の"
+                    "文字・単語、every_nth_word / "
+                    "every_nth_char(文字列, 間隔) で間隔ごとの"
+                    "単語・文字、words_at_least_length / "
+                    "words_at_most_length(文字列, 長さ) で"
+                    "長さでの単語の絞り込み、"
+                    "reverse_range_chars(文字列, 開始位置, "
+                    "終了位置) で範囲の逆順、"
+                    "reverse_each_word で単語ごとの逆順、"
+                    "sort_words_by_length で長さ順の単語、"
+                    "wrap_words(文字列, 前, 後ろ) で単語の"
+                    "前後への文字列の追加、count_vowels / "
+                    "count_consonants で母音・子音の件数、"
+                    "is_all_same_char で同じ文字だけかの判定が"
+                    "できます。"
+                )
+                print(
                     "is_valid_date / is_valid_datetime(文字列) で"
                     "日付・日時の形の判定、is_before / is_after / "
                     "is_same_day で前後と同日の判定、"
