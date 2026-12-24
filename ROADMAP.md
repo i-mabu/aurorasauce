@@ -2343,3 +2343,26 @@
   文字列に戻さない形同士の変換
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📈 Phase 121: 統計の拡充 9
+
+- ✅ `frequency_table(list)` / `mode_count(list)`：
+  値ごとの個数と最頻値の個数
+- ✅ `percentage_below(list, 境界)` /
+  `percentage_above(list, 境界)` /
+  `percentage_between(list, 下限, 上限)`：
+  境界に対する割合（範囲は両端を含む）
+- ✅ `trimmed_values(list, 割合)` /
+  `winsorized_values(list, 割合)`：
+  両端を取り除いた値と残る端へ寄せた値
+- ✅ `rolling_variance(list, 窓の大きさ)` /
+  `rolling_standard_deviation(list, 窓の大きさ)` /
+  `rolling_range(list, 窓の大きさ)`：
+  窓をずらした分散・標準偏差・範囲
+- ✅ `cumulative_variance(list)` /
+  `cumulative_standard_deviation(list)`：
+  先頭からの累積の分散・標準偏差
+- ✅ `hoover_index(list)`：
+  均等にするために移す割合
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
