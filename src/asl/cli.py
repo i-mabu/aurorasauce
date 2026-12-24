@@ -461,6 +461,22 @@ def run_repl(
                     "集計ができます。"
                 )
                 print(
+                    "key_values_to_toml / toml_to_key_values で"
+                    "キーと値の行と平らな TOML、"
+                    "query_string_to_toml / "
+                    "toml_to_query_string でクエリ文字列と"
+                    "平らな TOML の変換、ini_section_values / "
+                    "toml_section_values / query_string_values / "
+                    "key_values_values で値の取り出し、"
+                    "first_third_json_lines / "
+                    "middle_third_json_lines / "
+                    "last_third_json_lines で JSON Lines の "
+                    "3 等分、reverse_sort_range_json_lines で"
+                    "範囲の中だけの降順、"
+                    "adjacent_json_line_length_differences で"
+                    "隣り合う件の長さの差が分かります。"
+                )
+                print(
                     "pattern_matches(文字列, パターン) で正規表現の"
                     "一致確認、pattern_find / pattern_find_all / "
                     "pattern_groups で取り出し、pattern_replace で"

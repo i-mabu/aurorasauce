@@ -1836,6 +1836,28 @@ EXPECTED = {
         "AURORA: 5217\n"
         "AURORA: 曜日番号は 1 から 7 です\n"
     ),
+    "recording.asl": (
+        'AURORA: egg = "3"\n'
+        'name = "aurora"\n'
+        "\n"
+        "AURORA: egg=3\n"
+        "fresh=true\n"
+        "\n"
+        'AURORA: egg = "3"\n'
+        'note = "egg box"\n'
+        "\n"
+        "AURORA: egg=3&name=egg+box\n"
+        'AURORA: ["3", "2"]\n'
+        "AURORA: [3, true]\n"
+        'AURORA: ["3", "2"]\n'
+        'AURORA: ["3", "2"]\n'
+        "AURORA: 1\n2\n3\n\n"
+        "AURORA: 4\n5\n\n"
+        "AURORA: 6\n7\n\n"
+        "AURORA: 1\n3\n2\n\n"
+        "AURORA: [1, 1]\n"
+        "AURORA: 平らな TOML だけです\n"
+    ),
     "trailblazing.asl": (
         'AURORA: ["journal", "26", "spring-notes"]\n'
         'AURORA: ["memo.txt", "archive"]\n'

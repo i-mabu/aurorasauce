@@ -1798,6 +1798,22 @@ _BUILTIN_ARITY = {
     "ini_section_keys": 2,
     "toml_key_counts": 1,
     "count_toml_entries": 1,
+    # 🧾 データ形式の拡充 13（Phase 151）。キーと値・クエリ
+    # 文字列と平らな TOML の変換、値の抽出、JSON Lines の
+    # 3 等分・範囲の降順・隣り合う長さの差。
+    "key_values_to_toml": 1,
+    "toml_to_key_values": 1,
+    "query_string_to_toml": 1,
+    "toml_to_query_string": 1,
+    "ini_section_values": 2,
+    "toml_section_values": 2,
+    "query_string_values": 1,
+    "key_values_values": 1,
+    "first_third_json_lines": 1,
+    "middle_third_json_lines": 1,
+    "last_third_json_lines": 1,
+    "reverse_sort_range_json_lines": 3,
+    "adjacent_json_line_length_differences": 1,
     # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
     # 使う辞書のリスト（records）の 2 形式。Phase 41 で区切り
     # 文字を 2 番目の引数で指定できるようにした（省略時は
@@ -4342,6 +4358,19 @@ class Evaluator:
             "ini_section_keys",
             "toml_key_counts",
             "count_toml_entries",
+            "key_values_to_toml",
+            "toml_to_key_values",
+            "query_string_to_toml",
+            "toml_to_query_string",
+            "ini_section_values",
+            "toml_section_values",
+            "query_string_values",
+            "key_values_values",
+            "first_third_json_lines",
+            "middle_third_json_lines",
+            "last_third_json_lines",
+            "reverse_sort_range_json_lines",
+            "adjacent_json_line_length_differences",
         ):
             return self._data_format_builtin(name, values, line)
         if name in _PATTERN_BUILTINS:
@@ -14715,6 +14744,126 @@ class Evaluator:
         # 🧾 Phase 140 では INI・TOML・キーと値・クエリ
         # 文字列と Markdown 表、TOML と JSON Lines の変換、
         # キーと件数の抽出と集計を足した。
+        # 🧾 Phase 151 ではキーと値・クエリ文字列と平らな
+        # TOML の変換、値の抽出、JSON Lines の 3 等分・
+        # 範囲の降順・隣り合う長さの差を足した。
+        if name in (
+            "key_values_to_toml",
+            "query_string_to_toml",
+            "query_string_values",
+            "key_values_values",
+        ):
+            text = self._require_string(values[0], line, name)
+            flat_pairs = (
+                self._parse_key_values(text, line)
+                if name
+                in ("key_values_to_toml", "key_values_values")
+                else self._parse_query_string(text, line)
+            )
+            if name in ("query_string_values", "key_values_values"):
+                return list(flat_pairs.values())
+            return self._to_toml(dict(flat_pairs), line)
+        if name in ("toml_to_key_values", "toml_to_query_string"):
+            text = self._require_string(values[0], line, name)
+            flat_toml = self._parse_toml(text, line)
+            for key, value in flat_toml.items():
+                if isinstance(value, (list, dict)):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のキー '{key}' の"
+                        "値は文字列か数値か真偽値だけです"
+                    )
+            if name == "toml_to_key_values":
+                return self._to_key_values(flat_toml, line)
+            return self._to_query_string(flat_toml, line)
+        if name == "ini_section_values":
+            text = self._require_string(values[0], line, name)
+            section = self._require_string(values[1], line, name)
+            parsed_ini = self._parse_ini(text, line)
+            if section not in parsed_ini:
+                raise AslRuntimeError(
+                    f"line {line}: ini_section_values の"
+                    f"セクション '{section}' はありません"
+                )
+            return list(parsed_ini[section].values())
+        if name == "toml_section_values":
+            text = self._require_string(values[0], line, name)
+            section = self._require_string(values[1], line, name)
+            parsed_toml = self._parse_toml(text, line)
+            entries = parsed_toml.get(section)
+            if not isinstance(entries, dict):
+                raise AslRuntimeError(
+                    f"line {line}: toml_section_values の表 "
+                    f"'{section}' はありません"
+                )
+            return list(entries.values())
+        if name in (
+            "first_third_json_lines",
+            "middle_third_json_lines",
+            "last_third_json_lines",
+            "reverse_sort_range_json_lines",
+            "adjacent_json_line_length_differences",
+        ):
+            text = self._require_string(values[0], line, name)
+            items = self._parse_json_lines_text(text, line)
+            dumped = [
+                self._dump_json(item, line) for item in items
+            ]
+            if name == "adjacent_json_line_length_differences":
+                return [
+                    abs(len(right) - len(left))
+                    for left, right in zip(
+                        dumped, dumped[1:], strict=False
+                    )
+                ]
+            if name == "reverse_sort_range_json_lines":
+                start = self._require_integer(
+                    values[1], line, name, "開始位置"
+                )
+                end = self._require_integer(
+                    values[2], line, name, "終了位置"
+                )
+                if start < 0:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の開始位置は "
+                        "0 以上で書いてください"
+                    )
+                if start > end:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の開始位置は"
+                        "終了位置以下で書いてください"
+                    )
+                if end > len(dumped):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の終了位置 {end} "
+                        f"は範囲外です（件は {len(dumped)} "
+                        "件です）"
+                    )
+                segment = sorted(
+                    dumped[start:end], reverse=True
+                )
+                chosen = (
+                    dumped[:start] + segment + dumped[end:]
+                )
+            else:
+                base, extra = divmod(len(dumped), 3)
+                sizes = [
+                    base + (1 if index < extra else 0)
+                    for index in range(3)
+                ]
+                starts = [0, sizes[0], sizes[0] + sizes[1]]
+                index = (
+                    "first_third_json_lines",
+                    "middle_third_json_lines",
+                    "last_third_json_lines",
+                ).index(name)
+                chosen = dumped[
+                    starts[index] : starts[index] + sizes[index]
+                ]
+            return self._check_data_text_result(
+                "".join(f"{row}\n" for row in chosen),
+                line,
+                name,
+            )
         if name in (
             "ini_to_markdown_table",
             "toml_to_markdown_table",
