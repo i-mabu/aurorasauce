@@ -5,27 +5,46 @@
 ruff と pip-audit は `python -m` 経由で呼ぶため、venv を有効化して
 いなくても実行中の Python と同じ環境のツールが使われる。
 
-監査は「既知の脆弱性が見つかった」ときだけ失敗にする。ネットワーク
-要因などで監査自体が走らなかった場合は、JSON 出力を読んで脆弱性が
-無いことを確認したうえで警告を出して続行する。
+監査は実行環境全体（開発依存を含む）を対象にする。プロジェクトの
+実行時依存はゼロのため、プロジェクトだけを監査すると素通りして
+しまう。既知の脆弱性が見つかった場合は失敗にする。ネットワーク
+要因などで監査自体が走らなかった場合は、CI（環境変数 CI がある
+場合）では失敗にし、ローカルでは警告を出して続行する。
 `--skip-audit` を付けると監査そのものを省ける（オフライン時など）。
+
+子プロセスには PYTHONUTF8=1 を渡し、Windows でもテスト基盤の
+文字コードを UTF-8 に固定する（製品側の標準入出力は CLI が
+UTF-8 にそろえる）。
+
+Build の確認は dist/ が空でないことだけでなく、pyproject.toml の
+バージョンと一致する wheel / sdist があり、中身（パッケージ、
+エントリポイント、sdist のサンプル）までそろっているかを見る。
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
+import tarfile
+import tomllib
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _child_env() -> dict[str, str]:
+    # ⚙️ テスト基盤の文字コードを OS によらず UTF-8 に固定する。
+    return {**os.environ, "PYTHONUTF8": "1"}
 
 
 def run_step(*args: str) -> None:
     """コマンドを表示して実行し、失敗したらそのまま伝播させる。"""
     print(f"\n>>> {' '.join(args)}", flush=True)
     try:
-        subprocess.run(args, cwd=ROOT, check=True)
+        subprocess.run(args, cwd=ROOT, check=True, env=_child_env())
     except FileNotFoundError as error:
         raise SystemExit(
             f"❌ コマンドが見つかりません: {error.filename}\n"
@@ -48,13 +67,16 @@ def audit_found_vulnerabilities(result: subprocess.CompletedProcess[str]) -> boo
 
 
 def run_audit(python: str) -> None:
-    print(f"\n>>> {python} -m pip_audit --skip-editable .", flush=True)
+    # ⚙️ 対象は実行環境全体（開発依存を含む）。--skip-editable で
+    # 編集可能インストールの自プロジェクトだけを除く。
+    print(f"\n>>> {python} -m pip_audit --skip-editable", flush=True)
     result = subprocess.run(
-        [python, "-m", "pip_audit", "--skip-editable", ".", "-f", "json"],
+        [python, "-m", "pip_audit", "--skip-editable", "-f", "json"],
         cwd=ROOT,
         capture_output=True,
         text=True,
         check=False,
+        env=_child_env(),
     )
     if result.stdout:
         print(result.stdout)
@@ -67,6 +89,13 @@ def run_audit(python: str) -> None:
         raise SystemExit(
             "❌ 依存関係に既知の脆弱性があります。"
             "詳細は上記の監査結果を確認してください。"
+            "pip 自体が対象の場合は pip の更新も検討してください。"
+        )
+    if os.environ.get("CI"):
+        # ⚙️ CI では監査が走らなかった状態を成功として扱わない。
+        raise SystemExit(
+            "❌ 依存関係監査を実行できませんでした。"
+            "CI では監査なしで続行しません。"
         )
     print(
         "⚠️ 依存関係監査を実行できませんでした"
@@ -78,6 +107,55 @@ def run_audit(python: str) -> None:
         "オフライン時は --skip-audit を使ってください。",
         file=sys.stderr,
     )
+
+
+def check_build_artifacts() -> list[Path]:
+    """Build 成果物のバージョンと中身を確認して一覧を返す。"""
+    with open(ROOT / "pyproject.toml", "rb") as stream:
+        project = tomllib.load(stream)["project"]
+    name = project["name"].replace("-", "_")
+    version = project["version"]
+    wheel = ROOT / "dist" / f"{name}-{version}-py3-none-any.whl"
+    sdist = ROOT / "dist" / f"{name}-{version}.tar.gz"
+    for artifact in (wheel, sdist):
+        if not artifact.is_file():
+            raise SystemExit(
+                f"❌ Build 成果物がありません: {artifact.relative_to(ROOT)}"
+                f"（バージョン {version} と一致するものが必要です）"
+            )
+
+    # 📦 wheel: パッケージ本体とエントリポイントとバージョン表記。
+    with zipfile.ZipFile(wheel) as archive:
+        names = archive.namelist()
+        metadata_name = f"{name}-{version}.dist-info/METADATA"
+        entry_points_name = f"{name}-{version}.dist-info/entry_points.txt"
+        for required in ("asl/__init__.py", "asl/cli.py",
+                         metadata_name, entry_points_name):
+            if required not in names:
+                raise SystemExit(
+                    f"❌ wheel に {required} が含まれていません"
+                )
+        metadata = archive.read(metadata_name).decode("utf-8")
+        if f"Version: {version}" not in metadata:
+            raise SystemExit("❌ wheel のバージョン表記が一致しません")
+        entry_points = archive.read(entry_points_name).decode("utf-8")
+        if "asl" not in entry_points:
+            raise SystemExit("❌ wheel に asl コマンドの登録がありません")
+
+    # 📦 sdist: ソースとサンプル（examples/*.asl）が入っていること。
+    with tarfile.open(sdist, "r:gz") as archive:
+        names = archive.getnames()
+    prefix = f"{name}-{version}/"
+    for required in ("pyproject.toml", "src/asl/cli.py"):
+        if prefix + required not in names:
+            raise SystemExit(f"❌ sdist に {required} が含まれていません")
+    if not any(
+        entry.startswith(prefix + "examples/") and entry.endswith(".asl")
+        for entry in names
+    ):
+        raise SystemExit("❌ sdist にサンプル（examples/*.asl）がありません")
+
+    return [wheel, sdist]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -93,12 +171,9 @@ def main(argv: list[str] | None = None) -> int:
     run_step(python, "-m", "pytest", "-q")
     run_step(python, "-m", "ruff", "check", ".")
     if not args.skip_audit:
-        # ⚙️ 監査の対象はプロジェクトの依存関係のみ（環境の pip は対象外）。
         run_audit(python)
     run_step(python, "-m", "build")
-    artifacts = sorted((ROOT / "dist").glob("*"))
-    if not artifacts:
-        raise SystemExit("dist/ に Build 成果物がありません")
+    artifacts = check_build_artifacts()
     print("\n✅ ASL のテスト・Lint・Build が完了しました")
     for artifact in artifacts:
         print(f"  - {artifact.relative_to(ROOT)}")

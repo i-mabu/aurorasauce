@@ -1,0 +1,2 @@
+# 📦 sdist にサンプルを含める（wheel には入れない）。
+recursive-include examples *.asl

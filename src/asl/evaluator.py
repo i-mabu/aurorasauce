@@ -4099,7 +4099,9 @@ class Evaluator:
                 f"（{chain}）"
             )
         try:
-            source = resolved.read_text(encoding="utf-8")
+            # 📚 BOM 付き（Windows のメモ帳など）でも読めるよう
+            # utf-8-sig で開く（BOM が無ければ通常の UTF-8）。
+            source = resolved.read_text(encoding="utf-8-sig")
         except FileNotFoundError:
             raise AslRuntimeError(
                 f"line {line}: 取り込むファイルが見つかりません: "
@@ -6661,7 +6663,9 @@ class Evaluator:
                 f"line {line}: 空のリストの平均は求められません"
             )
         try:
-            total = sum(target)
+            # 🧺 小数の合計は統計と同じく math.fsum 経由で求め、
+            # Python の版で末尾の桁がずれないようにする。
+            total = self._sum_statistic(target)
         except OverflowError:
             # 🧺 巨大な整数と小数の混合など、float 化できない合計。
             raise AslRuntimeError(
@@ -8940,7 +8944,29 @@ class Evaluator:
         items = list(values)
         if all(isinstance(item, int) for item in items):
             return sum(items)
-        return math.fsum(items)
+        if any(
+            isinstance(item, float) and not math.isfinite(item)
+            for item in items
+        ):
+            # 📈 無限大・NaN を含む合計は組み込みの sum と同じ
+            # 結果（無限大や NaN）にする。math.fsum は
+            # -inf + inf で ValueError になるため分ける。
+            return sum(items)
+        try:
+            return math.fsum(items)
+        except OverflowError:
+            if any(
+                isinstance(item, int) and item.bit_length() > 1024
+                for item in items
+            ):
+                # 📈 float 化できない巨大な整数との混合は、
+                # 呼び出し側で日本語エラーにできるよう伝播させる。
+                raise
+            # 📈 有限の小数同士でも合計が float の範囲を超える
+            # 場合は、組み込みの sum と同じく無限大を返す
+            # （統計側では _finite_statistic が日本語エラーにする）。
+            largest = max(items, key=abs)
+            return math.copysign(math.inf, largest)
 
     @staticmethod
     def _finite_statistic(
@@ -12571,14 +12597,14 @@ class Evaluator:
         if name in ("sum_values", "average_values", "scale_values"):
             numbers = self._numeric_dict_values(target, line, name)
             if name == "sum_values":
-                return sum(numbers.values())
+                return self._sum_statistic(numbers.values())
             if name == "average_values":
                 if not numbers:
                     raise AslRuntimeError(
                         f"line {line}: 空の辞書の平均は"
                         "求められません"
                     )
-                return sum(numbers.values()) / len(numbers)
+                return self._sum_statistic(numbers.values()) / len(numbers)
             factor = values[1]
             if not _is_number(factor) or not math.isfinite(factor):
                 raise AslRuntimeError(
@@ -12863,7 +12889,7 @@ class Evaluator:
                         f"line {line}: normalize_values のキー "
                         f"'{key}' の値は 0 以上で書いてください"
                     )
-            total = sum(numbers.values())
+            total = self._sum_statistic(numbers.values())
             if not math.isfinite(total):
                 raise AslRuntimeError(
                     f"line {line}: normalize_values の合計が"
@@ -12898,8 +12924,8 @@ class Evaluator:
             return width
         # 📖 分散は母分散（平均との差の二乗の平均）で、
         # 標準偏差はその平方根。要素が 1 個ならどちらも 0。
-        mean = sum(numbers.values()) / len(numbers)
-        variance = sum(
+        mean = self._sum_statistic(numbers.values()) / len(numbers)
+        variance = self._sum_statistic(
             (value - mean) ** 2 for value in numbers.values()
         ) / len(numbers)
         if not math.isfinite(variance):
@@ -27354,7 +27380,7 @@ class Evaluator:
             else:
                 # 🎲 3 方向の正規分布の大きさ（速さの分布）。
                 result = scale * math.sqrt(
-                    sum(
+                    math.fsum(
                         self._random_standard_normal() ** 2
                         for _ in range(3)
                     )

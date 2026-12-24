@@ -11,17 +11,31 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # ⚙️ main への連続 push で途中コミットの CI が未検証のまま
+  # 消えないよう、キャンセルは PR のみに限定する。
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
-    name: ✅ Python ${{ matrix.python-version }} テスト・Lint・監査・Build
-    runs-on: ubuntu-latest
+    name: ✅ ${{ matrix.os }} / Python ${{ matrix.python-version }} テスト・Lint・監査・Build
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        include:
+          # 🐍 版差は Ubuntu の 3 版で、OS 差（パス・改行・
+          # 文字コード）は Windows / macOS の 3.12 で確かめる。
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.12"
     steps:
       - name: 📥 ソース取得
         uses: actions/checkout@v7
@@ -30,6 +44,9 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: 📦 pip 更新（監査対象の環境を最新にそろえる）
+        run: python -m pip install --upgrade pip
       - name: 📦 開発依存関係
         run: python -m pip install -e ".[dev]"
       - name: 🧪 一括検証（テスト・カバレッジ・Lint・依存関係監査・Build）

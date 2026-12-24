@@ -25,7 +25,9 @@ def run_source_file(
     arguments はファイル名の後ろに書かれたコマンドライン引数で、
     プログラムからは args() で受け取れる。
     """
-    with open(path, encoding="utf-8") as stream:
+    # ⌨️ BOM 付き（Windows のメモ帳など）でも読めるよう
+    # utf-8-sig で開く（BOM が無ければ通常の UTF-8）。
+    with open(path, encoding="utf-8-sig") as stream:
         source = stream.read()
 
     program = Parser(Lexer(source).tokenize()).parse()
@@ -1968,7 +1970,19 @@ def run_repl(
             print(f"❌ 実行エラー: {error}", file=sys.stderr)
 
 
+def _configure_streams() -> None:
+    # ⌨️ Windows コンソール（cp932 など）でも絵文字や日本語の
+    # 出力で落ちないよう、標準入出力を UTF-8 にそろえる。
+    # 差し替え済みのストリーム等で失敗したら黙って続行する。
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError, OSError):
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _configure_streams()
     argument_parser = argparse.ArgumentParser(prog="asl")
     argument_parser.add_argument(
         "--version",

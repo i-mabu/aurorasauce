@@ -63,7 +63,9 @@ _KEYWORDS = {
 
 class Lexer:
     def __init__(self, source: str):
-        self.source = source
+        # ✂️ Windows のメモ帳などが付ける BOM（\ufeff）は
+        # 先頭にある場合だけ読み飛ばす（途中の BOM はエラー）。
+        self.source = source.removeprefix("\ufeff")
         self.pos = 0
         self.line = 1
 

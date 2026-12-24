@@ -1,5 +1,7 @@
 [build-system]
-requires = ["setuptools>=68"]
+# 📦 license の SPDX 表記（PEP 639）には setuptools 77 以上が
+# 必要。将来のメジャー更新で突然落ちないよう上限も付ける。
+requires = ["setuptools>=77,<100"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -17,6 +19,8 @@ classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Software Development :: Interpreters",
 ]
 dependencies = []
@@ -25,14 +29,15 @@ dependencies = []
 asl = "asl.cli:main"
 
 [project.optional-dependencies]
+# 📦 開発依存はメジャー更新で CI が突然落ちないよう上限を付ける。
 dev = [
-    "pytest>=8.0",
-    "pytest-cov>=6.0",
-    "ruff>=0.6",
-    "pip-audit>=2.7",
+    "pytest>=8.0,<10",
+    "pytest-cov>=6.0,<8",
+    "ruff>=0.6,<1",
+    "pip-audit>=2.7,<3",
     # 🎨 scripts/verify.py invokes `python -m build`, so the build tool is
     # part of dev: installing ".[dev]" alone makes the full verify run.
-    "build>=1.0",
+    "build>=1.0,<2",
 ]
 
 [tool.setuptools.packages.find]
