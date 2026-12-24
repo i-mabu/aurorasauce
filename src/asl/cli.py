@@ -1057,6 +1057,23 @@ def run_repl(
                     "求められます。"
                 )
                 print(
+                    "interpercentile_range(list, 高い側, 低い側) "
+                    "で百分位数の差、decile_ratio / "
+                    "quartile_ratio(list) で十分位数・四分位数"
+                    "の比、coefficient_of_quartile_variation / "
+                    "coefficient_of_range_variation(list) で"
+                    "相対的な散らばり、trimmed_variance / "
+                    "winsorized_variance / "
+                    "trimmed_standard_deviation(list, 割合) で"
+                    "両端を除いた・寄せたばらつき、"
+                    "qn_scale_estimator / sn_scale_estimator"
+                    "(list) で外れ値に強い尺度、"
+                    "normalized_entropy(list) / "
+                    "renyi_entropy(list, 次数) / "
+                    "effective_number_of_species(list) で割合"
+                    "の散らばりが求められます。"
+                )
+                print(
                     "divide_trunc(a, b) で 0 の側へ切り捨てる除算、"
                     "sign(数値) で符号、clamp(値, 下限, 上限) で"
                     "範囲への収め、between(値, 下限, 上限) で"

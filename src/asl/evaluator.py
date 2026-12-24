@@ -2221,6 +2221,22 @@ _BUILTIN_ARITY = {
     "durbin_watson_statistic": 1,
     "weighted_moving_average": 2,
     "cumulative_median": 1,
+    # 📈 統計の拡充 11（Phase 143）。百分位数の差と比、
+    # 相対的な散らばり、両端を除いた・寄せたばらつき、
+    # 外れ値に強い尺度、割合の散らばり。
+    "interpercentile_range": 3,
+    "decile_ratio": 1,
+    "quartile_ratio": 1,
+    "coefficient_of_quartile_variation": 1,
+    "coefficient_of_range_variation": 1,
+    "trimmed_variance": 2,
+    "winsorized_variance": 2,
+    "trimmed_standard_deviation": 2,
+    "qn_scale_estimator": 1,
+    "sn_scale_estimator": 1,
+    "normalized_entropy": 1,
+    "renyi_entropy": 2,
+    "effective_number_of_species": 1,
     "args": 0,
     "env": (1, 2),
     "has_env": 1,
@@ -2393,6 +2409,19 @@ _STATISTICS_BUILTINS = frozenset(
         "durbin_watson_statistic",
         "weighted_moving_average",
         "cumulative_median",
+        "interpercentile_range",
+        "decile_ratio",
+        "quartile_ratio",
+        "coefficient_of_quartile_variation",
+        "coefficient_of_range_variation",
+        "trimmed_variance",
+        "winsorized_variance",
+        "trimmed_standard_deviation",
+        "qn_scale_estimator",
+        "sn_scale_estimator",
+        "normalized_entropy",
+        "renyi_entropy",
+        "effective_number_of_species",
     }
 )
 
@@ -7533,6 +7562,280 @@ class Evaluator:
                         len(target) - window + 1
                     )
                 ]
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in (
+            "interpercentile_range",
+            "decile_ratio",
+            "quartile_ratio",
+            "coefficient_of_quartile_variation",
+            "coefficient_of_range_variation",
+        ):
+            # 📈 百分位数・四分位数・最大最小から求める差と比と
+            # 相対的な散らばり。百分位数は percentile と同じ
+            # 線形補間で求める。割る数が 0 では求められない。
+            if name == "interpercentile_range":
+                percents = []
+                for value in values[1:]:
+                    if not _is_number(value) or (
+                        isinstance(value, float)
+                        and not math.isfinite(value)
+                    ):
+                        raise AslRuntimeError(
+                            f"line {line}: interpercentile_range "
+                            "の百分位は有限の数値で"
+                            "書いてください"
+                        )
+                    if value < 0 or value > 100:
+                        raise AslRuntimeError(
+                            f"line {line}: interpercentile_range "
+                            "の百分位は 0 から 100 の間で"
+                            "書いてください"
+                        )
+                    percents.append(value)
+                if percents[0] < percents[1]:
+                    raise AslRuntimeError(
+                        f"line {line}: interpercentile_range の"
+                        "高い側の百分位は低い側以上に"
+                        "してください"
+                    )
+                high = self._percentile_value(
+                    ordered, percents[0], line
+                )
+                low = self._percentile_value(
+                    ordered, percents[1], line
+                )
+                return self._finite_statistic(high - low, line)
+            if name == "decile_ratio":
+                high = self._percentile_value(ordered, 90, line)
+                low = self._percentile_value(ordered, 10, line)
+                if low == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: 10 百分位数が 0 の"
+                        "リストの decile_ratio は"
+                        "求められません"
+                    )
+                return self._finite_statistic(high / low, line)
+            if name in (
+                "quartile_ratio",
+                "coefficient_of_quartile_variation",
+            ):
+                first = self._percentile_value(ordered, 25, line)
+                third = self._percentile_value(ordered, 75, line)
+                if name == "quartile_ratio":
+                    if first == 0:
+                        raise AslRuntimeError(
+                            f"line {line}: 第 1 四分位数が 0 の"
+                            "リストの quartile_ratio は"
+                            "求められません"
+                        )
+                    return self._finite_statistic(
+                        third / first, line
+                    )
+                if third + first == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: 第 1 四分位数と第 3 "
+                        "四分位数の合計が 0 のリストの"
+                        "coefficient_of_quartile_variation は"
+                        "求められません"
+                    )
+                return self._finite_statistic(
+                    (third - first) / (third + first), line
+                )
+            if ordered[-1] + ordered[0] == 0:
+                raise AslRuntimeError(
+                    f"line {line}: 最大値と最小値の合計が 0 の"
+                    "リストの coefficient_of_range_variation "
+                    "は求められません"
+                )
+            return self._finite_statistic(
+                (ordered[-1] - ordered[0])
+                / (ordered[-1] + ordered[0]),
+                line,
+            )
+        if name in (
+            "trimmed_variance",
+            "winsorized_variance",
+            "trimmed_standard_deviation",
+        ):
+            percent = values[1]
+            if not _is_number(percent) or (
+                isinstance(percent, float)
+                and not math.isfinite(percent)
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の割合は"
+                    "有限の数値で書いてください"
+                )
+            if percent < 0 or percent >= 50:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の割合は "
+                    "0 以上 50 未満で書いてください"
+                )
+            # 📈 両端から切り取る・寄せる個数は trimmed_values /
+            # winsorized_values と同じく割合から切り捨てで
+            # 決める。分散は母集団の分散で、割合が 0 なら
+            # variance と一致する。
+            cut = math.floor(len(ordered) * percent / 100)
+            if name == "winsorized_variance":
+                if cut == 0:
+                    part = list(target)
+                else:
+                    low = ordered[cut]
+                    high = ordered[-cut - 1]
+                    part = [
+                        min(max(item, low), high)
+                        for item in target
+                    ]
+            elif cut == 0:
+                part = list(ordered)
+            else:
+                part = ordered[cut : len(ordered) - cut]
+            try:
+                mean = self._sum_statistic(part) / len(part)
+                variance = self._sum_statistic(
+                    (item - mean) ** 2 for item in part
+                ) / len(part)
+                if name == "trimmed_standard_deviation":
+                    variance = math.sqrt(variance)
+                return self._finite_statistic(variance, line)
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in ("qn_scale_estimator", "sn_scale_estimator"):
+            if len(target) < 2:
+                raise AslRuntimeError(
+                    f"line {line}: {name} には "
+                    "2 個以上の数値が必要です"
+                )
+            if len(target) * (len(target) - 1) // 2 > 1000000:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の要素数が"
+                    "多すぎます"
+                )
+            # 📈 外れ値に強い尺度（ルーソーとクルーの Qn / Sn）。
+            # Qn は組同士の差の小さい側の四分位あたりに定数を
+            # 掛け、Sn は各値から他の値までの差の低い側の
+            # 中央値の、さらに低い側の中央値に定数を掛ける。
+            # どちらも一定の値だけなら 0。
+            try:
+                if name == "qn_scale_estimator":
+                    differences = sorted(
+                        abs(target[first] - target[second])
+                        for first in range(len(target))
+                        for second in range(
+                            first + 1, len(target)
+                        )
+                    )
+                    half = len(target) // 2 + 1
+                    rank = half * (half - 1) // 2
+                    return self._finite_statistic(
+                        2.2219 * differences[rank - 1], line
+                    )
+                medians = []
+                for item in target:
+                    differences = sorted(
+                        abs(item - other) for other in target
+                    )
+                    medians.append(
+                        differences[(len(differences) - 1) // 2]
+                    )
+                medians.sort()
+                return self._finite_statistic(
+                    1.1926
+                    * medians[(len(medians) - 1) // 2],
+                    line,
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in (
+            "normalized_entropy",
+            "renyi_entropy",
+            "effective_number_of_species",
+        ):
+            # 📈 割合に直したときの散らばり。対象は 0 以上の
+            # 数値で合計は正。0 の要素は割合が 0 として数え
+            # ない（正規化の分母の要素数には含める）。
+            if any(item < 0 for item in target):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "0 以上の数値だけのリストです"
+                )
+            order = None
+            if name == "renyi_entropy":
+                order = values[1]
+                if not _is_number(order) or (
+                    isinstance(order, float)
+                    and not math.isfinite(order)
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: renyi_entropy の次数は"
+                        "有限の数値で書いてください"
+                    )
+                if order < 0 or order == 1:
+                    raise AslRuntimeError(
+                        f"line {line}: renyi_entropy の次数は "
+                        "0 以上で 1 以外にしてください"
+                    )
+            try:
+                total = self._sum_statistic(target)
+                if total == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の合計は"
+                        "正の数値にしてください"
+                    )
+                shares = [
+                    item / total for item in target if item > 0
+                ]
+                if name == "renyi_entropy":
+                    if order == 0:
+                        return self._finite_statistic(
+                            math.log2(len(shares)), line
+                        )
+                    return self._finite_statistic(
+                        math.log2(
+                            self._sum_statistic(
+                                share**order for share in shares
+                            )
+                        )
+                        / (1 - order)
+                        + 0.0,
+                        line,
+                    )
+                entropy = -self._sum_statistic(
+                    share * math.log(share) for share in shares
+                )
+                if name == "effective_number_of_species":
+                    # 📈 均等に分かれたときに同じ散らばりになる
+                    # 種類数。1 つに集まれば 1、均等なら
+                    # 正の要素の個数と一致する。
+                    return self._finite_statistic(
+                        math.exp(entropy), line
+                    )
+                if len(target) == 1:
+                    return 0.0
+                # 📈 ビットで求めて要素数の対数で割る。
+                # 均等に分かれれば 1 になる。
+                bits = -self._sum_statistic(
+                    share * math.log2(share)
+                    for share in shares
+                )
+                return max(
+                    0.0,
+                    min(
+                        1.0,
+                        self._finite_statistic(
+                            bits / math.log2(len(target))
+                            + 0.0,
+                            line,
+                        ),
+                    ),
+                )
             except OverflowError:
                 raise AslRuntimeError(
                     f"line {line}: 計算結果が大きすぎます"

@@ -1800,6 +1800,22 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: Base91 の形ではありません\n"
     ),
+    "dispersing.asl": (
+        "AURORA: 7.899999999999999\n"
+        "AURORA: 2.549019607843137\n"
+        "AURORA: 1.3703703703703705\n"
+        "AURORA: 0.15625\n"
+        "AURORA: 0.7391304347826086\n"
+        "AURORA: 0.5\n"
+        "AURORA: 0.75\n"
+        "AURORA: 0.7071067811865476\n"
+        "AURORA: 2.2219\n"
+        "AURORA: 1.1926\n"
+        "AURORA: 0.9463946303571862\n"
+        "AURORA: 1.415037499278844\n"
+        "AURORA: 2.82842712474619\n"
+        "AURORA: 次数は 1 以外です\n"
+    ),
     "assessing.asl": (
         "AURORA: 0.055585857369545355\n"
         "AURORA: 0.11465446423974268\n"
