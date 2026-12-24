@@ -1669,6 +1669,22 @@ _BUILTIN_ARITY = {
     "count_query_string_pairs": 1,
     "count_key_values": 1,
     "count_toml_sections": 1,
+    # 🧾 データ形式の拡充 10（Phase 140）。INI・TOML・キーと
+    # 値・クエリ文字列と Markdown 表、TOML と JSON Lines の
+    # 変換、キーと件数の抽出と集計。
+    "ini_to_markdown_table": 1,
+    "markdown_table_to_ini": 1,
+    "toml_to_markdown_table": 1,
+    "markdown_table_to_toml": 1,
+    "key_values_to_markdown_table": 1,
+    "markdown_table_to_key_values": 1,
+    "query_string_to_markdown_table": 1,
+    "markdown_table_to_query_string": 1,
+    "toml_to_json_lines": 1,
+    "json_lines_to_toml": 1,
+    "ini_section_keys": 2,
+    "toml_key_counts": 1,
+    "count_toml_entries": 1,
     # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
     # 使う辞書のリスト（records）の 2 形式。Phase 41 で区切り
     # 文字を 2 番目の引数で指定できるようにした（省略時は
@@ -4040,6 +4056,19 @@ class Evaluator:
             "count_query_string_pairs",
             "count_key_values",
             "count_toml_sections",
+            "ini_to_markdown_table",
+            "markdown_table_to_ini",
+            "toml_to_markdown_table",
+            "markdown_table_to_toml",
+            "key_values_to_markdown_table",
+            "markdown_table_to_key_values",
+            "query_string_to_markdown_table",
+            "markdown_table_to_query_string",
+            "toml_to_json_lines",
+            "json_lines_to_toml",
+            "ini_section_keys",
+            "toml_key_counts",
+            "count_toml_entries",
         ):
             return self._data_format_builtin(name, values, line)
         if name in _PATTERN_BUILTINS:
@@ -13583,6 +13612,240 @@ class Evaluator:
         # 🧾 Phase 129 ではキーと値・クエリ文字列と
         # JSON Lines、TOML と CSV の変換、キー・値の抽出と
         # 件数の集計を足した。
+        # 🧾 Phase 140 では INI・TOML・キーと値・クエリ
+        # 文字列と Markdown 表、TOML と JSON Lines の変換、
+        # キーと件数の抽出と集計を足した。
+        if name in (
+            "ini_to_markdown_table",
+            "toml_to_markdown_table",
+            "toml_to_json_lines",
+        ):
+            text = self._require_string(values[0], line, name)
+            parsed_sections = (
+                self._parse_ini(text, line)
+                if name == "ini_to_markdown_table"
+                else self._parse_toml(text, line)
+            )
+            section_rows: list[object] = [
+                ["section", "key", "value"]
+            ]
+            section_records: list[dict[str, object]] = []
+            for section, entries in parsed_sections.items():
+                if not isinstance(entries, dict):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の '{section}' は"
+                        "表（辞書）で書いてください"
+                    )
+                if not entries:
+                    section_rows.append([section, "", ""])
+                    section_records.append(
+                        {"section": section, "key": "", "value": ""}
+                    )
+                for key, value in entries.items():
+                    if isinstance(value, (list, dict)):
+                        raise AslRuntimeError(
+                            f"line {line}: {name} のセクション "
+                            f"'{section}' のキー '{key}' の値は"
+                            "文字列か数値か真偽値だけです"
+                        )
+                    section_rows.append([section, key, value])
+                    section_records.append(
+                        {
+                            "section": section,
+                            "key": key,
+                            "value": value,
+                        }
+                    )
+            if name == "toml_to_json_lines":
+                return self._check_data_text_result(
+                    "".join(
+                        f"{self._dump_json(record, line)}\n"
+                        for record in section_records
+                    ),
+                    line,
+                    name,
+                )
+            return self._to_markdown_table(
+                section_rows, line, name=name
+            )
+        if name in (
+            "markdown_table_to_ini",
+            "markdown_table_to_toml",
+        ):
+            text = self._require_string(values[0], line, name)
+            table_rows = self._parse_markdown_table(text, line)
+            if table_rows[0] != ["section", "key", "value"]:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の見出しは "
+                    "section,key,value で書いてください"
+                )
+            converted_sections: dict[str, dict[str, str]] = {}
+            for section, key, value in table_rows[1:]:
+                if not self._is_ini_section(section):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のセクション名 "
+                        f"'{section}' は使えません"
+                    )
+                entries = converted_sections.setdefault(section, {})
+                if not key:
+                    if value:
+                        raise AslRuntimeError(
+                            f"line {line}: {name} のキーが空の行は"
+                            "値も空にしてください"
+                        )
+                    continue
+                if not self._is_data_key(key):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のキー '{key}' は"
+                        "使えません"
+                    )
+                if key in entries:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のセクション "
+                        f"'{section}' のキー '{key}' が"
+                        "重なっています"
+                    )
+                entries[key] = value
+            if name == "markdown_table_to_ini":
+                return self._to_ini(converted_sections, line)
+            return self._to_toml(converted_sections, line)
+        if name in (
+            "key_values_to_markdown_table",
+            "query_string_to_markdown_table",
+        ):
+            text = self._require_string(values[0], line, name)
+            parsed_pair_map = (
+                self._parse_key_values(text, line)
+                if name == "key_values_to_markdown_table"
+                else self._parse_query_string(text, line)
+            )
+            pair_rows: list[object] = [["key", "value"]]
+            pair_rows.extend(
+                [key, value]
+                for key, value in parsed_pair_map.items()
+            )
+            return self._to_markdown_table(
+                pair_rows, line, name=name
+            )
+        if name in (
+            "markdown_table_to_key_values",
+            "markdown_table_to_query_string",
+        ):
+            text = self._require_string(values[0], line, name)
+            table_rows = self._parse_markdown_table(text, line)
+            if table_rows[0] != ["key", "value"]:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の見出しは "
+                    "key,value で書いてください"
+                )
+            converted_pair_map: dict[str, str] = {}
+            for key, value in table_rows[1:]:
+                if name == "markdown_table_to_key_values":
+                    if not self._is_data_key(key):
+                        raise AslRuntimeError(
+                            f"line {line}: {name} のキー "
+                            f"'{key}' は使えません"
+                        )
+                elif not key or any(
+                    ord(char) < 32 or ord(char) == 127
+                    for char in key
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のキーは空や"
+                        "書けない文字にできません"
+                    )
+                if key in converted_pair_map:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のキー '{key}' が"
+                        "重なっています"
+                    )
+                converted_pair_map[key] = value
+            if name == "markdown_table_to_key_values":
+                return self._to_key_values(
+                    converted_pair_map, line
+                )
+            return self._to_query_string(converted_pair_map, line)
+        if name == "json_lines_to_toml":
+            text = self._require_string(values[0], line, name)
+            converted_toml_map: dict[str, dict[str, object]] = {}
+            for index, item in enumerate(
+                self._parse_json_lines_text(text, line), start=1
+            ):
+                if not isinstance(item, dict) or set(item) != {
+                    "section",
+                    "key",
+                    "value",
+                }:
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_to_toml の "
+                        f"{index} 件目は section・key・value の"
+                        "辞書で書いてください"
+                    )
+                section = item["section"]
+                key = item["key"]
+                value = item["value"]
+                if not isinstance(section, str) or not isinstance(
+                    key, str
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_to_toml の "
+                        f"{index} 件目の section・key は文字列で"
+                        "書いてください"
+                    )
+                if not section or any(
+                    ord(char) < 32 or ord(char) == 127
+                    for char in section + key
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_to_toml の "
+                        f"{index} 件目の section・key は空や"
+                        "書けない文字にできません"
+                    )
+                entries = converted_toml_map.setdefault(section, {})
+                if not key:
+                    if value != "":
+                        raise AslRuntimeError(
+                            f"line {line}: json_lines_to_toml の"
+                            "キーが空の件は値も空の文字列に"
+                            "してください"
+                        )
+                    continue
+                if isinstance(value, (list, dict)) or value is None:
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_to_toml の"
+                        f"セクション '{section}' のキー "
+                        f"'{key}' の値は文字列か数値か真偽値"
+                        "だけです"
+                    )
+                if key in entries:
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_to_toml の"
+                        f"セクション '{section}' のキー "
+                        f"'{key}' が重なっています"
+                    )
+                entries[key] = value
+            return self._to_toml(converted_toml_map, line)
+        if name == "ini_section_keys":
+            text = self._require_string(values[0], line, name)
+            section = self._require_string(values[1], line, name)
+            parsed_ini_map = self._parse_ini(text, line)
+            if section not in parsed_ini_map:
+                raise AslRuntimeError(
+                    f"line {line}: ini_section_keys の"
+                    f"セクション '{section}' はありません"
+                )
+            return list(parsed_ini_map[section].keys())
+        if name in ("toml_key_counts", "count_toml_entries"):
+            text = self._require_string(values[0], line, name)
+            parsed_toml_map = self._parse_toml(text, line)
+            key_counts = {
+                section: len(entries)
+                for section, entries in parsed_toml_map.items()
+                if isinstance(entries, dict)
+            }
+            if name == "toml_key_counts":
+                return key_counts
+            return sum(key_counts.values())
         if name in (
             "key_values_to_json_lines",
             "query_string_to_json_lines",

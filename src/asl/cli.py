@@ -429,6 +429,22 @@ def run_repl(
                     "count_toml_sections で集計ができます。"
                 )
                 print(
+                    "ini_to_markdown_table / "
+                    "markdown_table_to_ini で INI と Markdown 表、"
+                    "toml_to_markdown_table / "
+                    "markdown_table_to_toml で TOML と "
+                    "Markdown 表、key_values_to_markdown_table / "
+                    "markdown_table_to_key_values でキーと値の行と "
+                    "Markdown 表、query_string_to_markdown_table / "
+                    "markdown_table_to_query_string で"
+                    "クエリ文字列と Markdown 表、"
+                    "toml_to_json_lines / json_lines_to_toml で "
+                    "TOML と JSON Lines の変換、"
+                    "ini_section_keys でキーの取り出し、"
+                    "toml_key_counts / count_toml_entries で"
+                    "集計ができます。"
+                )
+                print(
                     "pattern_matches(文字列, パターン) で正規表現の"
                     "一致確認、pattern_find / pattern_find_all / "
                     "pattern_groups で取り出し、pattern_replace で"
