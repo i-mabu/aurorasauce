@@ -414,6 +414,22 @@ _BUILTIN_ARITY = {
     "katakana_to_hiragana": 1,
     "is_hiragana": 1,
     "is_katakana": 1,
+    # 🔤 文字列の拡充 10（Phase 115）。単語と行の抽出、行の
+    # 逆順、文字の並び替え、重複のない単語・文字、最長・
+    # 最短の行、行・単語の長さ、単語の種類数。
+    "take_words": 2,
+    "drop_words": 2,
+    "take_lines": 2,
+    "drop_lines": 2,
+    "reverse_lines": 1,
+    "sort_chars": 1,
+    "unique_words": 1,
+    "unique_chars": 1,
+    "longest_line": 1,
+    "shortest_line": 1,
+    "line_lengths": 1,
+    "word_lengths": 1,
+    "count_unique_words": 1,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -4463,6 +4479,90 @@ class Evaluator:
                 or 0x30FD <= ord(char) <= 0x30FF
                 for char in text
             )
+        if name in (
+            "take_words",
+            "drop_words",
+            "take_lines",
+            "drop_lines",
+        ):
+            # 🔤 split_words / split_lines と同じ分け方で先頭
+            # から取り出す・取り除く。単語は半角空白、行は
+            # 改行でつなぎ直す。個数は 0 以上で、ある分より
+            # 多く指定したらある分だけを返す（take / drop と
+            # 同じ流儀）。
+            label = (
+                "単語数"
+                if name in ("take_words", "drop_words")
+                else "行数"
+            )
+            count = self._require_integer(
+                values[1], line, name, label
+            )
+            if count < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の{label}は "
+                    "0 以上で書いてください"
+                )
+            if name in ("take_words", "drop_words"):
+                words = text.split()
+                if name == "take_words":
+                    return " ".join(words[:count])
+                return " ".join(words[count:])
+            lines = self._split_lines(text)
+            if name == "take_lines":
+                return "\n".join(lines[:count])
+            return "\n".join(lines[count:])
+        if name == "reverse_lines":
+            # 🔤 split_lines と同じ分け方の行を逆順にして、
+            # 改行でつなぎ直す。行が無ければ空の文字列。
+            return "\n".join(reversed(self._split_lines(text)))
+        if name == "sort_chars":
+            # 🔤 文字を文字コード順に並び替える。空の文字列は
+            # そのまま。
+            return "".join(sorted(text))
+        if name in ("unique_words", "unique_chars"):
+            # 🔤 重複を取り除き、最初に現れた順のまま返す。
+            # 単語はリスト、文字は文字列。単語の分け方は
+            # split_words と同じで、大文字小文字は区別する。
+            if name == "unique_words":
+                seen_words: set[str] = set()
+                kept_words: list[str] = []
+                for word in text.split():
+                    if word not in seen_words:
+                        seen_words.add(word)
+                        kept_words.append(word)
+                return kept_words
+            seen_chars: set[str] = set()
+            kept_chars: list[str] = []
+            for char in text:
+                if char not in seen_chars:
+                    seen_chars.add(char)
+                    kept_chars.append(char)
+            return "".join(kept_chars)
+        if name in ("longest_line", "shortest_line"):
+            # 🔤 split_lines と同じ分け方の最長・最短の行。
+            # 同点は先に現れた行、行が無ければ空の文字列
+            # （longest_word / shortest_word と同じ流儀）。
+            lines = self._split_lines(text)
+            if not lines:
+                return ""
+            if name == "longest_line":
+                return max(lines, key=len)
+            return min(lines, key=len)
+        if name == "line_lengths":
+            # 🔤 split_lines と同じ分け方の各行の文字数。
+            # 行が無ければ空のリスト。
+            return [
+                len(row) for row in self._split_lines(text)
+            ]
+        if name == "word_lengths":
+            # 🔤 split_words と同じ分け方の各単語の文字数。
+            # 単語が無ければ空のリスト。
+            return [len(word) for word in text.split()]
+        if name == "count_unique_words":
+            # 🔤 split_words と同じ分け方の単語の種類数。
+            # 大文字小文字は区別し、単語が無ければ 0。
+            return len(set(text.split()))
         if name == "is_alphanumeric":
             # 🔤 文字（仮名・漢字・アルファベットなど）と十進
             # 数字だけか。空の文字列は false（is_digits /

@@ -1694,6 +1694,26 @@ EXPECTED = {
         "AURORA: 0QmIN\n"
         "AURORA: バイト数が範囲外です\n"
     ),
+    "proofreading.asl": (
+        "AURORA: egg milk\n"
+        "AURORA: sugar flour\n"
+        "AURORA: egg\n"
+        "milk powder\n"
+        "AURORA: milk powder\n"
+        "sugar\n"
+        "AURORA: sugar\n"
+        "milk powder\n"
+        "egg\n"
+        "AURORA: agrsu\n"
+        'AURORA: ["egg", "milk", "sugar"]\n'
+        "AURORA: たまご\n"
+        "AURORA: milk powder\n"
+        "AURORA: egg\n"
+        "AURORA: [3, 11, 5]\n"
+        "AURORA: [3, 4, 5]\n"
+        "AURORA: 3\n"
+        "AURORA: 単語数が範囲外です\n"
+    ),
     "stocktaking.asl": (
         'AURORA: {"milk": 2, "sugar": 1}\n'
         'AURORA: [{"egg": 3}, {"milk": 2, "sugar": 1}]\n'

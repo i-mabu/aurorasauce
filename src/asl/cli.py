@@ -1214,6 +1214,18 @@ def run_repl(
                     "できます。"
                 )
                 print(
+                    "take_words / drop_words(文字列, 単語数) で"
+                    "単語の抽出、take_lines / drop_lines"
+                    "(文字列, 行数) で行の抽出、reverse_lines で"
+                    "行の逆順、sort_chars で文字の並び替え、"
+                    "unique_words / unique_chars で重複のない"
+                    "単語・文字、longest_line / shortest_line で"
+                    "最長・最短の行、line_lengths / "
+                    "word_lengths で行・単語の長さ、"
+                    "count_unique_words で単語の種類数が"
+                    "求められます。"
+                )
+                print(
                     "is_valid_date / is_valid_datetime(文字列) で"
                     "日付・日時の形の判定、is_before / is_after / "
                     "is_same_day で前後と同日の判定、"
