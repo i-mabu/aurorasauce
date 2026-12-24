@@ -1763,6 +1763,22 @@ EXPECTED = {
         "AURORA: 3.5355339059327378\n"
         "AURORA: ありません\n"
     ),
+    "cubby.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: false\n"
+        "AURORA: 2026\n"
+        "AURORA: 2026/memo.txt\n"
+        "AURORA: journal/2026\n"
+        "AURORA: .\n"
+        "AURORA: memo.txt/2026/journal\n"
+        "AURORA: /memo.txt/journal\n"
+        "AURORA: journal/2026\n"
+        "AURORA: .\n"
+        "AURORA: 位置が範囲外です\n"
+    ),
     "semester.asl": (
         "AURORA: true\n"
         "AURORA: true\n"

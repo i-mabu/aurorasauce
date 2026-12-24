@@ -1170,6 +1170,24 @@ _BUILTIN_ARITY = {
     "count_hidden_entries": (0, 1),
     "count_symlinks": (0, 1),
     "total_file_size": (0, 1),
+    # 📁 ファイルとパスの拡充 8（Phase 106）。古い・小さい
+    # ファイルか、名前の一致と祖先関係の判定、部分の取り出しと
+    # 先頭・末尾の取り除き・逆順・先頭からの抽出、空ファイルの
+    # 一覧と件数、直下の大きさの平均と拡張子別の合計。一覧と
+    # 集計は引数なしで作業フォルダを指す。
+    "is_older_file": 2,
+    "is_smaller_file": 2,
+    "has_same_name": 2,
+    "is_path_ancestor": 2,
+    "path_part": 2,
+    "drop_first_path_part": 1,
+    "drop_last_path_part": 1,
+    "reverse_path_parts": 1,
+    "take_path_parts": 2,
+    "list_empty_files": (0, 1),
+    "count_empty_files": (0, 1),
+    "average_file_size": (0, 1),
+    "extension_total_sizes": (0, 1),
     "parse_json": 1,
     "to_json": 1,
     # 🧾 データ形式の拡充（Phase 41）。JSON の検証・整形・
@@ -1848,6 +1866,19 @@ _FILE_BUILTINS = frozenset(
         "count_hidden_entries",
         "count_symlinks",
         "total_file_size",
+        "is_older_file",
+        "is_smaller_file",
+        "has_same_name",
+        "is_path_ancestor",
+        "path_part",
+        "drop_first_path_part",
+        "drop_last_path_part",
+        "reverse_path_parts",
+        "take_path_parts",
+        "list_empty_files",
+        "count_empty_files",
+        "average_file_size",
+        "extension_total_sizes",
     }
 )
 
@@ -13890,6 +13921,16 @@ class Evaluator:
             "replace_path_part",
         ):
             return self._path_expansion7(name, values, line)
+        if name in (
+            "has_same_name",
+            "is_path_ancestor",
+            "path_part",
+            "drop_first_path_part",
+            "drop_last_path_part",
+            "reverse_path_parts",
+            "take_path_parts",
+        ):
+            return self._path_expansion8(name, values, line)
         if name in ("current_folder", "home_folder"):
             return str(
                 Path.cwd() if name == "current_folder" else Path.home()
@@ -13916,6 +13957,10 @@ class Evaluator:
             "count_hidden_entries",
             "count_symlinks",
             "total_file_size",
+            "list_empty_files",
+            "count_empty_files",
+            "average_file_size",
+            "extension_total_sizes",
         ) and not values:
             path_text = "."
         else:
@@ -13978,6 +14023,17 @@ class Evaluator:
             "total_file_size",
         ):
             return self._file_expansion7(
+                name, values, path, path_text, line
+            )
+        if name in (
+            "is_older_file",
+            "is_smaller_file",
+            "list_empty_files",
+            "count_empty_files",
+            "average_file_size",
+            "extension_total_sizes",
+        ):
+            return self._file_expansion8(
                 name, values, path, path_text, line
             )
         if name in (
@@ -15269,6 +15325,166 @@ class Evaluator:
                 f"{path_text} ({error})"
             ) from None
         return total
+
+    # 📁 名前の一致・祖先関係と部分の取り出し・編集（Phase 106）。
+    # 実在は確かめず、"." や ".." を字面のまま整理してから
+    # 比べる・編集する（リンク先や大文字・小文字の同一視は
+    # しない）。部分の位置はルートを除く 0 始まり。祖先関係は
+    # 自分自身を含まず、絶対パスと相対パスは祖先にならない。
+    def _path_expansion8(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        target_text = self._require_path(values[0], line, name)
+        normalized = os.path.normpath(target_text)
+        normalized_path = Path(normalized)
+        parts = [
+            part
+            for part in normalized_path.parts
+            if part != normalized_path.anchor
+        ]
+        if normalized == ".":
+            parts = []
+
+        def rebuild(new_parts: list[str]) -> str:
+            if normalized_path.anchor:
+                return str(Path(normalized_path.anchor, *new_parts))
+            return str(Path(*new_parts)) if new_parts else "."
+
+        if name in ("has_same_name", "is_path_ancestor"):
+            other_text = self._require_path(values[1], line, name)
+            other_normalized = os.path.normpath(other_text)
+            other_path = Path(other_normalized)
+            if name == "has_same_name":
+                return normalized_path.name == other_path.name
+            if normalized_path.is_absolute() != other_path.is_absolute():
+                return False
+            if normalized_path.anchor != other_path.anchor:
+                return False
+            other_parts = [
+                part
+                for part in other_path.parts
+                if part != other_path.anchor
+            ]
+            if other_normalized == ".":
+                other_parts = []
+            return (
+                len(parts) < len(other_parts)
+                and other_parts[: len(parts)] == parts
+            )
+        if name == "reverse_path_parts":
+            return rebuild(list(reversed(parts)))
+        if name in ("drop_first_path_part", "drop_last_path_part"):
+            if not parts:
+                raise AslRuntimeError(
+                    f"line {line}: {name} のパスには"
+                    "取り除ける部分がありません"
+                )
+            return rebuild(
+                parts[1:] if name == "drop_first_path_part" else parts[:-1]
+            )
+        if name == "path_part":
+            position = self._require_integer(
+                values[1], line, name, "位置"
+            )
+            if position < 0 or position >= len(parts):
+                if not parts:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のパスには"
+                        "取り出せる部分がありません"
+                    )
+                raise AslRuntimeError(
+                    f"line {line}: {name} の位置が範囲外です"
+                    f"（0 から {len(parts) - 1} までです）"
+                )
+            return parts[position]
+        count = self._require_integer(values[1], line, name, "個数")
+        if count < 0 or count > len(parts):
+            raise AslRuntimeError(
+                f"line {line}: {name} の個数が範囲外です"
+                f"（0 から {len(parts)} までです）"
+            )
+        return rebuild(parts[:count])
+
+    # 📁 古い・小さいファイルかの比較、空ファイルの一覧と件数、
+    # 直下の大きさの平均と拡張子別の合計（Phase 106）。比較は
+    # リンク先のファイル同士で比べ、無いものやフォルダは
+    # エラーにする。集計は直下の通常ファイルだけが対象で、
+    # 隠しファイルも含み、リンクと入れ子は数えない。
+    def _file_expansion8(
+        self,
+        name: str,
+        values: list[object],
+        path: Path,
+        path_text: str,
+        line: int,
+    ) -> object:
+        if name in ("is_older_file", "is_smaller_file"):
+            other_text = self._require_path(values[1], line, name)
+            other = Path(other_text)
+            for target, target_text in (
+                (path, path_text),
+                (other, other_text),
+            ):
+                if target.is_dir():
+                    raise AslRuntimeError(
+                        f"line {line}: ファイルではありません"
+                        f"（フォルダです）: {target_text}"
+                    )
+                if not target.is_file():
+                    raise AslRuntimeError(
+                        f"line {line}: ファイルが見つかりません: "
+                        f"{target_text}"
+                    )
+            try:
+                if name == "is_older_file":
+                    return path.stat().st_mtime < other.stat().st_mtime
+                return path.stat().st_size < other.stat().st_size
+            except OSError as error:
+                raise AslRuntimeError(
+                    f"line {line}: ファイルの情報を読めません: "
+                    f"{path_text} ({error})"
+                ) from None
+        if not path.is_dir():
+            if path.is_symlink() or path.exists():
+                raise AslRuntimeError(
+                    f"line {line}: フォルダではありません: {path_text}"
+                )
+            raise AslRuntimeError(
+                f"line {line}: フォルダが見つかりません: {path_text}"
+            )
+        try:
+            entries = list(path.iterdir())
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: フォルダの一覧を読めません: "
+                f"{path_text} ({error})"
+            ) from None
+        try:
+            files = [
+                (entry, entry.stat().st_size)
+                for entry in entries
+                if entry.is_file() and not entry.is_symlink()
+            ]
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: ファイルの情報を読めません: "
+                f"{path_text} ({error})"
+            ) from None
+        if name == "list_empty_files":
+            return sorted(
+                entry.name for entry, size in files if size == 0
+            )
+        if name == "count_empty_files":
+            return sum(1 for _entry, size in files if size == 0)
+        if name == "average_file_size":
+            if not files:
+                return 0
+            return sum(size for _entry, size in files) / len(files)
+        totals: dict[str, int] = {}
+        for entry, size in files:
+            extension = entry.suffix.removeprefix(".")
+            totals[extension] = totals.get(extension, 0) + size
+        return {key: totals[key] for key in sorted(totals)}
 
     # 📁 名前変更と複写（Phase 25）。移動先・複写先にすでに
     # 何かあれば上書きせずエラーで止める（取り返しがつかない

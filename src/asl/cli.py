@@ -267,6 +267,17 @@ def run_repl(
                     "直下のファイルの大きさの合計が分かります。"
                 )
                 print(
+                    "is_older_file / is_smaller_file で古い・小さい"
+                    "ファイルか、has_same_name / is_path_ancestor で"
+                    "名前の一致と祖先関係の判定、path_part / "
+                    "drop_first_path_part / drop_last_path_part / "
+                    "reverse_path_parts / take_path_parts で部分の"
+                    "取り出しと編集、list_empty_files / "
+                    "count_empty_files / average_file_size / "
+                    "extension_total_sizes で空ファイルと直下の"
+                    "大きさの集計が分かります。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"
