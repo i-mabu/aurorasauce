@@ -56,7 +56,7 @@ def test_absolute_and_split_path(capsys, tmp_path, monkeypatch):
     )
 
     assert out == (
-        f"AURORA: {tmp_path}/memo.txt\n"
+        f"AURORA: {tmp_path.as_posix()}/memo.txt\n"
         "AURORA: /journal/memo.txt\n"
         'AURORA: ["journal/2026", "memo.txt"]\n'
         'AURORA: ["", "memo.txt"]\n'
@@ -108,22 +108,22 @@ def test_list_by_kind_and_predicates(capsys, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     out = _run(
-        f'say list_folders("{tmp_path}");'
-        f'say list_regular_files("{tmp_path}");'
+        f'say list_folders("{tmp_path.as_posix()}");'
+        f'say list_regular_files("{tmp_path.as_posix()}");'
         "say list_folders();"
         "say list_regular_files();"
-        f'say is_empty_folder("{tmp_path}/empty_folder");'
+        f'say is_empty_folder("{tmp_path.as_posix()}/empty_folder");'
         f'say is_empty_folder("{tmp_path}");'
-        f'say is_empty_folder("{tmp_path}/memo.txt");'
-        f'say is_empty_folder("{tmp_path}/no_such");'
-        f'say is_empty_file("{tmp_path}/empty.txt");'
-        f'say is_empty_file("{tmp_path}/memo.txt");'
-        f'say is_empty_file("{tmp_path}/link.txt");'
-        f'say is_empty_file("{tmp_path}/no_such");'
-        f'say is_symlink_path("{tmp_path}/link.txt");'
-        f'say is_symlink_path("{tmp_path}/memo.txt");'
-        f'say is_symlink_path("{tmp_path}/no_such");'
-        f'say read_link("{tmp_path}/link.txt");',
+        f'say is_empty_folder("{tmp_path.as_posix()}/memo.txt");'
+        f'say is_empty_folder("{tmp_path.as_posix()}/no_such");'
+        f'say is_empty_file("{tmp_path.as_posix()}/empty.txt");'
+        f'say is_empty_file("{tmp_path.as_posix()}/memo.txt");'
+        f'say is_empty_file("{tmp_path.as_posix()}/link.txt");'
+        f'say is_empty_file("{tmp_path.as_posix()}/no_such");'
+        f'say is_symlink_path("{tmp_path.as_posix()}/link.txt");'
+        f'say is_symlink_path("{tmp_path.as_posix()}/memo.txt");'
+        f'say is_symlink_path("{tmp_path.as_posix()}/no_such");'
+        f'say read_link("{tmp_path.as_posix()}/link.txt");',
         capsys,
     )
 
@@ -143,7 +143,7 @@ def test_list_by_kind_and_predicates(capsys, tmp_path, monkeypatch):
         "AURORA: true\n"
         "AURORA: false\n"
         "AURORA: false\n"
-        f"AURORA: {tmp_path}/memo.txt\n"
+        f"AURORA: {tmp_path.as_posix()}/memo.txt\n"
     )
 
 

@@ -126,11 +126,11 @@ def test_expand_home_and_folders(capsys, tmp_path, monkeypatch):
     )
 
     assert out == (
-        f"AURORA: {home}\n"
-        f"AURORA: {home}/memo.txt\n"
+        f"AURORA: {home.as_posix()}\n"
+        f"AURORA: {home.as_posix()}/memo.txt\n"
         "AURORA: journal/memo.txt\n"
-        f"AURORA: {tmp_path}\n"
-        f"AURORA: {home}\n"
+        f"AURORA: {tmp_path.as_posix()}\n"
+        f"AURORA: {home.as_posix()}\n"
     )
 
 

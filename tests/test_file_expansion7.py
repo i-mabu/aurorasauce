@@ -138,9 +138,9 @@ def test_judgement_and_unique_path(capsys, tmp_path, monkeypatch):
         "AURORA: false\n"
         "AURORA: false\n"
         "AURORA: false\n"
-        f"AURORA: {tmp_path}/note.txt\n"
-        f"AURORA: {tmp_path}/memo-2.txt\n"
-        f"AURORA: {tmp_path}/broken-1.txt\n"
+        f"AURORA: {tmp_path.as_posix()}/note.txt\n"
+        f"AURORA: {tmp_path.as_posix()}/memo-2.txt\n"
+        f"AURORA: {tmp_path.as_posix()}/broken-1.txt\n"
     )
 
 

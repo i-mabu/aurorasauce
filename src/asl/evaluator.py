@@ -22308,6 +22308,12 @@ class Evaluator:
         target_text = self._require_path(values[0], line, name)
         target = Path(target_text)
         if name == "absolute_path":
+            if target_text.startswith(("/", "\\")) and not Path(
+                target_text
+            ).is_absolute():
+                # 📁 「/」始まりは OS によらず絶対パスとして
+                # 字面のまま整理する（ドライブ文字を付けない）。
+                return os.path.normpath(target_text)
             return os.path.abspath(target_text)
         if name == "split_path":
             parent = str(target.parent)
@@ -22534,7 +22540,7 @@ class Evaluator:
         if name == "expand_home_path":
             if target_text == "~":
                 return str(Path.home())
-            if target_text.startswith("~" + os.sep):
+            if target_text.startswith(("~/", "~\\")):
                 return str(Path(Path.home(), target_text[2:]))
             if target_text.startswith("~"):
                 raise AslRuntimeError(
@@ -23886,7 +23892,12 @@ class Evaluator:
         # 📁 フォルダ作成の失敗を理由が分かる日本語にする。
         if isinstance(error, FileNotFoundError):
             return f"フォルダを作れません（親フォルダがありません）: {path_text}"
-        if isinstance(error, NotADirectoryError):
+        if isinstance(error, NotADirectoryError) or any(
+            parent.is_file()
+            for parent in Path(path_text).parents
+        ):
+            # 📁 Windows ではファイルの下のパスが
+            # FileNotFoundError になるため、実体でも判定する。
             return f"フォルダを作れません（途中のフォルダがありません）: {path_text}"
         if isinstance(error, PermissionError):
             return f"フォルダを作れません（権限がありません）: {path_text}"
@@ -23923,7 +23934,12 @@ class Evaluator:
             # 📁 Windows ではディレクトリへの読み書きが
             # PermissionError になるため、実体でも判定する。
             return f"ファイル{action}（ディレクトリです）: {path_text}"
-        if isinstance(error, NotADirectoryError):
+        if isinstance(error, NotADirectoryError) or any(
+            parent.is_file()
+            for parent in Path(path_text).parents
+        ):
+            # 📁 Windows ではファイルの下のパスが
+            # FileNotFoundError になるため、実体でも判定する。
             return (
                 f"ファイル{action}"
                 f"（途中のフォルダがありません）: {path_text}"
