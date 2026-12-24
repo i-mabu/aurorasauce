@@ -2779,3 +2779,18 @@
   長さの幅、間の部分の長さの最大・最小・平均
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔐 Phase 142: 符号化とハッシュの拡充 10
+
+- ✅ `hmac_md5(文字列, 鍵)` / `hmac_sha1(文字列, 鍵)`：
+  古い方式の鍵付きハッシュ（`hmac_matches` の方式にも追加）
+- ✅ `checksum_jenkins_32(文字列)` / `checksum_bkdr(文字列)` /
+  `checksum_crc32c(文字列)`：Jenkins・BKDR・CRC32C の
+  チェックサム（`checksum_matches` の種類にも追加）
+- ✅ `encode_xx(文字列)` / `decode_xx(文字列)` /
+  `is_valid_xx(文字列)` / `xx_to_hex(文字列)` /
+  `hex_to_xx(文字列)`：xxencode との往復・判定・16 進数変換
+- ✅ `encode_utf7(文字列)` / `decode_utf7(文字列)` /
+  `is_valid_utf7(文字列)`：UTF-7 との往復と判定
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

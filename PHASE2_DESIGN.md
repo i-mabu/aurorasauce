@@ -4718,3 +4718,17 @@ say encode_base62("卵");
   `:help` にも説明を出す。同名のレシピを定義した場合は
   そちらが優先され、予約語ではない
 - サンプルは `examples/sieving.asl`
+
+## 🔐 Phase 142：符号化とハッシュの拡充 10（実装済み、#142）
+
+- 鍵付きハッシュ・チェックサム・符号化まわりの 13 件
+- MD5・SHA-1 の HMAC（古い値との照合用）と
+  `hmac_matches` の方式追加、Jenkins・BKDR・CRC32C の
+  チェックサムと `checksum_matches` の種類追加、
+  xxencode と UTF-7 の往復・判定、xxencode と
+  16 進数の相互変換
+- 形の違う入力・引数の個数違いは行番号付きの日本語実行
+  エラーで、`try` / `rescue` で受け止められる。対話モード
+  でも同じで、`:help` にも説明を出す。同名のレシピを
+  定義した場合はそちらが優先され、予約語ではない
+- サンプルは `examples/wrapping.asl`
