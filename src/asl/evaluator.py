@@ -1047,6 +1047,20 @@ _BUILTIN_ARITY = {
     "random_stride": 1,
     "random_reverse_prefix": 1,
     "random_reverse_suffix": 1,
+    # 🎲 乱数の拡充 10（Phase 133）。分布・抽選・並び替え。
+    "random_exponential_power": 2,
+    "random_moyal": 2,
+    "random_asymmetric_laplace": 3,
+    "random_hermite": 2,
+    "random_polya_aeppli": 2,
+    "random_neyman_type_a": 2,
+    "random_discrete_uniform": 2,
+    "random_truncated_exponential": 3,
+    "random_shuffle_prefix": 1,
+    "random_shuffle_suffix": 1,
+    "random_rotate_prefix": 1,
+    "random_rotate_suffix": 1,
+    "random_interleave_halves": 1,
     "today": 0,
     "now": 0,
     "date": 3,
@@ -2925,6 +2939,19 @@ _RANDOM_BUILTINS = frozenset(
         "random_stride",
         "random_reverse_prefix",
         "random_reverse_suffix",
+        "random_exponential_power",
+        "random_moyal",
+        "random_asymmetric_laplace",
+        "random_hermite",
+        "random_polya_aeppli",
+        "random_neyman_type_a",
+        "random_discrete_uniform",
+        "random_truncated_exponential",
+        "random_shuffle_prefix",
+        "random_shuffle_suffix",
+        "random_rotate_prefix",
+        "random_rotate_suffix",
+        "random_interleave_halves",
     }
 )
 
@@ -22065,6 +22092,14 @@ class Evaluator:
             "random_irwin_hall",
             "random_bates",
             "random_poisson_binomial",
+            "random_exponential_power",
+            "random_moyal",
+            "random_asymmetric_laplace",
+            "random_hermite",
+            "random_polya_aeppli",
+            "random_neyman_type_a",
+            "random_discrete_uniform",
+            "random_truncated_exponential",
         ):
             return self._random_distribution_builtin(name, values, line)
         if name == "random_order":
@@ -22501,6 +22536,61 @@ class Evaluator:
             length = self._random_below(len(items) + 1)
             start = len(items) - length
             return items[:start] + list(reversed(items[start:]))
+        if name in (
+            "random_shuffle_prefix",
+            "random_shuffle_suffix",
+            "random_rotate_prefix",
+            "random_rotate_suffix",
+        ):
+            # 🎲 先頭・末尾からランダムな長さ（0 から要素数
+            # まで）の部分だけを並び替え・回転させる。
+            # 元のリストは変えない。
+            length = self._random_below(len(items) + 1)
+            if name.endswith("_prefix"):
+                part = list(items[:length])
+                rest = items[length:]
+                if name == "random_shuffle_prefix":
+                    for index in range(len(part) - 1, 0, -1):
+                        chosen = self._random_below(index + 1)
+                        part[index], part[chosen] = (
+                            part[chosen],
+                            part[index],
+                        )
+                elif len(part) >= 2:
+                    offset = self._random_below(len(part))
+                    part = part[offset:] + part[:offset]
+                return part + rest
+            start = len(items) - length
+            part = list(items[start:])
+            if name == "random_shuffle_suffix":
+                for index in range(len(part) - 1, 0, -1):
+                    chosen = self._random_below(index + 1)
+                    part[index], part[chosen] = (
+                        part[chosen],
+                        part[index],
+                    )
+            elif len(part) >= 2:
+                offset = self._random_below(len(part))
+                part = part[offset:] + part[:offset]
+            return items[:start] + part
+        if name == "random_interleave_halves":
+            # 🎲 前半と後半に分け、それぞれの順序を保ちながら
+            # 交互に混ぜる。どちらから始めるかはランダムで、
+            # 空のリストでも生成器は進める。奇数個では前半が
+            # 1 個多くなる。元のリストは変えない。
+            first_start = self._random_unit() < 0.5
+            middle = (len(items) + 1) // 2
+            first = items[:middle]
+            second = items[middle:]
+            if not first_start:
+                first, second = second, first
+            result: list[object] = []
+            for index in range(max(len(first), len(second))):
+                if index < len(first):
+                    result.append(first[index])
+                if index < len(second):
+                    result.append(second[index])
+            return result
         if name == "random_partition":
             groups = self._require_integer(
                 values[1], line, name, "グループ数"
@@ -24110,6 +24200,207 @@ class Evaluator:
                 for probability in checked
                 if self._random_unit() < probability
             )
+        if name == "random_exponential_power":
+            shape = self._finite_bound(values[0], line, name, "形")
+            scale = self._finite_bound(
+                values[1], line, name, "尺度"
+            )
+            if shape <= 0 or scale < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の形は正、尺度は "
+                    "0 以上で書いてください"
+                )
+            # 🎲 指数べき分布（一般化正規分布）。形が 1 で
+            # ラプラス分布、2 で正規分布に近い形になる。
+            # 尺度 0 でも生成器は進める。
+            magnitude = scale * self._random_gamma_shape(
+                1.0 / shape
+            ) ** (1.0 / shape)
+            if self._random_unit() < 0.5:
+                magnitude = -magnitude
+            if not math.isfinite(magnitude):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return magnitude
+        if name == "random_moyal":
+            location = self._finite_bound(
+                values[0], line, name, "位置"
+            )
+            scale = self._finite_bound(
+                values[1], line, name, "尺度"
+            )
+            if scale < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の尺度は "
+                    "0 以上で書いてください"
+                )
+            # 🎲 モヤル分布。位置を中心に右へ長く伸びる。
+            # 尺度 0 でも生成器は進める。
+            unit = self._random_unit()
+            while unit == 0:
+                unit = self._random_unit()
+            result = location - scale * math.log(
+                -2.0 * math.log(unit)
+            )
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_asymmetric_laplace":
+            location = self._finite_bound(
+                values[0], line, name, "位置"
+            )
+            scale = self._finite_bound(
+                values[1], line, name, "尺度"
+            )
+            skew = self._finite_bound(
+                values[2], line, name, "偏り"
+            )
+            if scale < 0 or skew <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の尺度は 0 以上、"
+                    "偏りは正の数値で書いてください"
+                )
+            # 🎲 非対称ラプラス分布。偏りが 1 で左右対称、
+            # 大きいほど右へ、小さいほど左へ長く伸びる。
+            # 2 つの指数分布の差で作る。尺度 0 でも生成器は
+            # 進める。
+            first = -math.log(1.0 - self._random_unit())
+            second = -math.log(1.0 - self._random_unit())
+            result = location + scale * (
+                first / skew - skew * second
+            )
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_hermite":
+            first_mean = self._finite_bound(
+                values[0], line, name, "1 つ目の平均"
+            )
+            second_mean = self._finite_bound(
+                values[1], line, name, "2 つ目の平均"
+            )
+            if (
+                first_mean < 0
+                or first_mean > 100
+                or second_mean < 0
+                or second_mean > 100
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の平均はどちらも "
+                    "0 から 100 までで書いてください"
+                )
+            # 🎲 エルミート分布。ポアソン分布の値と、別の
+            # ポアソン分布の値の 2 倍の合計で、0 以上の整数。
+            return self._random_poisson_count(
+                first_mean
+            ) + 2 * self._random_poisson_count(second_mean)
+        if name == "random_polya_aeppli":
+            average = self._finite_bound(
+                values[0], line, name, "平均"
+            )
+            probability = self._probability(values[1], line, name)
+            if average < 0 or average > 100 or probability == 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の平均は 0 から 100 "
+                    "まで、確率は 0 より大きく 1 以下で"
+                    "書いてください"
+                )
+            # 🎲 ポーヤ・エップリ分布。まとまりの個数は
+            # ポアソン分布で、まとまりごとの大きさは幾何
+            # 分布（1 以上）。合計は 0 以上の整数。
+            total = 0
+            for _ in range(self._random_poisson_count(average)):
+                size = 1
+                while self._random_unit() >= probability:
+                    size += 1
+                    if size > 10000000:
+                        raise AslRuntimeError(
+                            f"line {line}: {name} の結果が"
+                            "大きすぎます"
+                        )
+                total += size
+            return total
+        if name == "random_neyman_type_a":
+            average = self._finite_bound(
+                values[0], line, name, "平均"
+            )
+            inner = self._finite_bound(
+                values[1], line, name, "内側の平均"
+            )
+            if (
+                average < 0
+                or average > 100
+                or inner < 0
+                or inner > 100
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の平均と内側の平均は"
+                    "どちらも 0 から 100 までで書いてください"
+                )
+            # 🎲 ネイマン A 型分布。まとまりの個数はポアソン
+            # 分布で、まとまりごとの個数もポアソン分布。
+            # 合計は 0 以上の整数。
+            return sum(
+                self._random_poisson_count(inner)
+                for _ in range(
+                    self._random_poisson_count(average)
+                )
+            )
+        if name == "random_discrete_uniform":
+            low = self._require_integer(
+                values[0], line, name, "下限"
+            )
+            high = self._require_integer(
+                values[1], line, name, "上限"
+            )
+            if low > high:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の下限は上限以下で"
+                    "書いてください"
+                )
+            if high - low >= 1 << 64:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の範囲が大きすぎます"
+                )
+            # 🎲 下限と上限を含む整数を同じ確率で選ぶ。
+            return low + self._random_below(high - low + 1)
+        if name == "random_truncated_exponential":
+            rate = self._finite_bound(values[0], line, name, "率")
+            low = self._finite_bound(values[1], line, name, "下限")
+            high = self._finite_bound(
+                values[2], line, name, "上限"
+            )
+            if rate < 0 or low > high:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の率は 0 以上、下限は"
+                    "上限以下で書いてください"
+                )
+            # 🎲 下限から上限までの範囲だけに出る指数分布。
+            # 率が 0 なら一様、下限と上限が同じならその値。
+            # どちらでも生成器は進める。
+            unit = self._random_unit()
+            width = high - low
+            if not math.isfinite(width):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の範囲が大きすぎます"
+                )
+            if width == 0:
+                return low
+            if rate == 0:
+                result = low + width * unit
+            else:
+                span = -math.expm1(-rate * width)
+                result = low - math.log1p(-unit * span) / rate
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return max(low, min(high, result))
         if name == "random_multinomial":
             trials = self._require_integer(
                 values[0], line, name, "回数"

@@ -786,6 +786,23 @@ def run_repl(
                     "random_reverse_prefix(list) / "
                     "random_reverse_suffix(list) で先頭・末尾の"
                     "逆順ができます。"
+                    "random_exponential_power(形, 尺度) / "
+                    "random_moyal(位置, 尺度) / "
+                    "random_asymmetric_laplace(位置, 尺度, 偏り) / "
+                    "random_hermite(平均, 平均) / "
+                    "random_polya_aeppli(平均, 確率) / "
+                    "random_neyman_type_a(平均, 内側の平均) / "
+                    "random_discrete_uniform(下限, 上限) / "
+                    "random_truncated_exponential(率, 下限, 上限) "
+                    "で分布、"
+                    "random_shuffle_prefix(list) / "
+                    "random_shuffle_suffix(list) で先頭・末尾の"
+                    "並び替え、"
+                    "random_rotate_prefix(list) / "
+                    "random_rotate_suffix(list) で先頭・末尾の"
+                    "回転、"
+                    "random_interleave_halves(list) で前半と後半の"
+                    "交互の混ぜ合わせができます。"
                     'seed(42) や seed("言葉") で種を固定できます。'
                 )
                 print(
