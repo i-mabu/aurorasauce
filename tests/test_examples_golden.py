@@ -1424,6 +1424,24 @@ EXPECTED = {
         "AURORA: [6, 8, 7, 9, 8, 10]\n"
         "AURORA: 向きは決められません\n"
     ),
+    "sequences.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 55\n"
+        "AURORA: 42\n"
+        "AURORA: 945\n"
+        "AURORA: 210\n"
+        "AURORA: 7\n"
+        "AURORA: 12.5\n"
+        "AURORA: 10.0\n"
+        "AURORA: [1, 2]\n"
+        "AURORA: [1, 2]\n"
+        "AURORA: 分母に 0 は渡せません\n"
+    ),
     "shuffling.asl": (
         "AURORA: [\"あお\", \"そら\", \"うみ\", \"ほし\", \"かぜ\"]\n"
         "AURORA: [\"かぜ\", \"あお\", \"そら\", \"うみ\", \"ほし\"]\n"

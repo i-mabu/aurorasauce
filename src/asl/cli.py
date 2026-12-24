@@ -723,6 +723,18 @@ def run_repl(
                     "求められます。"
                 )
                 print(
+                    "is_fibonacci_number / is_harshad_number / "
+                    "is_armstrong_number / is_squarefree(整数) で"
+                    "フィボナッチ数・ハーシャッド数・アームストロング数・"
+                    "平方因子を持たない数の判定、fibonacci_number / "
+                    "catalan_number / double_factorial / primorial / "
+                    "partition_count(整数) で数列の値、"
+                    "ratio_to_percent(比) で比から割合への変換、"
+                    "percent_of_percent(割合, 割合) で割合の割合、"
+                    "add_fractions / multiply_fractions(分子, 分母, "
+                    "分子, 分母) で分数の和と積が求められます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "

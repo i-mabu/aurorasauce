@@ -649,6 +649,20 @@ _BUILTIN_ARITY = {
     "percent_point_change": 2,
     "percent_to_ratio": 1,
     "remaining_percent": 2,
+    # 🔢 整数と割合の拡充 5（Phase 90）。判定、計算、割合と分数。
+    "is_fibonacci_number": 1,
+    "is_harshad_number": 1,
+    "is_armstrong_number": 1,
+    "is_squarefree": 1,
+    "fibonacci_number": 1,
+    "catalan_number": 1,
+    "double_factorial": 1,
+    "primorial": 1,
+    "partition_count": 1,
+    "ratio_to_percent": 1,
+    "percent_of_percent": 2,
+    "add_fractions": 4,
+    "multiply_fractions": 4,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -2744,6 +2758,19 @@ class Evaluator:
             "percent_point_change",
             "percent_to_ratio",
             "remaining_percent",
+            "is_fibonacci_number",
+            "is_harshad_number",
+            "is_armstrong_number",
+            "is_squarefree",
+            "fibonacci_number",
+            "catalan_number",
+            "double_factorial",
+            "primorial",
+            "partition_count",
+            "ratio_to_percent",
+            "percent_of_percent",
+            "add_fractions",
+            "multiply_fractions",
             "pi",
             "e",
             "tau",
@@ -15666,6 +15693,19 @@ class Evaluator:
             "percent_point_change",
             "percent_to_ratio",
             "remaining_percent",
+            "is_fibonacci_number",
+            "is_harshad_number",
+            "is_armstrong_number",
+            "is_squarefree",
+            "fibonacci_number",
+            "catalan_number",
+            "double_factorial",
+            "primorial",
+            "partition_count",
+            "ratio_to_percent",
+            "percent_of_percent",
+            "add_fractions",
+            "multiply_fractions",
         ):
             return self._integer_percent_builtin(name, values, line)
         if name in (
@@ -16026,6 +16066,19 @@ class Evaluator:
             "percent_point_change",
             "percent_to_ratio",
             "remaining_percent",
+            "is_fibonacci_number",
+            "is_harshad_number",
+            "is_armstrong_number",
+            "is_squarefree",
+            "fibonacci_number",
+            "catalan_number",
+            "double_factorial",
+            "primorial",
+            "partition_count",
+            "ratio_to_percent",
+            "percent_of_percent",
+            "add_fractions",
+            "multiply_fractions",
         ):
             return self._integer_percent4_builtin(name, values, line)
         if name in (
@@ -16292,6 +16345,22 @@ class Evaluator:
         # 🔢 整数と割合の拡充 4（Phase 79）。数論、2 進数の桁、
         # 割合。整数まわりは整数値の小数も受け付け、割合まわりは
         # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 と同じ。
+        if name in (
+            "is_fibonacci_number",
+            "is_harshad_number",
+            "is_armstrong_number",
+            "is_squarefree",
+            "fibonacci_number",
+            "catalan_number",
+            "double_factorial",
+            "primorial",
+            "partition_count",
+            "ratio_to_percent",
+            "percent_of_percent",
+            "add_fractions",
+            "multiply_fractions",
+        ):
+            return self._integer_percent5_builtin(name, values, line)
         if name == "percent_to_ratio":
             percent = self._finite_number(values[0], line, name)
             return percent / 100
@@ -16394,6 +16463,141 @@ class Evaluator:
         if name == "mobius_function":
             return -1 if distinct % 2 else 1
         return -1 if total % 2 else 1
+
+    def _integer_percent5_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 整数と割合の拡充 5（Phase 90）。判定、計算、割合と
+        # 分数。整数まわりは整数値の小数も受け付け、割合まわりは
+        # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 / 79 と同じ。
+        if name in ("ratio_to_percent", "percent_of_percent"):
+            left = self._finite_number(values[0], line, name)
+            if name == "ratio_to_percent":
+                # 🔢 percent_to_ratio の逆（0.125 は 12.5）。
+                result = left * 100
+            else:
+                right = self._finite_number(values[1], line, name)
+                # 🔢 割合の割合（50% の 20% は 10%）。
+                result = left * right / 100
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name in ("add_fractions", "multiply_fractions"):
+            numbers = [
+                self._require_integer(value, line, name, f"{index} つ目")
+                for index, value in enumerate(values, start=1)
+            ]
+            first_numerator, first_denominator = numbers[0], numbers[1]
+            second_numerator, second_denominator = numbers[2], numbers[3]
+            if first_denominator == 0 or second_denominator == 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の分母に 0 は渡せません"
+                )
+            if name == "add_fractions":
+                numerator = (
+                    first_numerator * second_denominator
+                    + second_numerator * first_denominator
+                )
+                denominator = first_denominator * second_denominator
+            else:
+                numerator = first_numerator * second_numerator
+                denominator = first_denominator * second_denominator
+            # 🔢 simplify_fraction と同じく約分し、分母は正にそろえる。
+            divisor = math.gcd(numerator, denominator)
+            numerator //= divisor
+            denominator //= divisor
+            if denominator < 0:
+                numerator = -numerator
+                denominator = -denominator
+            return [numerator, denominator]
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "is_fibonacci_number":
+            if value < 0:
+                return False
+            # 🔢 5n^2+4 か 5n^2-4 が平方数ならフィボナッチ数
+            # （大きな整数でも溢れない）。
+            for candidate in (5 * value * value + 4, 5 * value * value - 4):
+                if candidate >= 0:
+                    root = math.isqrt(candidate)
+                    if root * root == candidate:
+                        return True
+            return False
+        if name == "is_harshad_number":
+            if value <= 0:
+                return False
+            return value % sum(int(digit) for digit in str(value)) == 0
+        if name == "is_armstrong_number":
+            if value < 0:
+                return False
+            digits = str(value)
+            power = len(digits)
+            return (
+                sum(int(digit) ** power for digit in digits) == value
+            )
+        if name == "is_squarefree":
+            if value == 0:
+                return False
+            if abs(value) > 10**12:
+                raise AslRuntimeError(
+                    f"line {line}: is_squarefree の値は絶対値が "
+                    "1000000000000 以下で書いてください"
+                )
+            # 🔢 同じ素数を 2 回以上含まなければ平方因子を持たない
+            # （メビウス関数が 0 でないことと同じ）。
+            rest = abs(value)
+            divisor = 2
+            while divisor * divisor <= rest:
+                if rest % divisor == 0:
+                    rest //= divisor
+                    if rest % divisor == 0:
+                        return False
+                divisor += 1 if divisor == 2 else 2
+            return True
+        # 🔢 数列の計算は、結果が大きくなりすぎない範囲に限る。
+        limits = {
+            "fibonacci_number": 10000,
+            "catalan_number": 1000,
+            "double_factorial": 1000,
+            "primorial": 100,
+            "partition_count": 500,
+        }
+        limit = limits[name]
+        if not 0 <= value <= limit:
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は 0 から {limit} までで"
+                "書いてください"
+            )
+        if name == "fibonacci_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする。
+            previous, current = 0, 1
+            for _ in range(value):
+                previous, current = current, previous + current
+            return previous
+        if name == "catalan_number":
+            return math.comb(2 * value, value) // (value + 1)
+        if name == "double_factorial":
+            # 🔢 2 つ置きの積（0 と 1 はどちらも 1）。
+            result = 1
+            for factor in range(value, 1, -2):
+                result *= factor
+            return result
+        if name == "primorial":
+            # 🔢 その数以下の素数の積（2 未満なら空の積で 1）。
+            result = 1
+            for candidate in range(2, value + 1):
+                if self._is_prime(candidate):
+                    result *= candidate
+            return result
+        # 🔢 分割数は、大きさごとに分ける方法を数え上げる
+        # （0 の分割は空の分け方の 1 通り）。
+        counts = [0] * (value + 1)
+        counts[0] = 1
+        for part in range(1, value + 1):
+            for total in range(part, value + 1):
+                counts[total] += counts[total - part]
+        return counts[value]
 
     @staticmethod
     def _divisor_sum(target: int) -> int:
