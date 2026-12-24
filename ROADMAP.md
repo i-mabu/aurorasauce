@@ -2513,3 +2513,25 @@
   指定より大きいファイルの一覧と件数、拡張子別の平均
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧾 Phase 129: データ形式の拡充 9
+
+- ✅ `key_values_to_json_lines(文字列)` /
+  `json_lines_to_key_values(文字列)` /
+  `query_string_to_json_lines(文字列)` /
+  `json_lines_to_query_string(文字列)`：
+  キーと値の行・クエリ文字列と JSON Lines の変換
+- ✅ `toml_to_csv(文字列[, 区切り])` /
+  `csv_to_toml(文字列[, 区切り])`：
+  TOML と CSV の変換
+- ✅ `query_string_keys(文字列)` /
+  `key_values_keys(文字列)` /
+  `toml_section_keys(文字列, 表)` /
+  `json_lines_values(文字列, キー)`：
+  キーと値の抽出
+- ✅ `count_query_string_pairs(文字列)` /
+  `count_key_values(文字列)` /
+  `count_toml_sections(文字列)`：
+  組と表の件数の集計
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v2.25.0 |
+| バージョン | v2.26.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -779,6 +779,8 @@
 - `asl run examples/centuries.asl` による実行例
 - 📁 ファイルとパスの拡充 10（Phase 128）：判定は `is_path_child(パス, 親パス)` で 1 つ目が 2 つ目の直下の子か、`is_path_parent(パス, 子パス)` で 1 つ目が 2 つ目の直接の親か、`is_same_path_depth(パス, パス)` でルートを除く部分の数が同じかが分かります（実在は確かめず `.` や `..` を整理して比べ、大文字・小文字は区別する。絶対パスと相対パスは子・親にならず、`.` は `memo.txt` の親、ルートは `/memo.txt` の親）。抽出は `first_path_part(パス)` / `last_path_part(パス)` で最初・最後の部分、`center_path_parts(パス)` で中央の部分のリストが得られます（奇数個なら真ん中の 1 個、偶数個なら真ん中の 2 個。部分が無ければエラー）。変換は `duplicate_path_part(パス, 位置)` で指定した位置の部分の直後への複製、`rotate_path_parts(パス, ずらす数)` で部分の左回転（負の数は右回転で、部分の数で割った余りだけずらす。部分が無ければそのまま）、`sort_path_parts(パス)` で文字コード順の並び替え、`unique_path_parts(パス)` で重複した部分の取り除きができます（最初に現れた順を保ち、絶対パスはルートを保つ）。集計は `list_larger_files(フォルダ, 大きさ)` / `count_larger_files(フォルダ, 大きさ)` で直下の通常ファイルのうち指定した大きさより大きいものの名前の一覧と件数（大きさは 0 以上で、同じ大きさのものは含めない）、`extension_average_sizes([フォルダ])` で拡張子別の平均の大きさの辞書が得られます（拡張子が無いものは空の文字列のキーにまとめ、ファイルが無ければ空の辞書。隠しファイルも含み、リンクと入れ子は数えない。引数なしは作業フォルダ）。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/pathway.asl` による実行例
+- 🧾 データ形式の拡充 9（Phase 129）：変換は `key_values_to_json_lines(文字列)` / `json_lines_to_key_values(文字列)` でキーと値の行と JSON Lines、`query_string_to_json_lines(文字列)` / `json_lines_to_query_string(文字列)` でクエリ文字列と JSON Lines を行き来できます（1 件は `key`・`value` の辞書で、値は文字列のまま。余分・不足した項目、文字列でない値、重なったキー、キーと値の行で使えないキー・値の前後の空白、クエリ文字列で空のキーはエラー。空の入力は空の文字列）。`toml_to_csv(文字列[, 区切り])` / `csv_to_toml(文字列[, 区切り])` で TOML と CSV を変換できます（CSV の見出しは `section,key,value` で、キーが無い表はキーと値が空の行として残る。TOML の一番上の値は表だけ、表の中の値は文字列・数値・真偽値だけ。重なったキー、使えないセクション名・キーはエラー。CSV から TOML の値は文字列になり、見出しだけの CSV は空の文字列、空の TOML は見出しだけの CSV）。抽出は `query_string_keys(文字列)` / `key_values_keys(文字列)` でキーを現れた順に、`toml_section_keys(文字列, 表)` で表のキーを現れた順に（無い表・表でない値はエラー）、`json_lines_values(文字列, キー)` で辞書の件から指定したキーの値を順に取り出せます（辞書でない件・キーが無い件・空のキーはエラー、空の JSON Lines は空のリスト）。集計は `count_query_string_pairs(文字列)` / `count_key_values(文字列)` で組の数、`count_toml_sections(文字列)` で一番上の表の数が分かります（空の入力は 0）。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/archiving.asl` による実行例
 - `asl run examples/sampling.asl` による実行例
 - `asl run examples/gauging.asl` による実行例
 - `asl run examples/identifying.asl` による実行例

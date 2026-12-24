@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## v2.26.0（2026-12-24）
+
+### 追加
+
+- 🧾 データ形式の拡充 9（Phase 129）：変換は `key_values_to_json_lines(文字列)` / `json_lines_to_key_values(文字列)` でキーと値の行と JSON Lines、`query_string_to_json_lines(文字列)` / `json_lines_to_query_string(文字列)` でクエリ文字列と JSON Lines を行き来できます（1 件は `key`・`value` の辞書で、値は文字列のまま。余分・不足した項目、文字列でない値、重なったキー、キーと値の行で使えないキー・値の前後の空白、クエリ文字列で空のキーはエラー。空の入力は空の文字列）。`toml_to_csv(文字列[, 区切り])` / `csv_to_toml(文字列[, 区切り])` で TOML と CSV を変換できます（CSV の見出しは `section,key,value` で、キーが無い表はキーと値が空の行として残る。TOML の一番上の値は表だけ、表の中の値は文字列・数値・真偽値だけ。重なったキー、使えないセクション名・キーはエラー。CSV から TOML の値は文字列になり、見出しだけの CSV は空の文字列、空の TOML は見出しだけの CSV）。抽出は `query_string_keys(文字列)` / `key_values_keys(文字列)` でキーを現れた順に、`toml_section_keys(文字列, 表)` で表のキーを現れた順に（無い表・表でない値はエラー）、`json_lines_values(文字列, キー)` で辞書の件から指定したキーの値を順に取り出せます（辞書でない件・キーが無い件・空のキーはエラー、空の JSON Lines は空のリスト）。集計は `count_query_string_pairs(文字列)` / `count_key_values(文字列)` で組の数、`count_toml_sections(文字列)` で一番上の表の数が分かります（空の入力は 0）。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#129）
+- 🧪 サンプル `examples/archiving.asl` を追加
+
+### 変更
+
+- 🧾 バージョンを `2.25.0` から `2.26.0` に更新（`asl --version` の表示も `asl 2.26.0` になる）
+
 ## v2.25.0（2026-12-24）
 
 ### 追加
