@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -818,6 +818,36 @@
   半期の初めと終わり、四半期と年度の日数・残り日数、
   年・月の営業日と週末の日数、年内の通日からの日付、
   秒数からの時刻。形の違う入力や引数の個数違いは
+  行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モード
+  でも同じ。同名のレシピを定義した場合はそちらが
+  優先される。予約語ではない
+- 組み込みレシピ `is_same_half_year(日付, 日付)` /
+  `is_same_fiscal_quarter(日付, 日付)` /
+  `is_first_day_of_month(日付)` /
+  `is_last_day_of_month(日付)` /
+  `add_quarters(日付, 足す数)` /
+  `quarters_between(日付, 日付)` /
+  `days_in_half_year(日付)` /
+  `days_remaining_in_half_year(日付)` /
+  `days_in_fiscal_year(日付)` /
+  `business_days_in_quarter(日付)` /
+  `weekend_days_in_quarter(日付)` /
+  `weekday_count_in_year(年, 曜日番号)` /
+  `date_from_iso_week(ISO の年, ISO 週, 曜日番号)`：
+  日付と時刻の拡充 7。
+  同半期・同年度の四半期・月初めと月終わりの判定
+  （時刻は見ない）、四半期の加減（3 か月として足し、
+  足した先にその日が無ければ月末へ寄せる。日時入力は
+  時刻を保つ）とまるごとの四半期の差（日付部分だけを
+  見て、まるごとでない分は 0 の側へ切り捨てる）、
+  半期・年度の日数と半期の残り日数（その日自身は
+  数えず、終わりの日は 0。年度は 4 月始まりで、含む
+  2 月は翌年のもの）、四半期の営業日と週末の日数
+  （祝日は見ない）、年の曜日の数（曜日番号は月曜が
+  1・日曜が 7）、ISO 週表記からの日付
+  （`iso_week_text` の逆向きで、年の境目では暦の年が
+  前後することがある）。形の違う入力や引数の個数違いは
   行番号付きの日本語実行エラー
   （`try` / `rescue` で受け止められる）。対話モード
   でも同じ。同名のレシピを定義した場合はそちらが
