@@ -5968,8 +5968,8 @@ class Evaluator:
             # （ピアソンの第 2 歪度）。正なら平均が中央値より
             # 大きく右に裾が長い。一定の値だけなら求められない。
             try:
-                mean = sum(target) / len(target)
-                squared = sum(
+                mean = self._sum_statistic(target) / len(target)
+                squared = self._sum_statistic(
                     (item - mean) ** 2 for item in target
                 ) / len(target)
                 if squared == 0:
@@ -5998,7 +5998,7 @@ class Evaluator:
                     "0 以上の数値だけのリストです"
                 )
             try:
-                total = sum(target)
+                total = self._sum_statistic(target)
                 if total == 0:
                     raise AslRuntimeError(
                         f"line {line}: {name} の合計は"
@@ -6022,12 +6022,12 @@ class Evaluator:
                         else ordered[:count]
                     )
                     return self._finite_statistic(
-                        sum(part) / total, line
+                        self._sum_statistic(part) / total, line
                     )
                 # 📈 割合の 2 乗の合計が集中度（1 つに集まれば
                 # 1、均等なら要素数の逆数）。1 から引いたものが
                 # 多様さで、1 つに集まれば 0。
-                concentration = sum(
+                concentration = self._sum_statistic(
                     (item / total) ** 2 for item in target
                 )
                 if name == "herfindahl_index":
@@ -6164,8 +6164,8 @@ class Evaluator:
             return (below + equal / 2) / len(target) * 100
         if name in ("skewness", "excess_kurtosis", "z_scores"):
             try:
-                mean = sum(target) / len(target)
-                squared = sum(
+                mean = self._sum_statistic(target) / len(target)
+                squared = self._sum_statistic(
                     (item - mean) ** 2 for item in target
                 ) / len(target)
             except OverflowError:
@@ -6193,7 +6193,7 @@ class Evaluator:
                 if name == "skewness":
                     # 📈 母集団の 3 次モーメントを標準偏差の
                     # 3 乗で割る。正なら右に裾が長い。
-                    moment = sum(
+                    moment = self._sum_statistic(
                         (item - mean) ** 3 for item in target
                     ) / len(target)
                     return self._finite_statistic(
@@ -6201,7 +6201,7 @@ class Evaluator:
                     )
                 # 📈 母集団の 4 次モーメントから正規分布の 3 を
                 # 引いた超過尖度。正なら裾が重い。
-                moment = sum(
+                moment = self._sum_statistic(
                     (item - mean) ** 4 for item in target
                 ) / len(target)
                 return self._finite_statistic(
@@ -6233,7 +6233,7 @@ class Evaluator:
                 for start in range(len(target) - window + 1):
                     part = target[start : start + window]
                     if name == "rolling_sum":
-                        value = sum(part)
+                        value = self._sum_statistic(part)
                     elif name == "rolling_minimum":
                         value = min(part)
                     elif name == "rolling_maximum":
@@ -6349,7 +6349,7 @@ class Evaluator:
                     "多すぎます"
                 )
             try:
-                total = sum(
+                total = self._sum_statistic(
                     abs(target[first] - target[second])
                     for first in range(len(target))
                     for second in range(first + 1, len(target))
@@ -6388,12 +6388,12 @@ class Evaluator:
             try:
                 if exponent == 0:
                     result = math.exp(
-                        sum(math.log(item) for item in target)
+                        self._sum_statistic(math.log(item) for item in target)
                         / len(target)
                     )
                 else:
                     result = (
-                        sum(
+                        self._sum_statistic(
                             item**exponent for item in target
                         )
                         / len(target)
@@ -6412,14 +6412,14 @@ class Evaluator:
                     "できるのは 0 以上の数値だけのリストです"
                 )
             try:
-                total = sum(target)
+                total = self._sum_statistic(target)
                 if total == 0:
                     raise AslRuntimeError(
                         f"line {line}: contraharmonic_mean の"
                         "合計は正の数値にしてください"
                     )
                 return self._finite_statistic(
-                    sum(item**2 for item in target) / total,
+                    self._sum_statistic(item**2 for item in target) / total,
                     line,
                 )
             except OverflowError:
@@ -6447,7 +6447,7 @@ class Evaluator:
                 )
             try:
                 return self._finite_statistic(
-                    sum(kept) / len(kept), line
+                    self._sum_statistic(kept) / len(kept), line
                 )
             except OverflowError:
                 raise AslRuntimeError(
@@ -6558,7 +6558,7 @@ class Evaluator:
                     "0 以上の数値だけのリストです"
                 )
             try:
-                total = sum(target)
+                total = self._sum_statistic(target)
                 if total == 0:
                     raise AslRuntimeError(
                         f"line {line}: lorenz_curve の合計は"
@@ -6623,15 +6623,15 @@ class Evaluator:
             # （両端を含む）に入る割合。0 から 100 の百分率で、
             # 境界と等しい値は小さい・大きいには数えない。
             if name == "percentage_below":
-                count = sum(
+                count = self._sum_statistic(
                     1 for item in target if item < bounds[0]
                 )
             elif name == "percentage_above":
-                count = sum(
+                count = self._sum_statistic(
                     1 for item in target if item > bounds[0]
                 )
             else:
-                count = sum(
+                count = self._sum_statistic(
                     1
                     for item in target
                     if bounds[0] <= item <= bounds[1]
@@ -6692,8 +6692,8 @@ class Evaluator:
                     if name == "rolling_range":
                         value = max(part) - min(part)
                     else:
-                        mean = sum(part) / window
-                        value = sum(
+                        mean = self._sum_statistic(part) / window
+                        value = self._sum_statistic(
                             (item - mean) ** 2 for item in part
                         ) / window
                         if (
@@ -6721,8 +6721,8 @@ class Evaluator:
                 result = []
                 for end in range(1, len(target) + 1):
                     part = target[:end]
-                    mean = sum(part) / end
-                    value = sum(
+                    mean = self._sum_statistic(part) / end
+                    value = self._sum_statistic(
                         (item - mean) ** 2 for item in part
                     ) / end
                     if (
@@ -6748,14 +6748,14 @@ class Evaluator:
                     "0 以上の数値だけのリストです"
                 )
             try:
-                total = sum(target)
+                total = self._sum_statistic(target)
                 if total == 0:
                     raise AslRuntimeError(
                         f"line {line}: hoover_index の合計は"
                         "正の数値にしてください"
                     )
                 result = (
-                    sum(
+                    self._sum_statistic(
                         abs(
                             item / total
                             - 1 / len(target)
@@ -6791,7 +6791,7 @@ class Evaluator:
                     "0 以上の数値だけのリストです"
                 )
             try:
-                total = sum(target)
+                total = self._sum_statistic(target)
                 if total == 0:
                     raise AslRuntimeError(
                         f"line {line}: {name} の合計は"
@@ -6801,7 +6801,7 @@ class Evaluator:
                 if name == "index_of_dispersion":
                     # 📈 母集団の分散を平均で割る。平均と分散が
                     # 同じ大きさなら 1。
-                    variance = sum(
+                    variance = self._sum_statistic(
                         (item - mean) ** 2 for item in target
                     ) / len(target)
                     return self._finite_statistic(
@@ -6810,7 +6810,7 @@ class Evaluator:
                 if name == "theil_index":
                     # 📈 平均に対する比の対数を重み付けする。
                     # 0 の要素は寄与しないものとして数えない。
-                    result = sum(
+                    result = self._sum_statistic(
                         (item / mean) * math.log(item / mean)
                         for item in target
                         if item > 0
@@ -6876,7 +6876,7 @@ class Evaluator:
                     return 1.0
                 if epsilon == 1:
                     equivalent = math.exp(
-                        sum(
+                        self._sum_statistic(
                             math.log(item / mean)
                             for item in target
                         )
@@ -6884,7 +6884,7 @@ class Evaluator:
                     )
                 else:
                     equivalent = (
-                        sum(
+                        self._sum_statistic(
                             (item / mean) ** (1 - epsilon)
                             for item in target
                         )
@@ -6950,7 +6950,7 @@ class Evaluator:
             "pearson_mode_skewness",
         ):
             try:
-                mean = sum(target) / len(target)
+                mean = self._sum_statistic(target) / len(target)
                 if name == "relative_mean_deviation":
                     # 📈 平均絶対偏差を平均の大きさで割る。
                     if mean == 0:
@@ -6960,7 +6960,7 @@ class Evaluator:
                             "求められません"
                         )
                     return self._finite_statistic(
-                        sum(
+                        self._sum_statistic(
                             abs(item - mean)
                             for item in target
                         )
@@ -6970,7 +6970,7 @@ class Evaluator:
                     )
                 # 📈 平均と最頻値の差を母集団の標準偏差で
                 # 割る。正なら平均が最頻値より大きい。
-                variance = sum(
+                variance = self._sum_statistic(
                     (item - mean) ** 2 for item in target
                 ) / len(target)
                 if variance == 0:
@@ -7034,7 +7034,7 @@ class Evaluator:
             part = ordered[start : start + width]
             try:
                 return self._finite_statistic(
-                    sum(part) / width, line
+                    self._sum_statistic(part) / width, line
                 )
             except OverflowError:
                 raise AslRuntimeError(
@@ -7061,8 +7061,8 @@ class Evaluator:
                         "してください"
                     )
             try:
-                mean = sum(target) / len(target)
-                squared = sum(
+                mean = self._sum_statistic(target) / len(target)
+                squared = self._sum_statistic(
                     (item - mean) ** 2 for item in target
                 )
                 if squared == 0:
@@ -7073,7 +7073,7 @@ class Evaluator:
                 if name == "autocorrelation":
                     # 📈 ずらした位置同士のずれの積の合計を、
                     # 全体のずれの 2 乗の合計で割る。
-                    result = sum(
+                    result = self._sum_statistic(
                         (target[position] - mean)
                         * (target[position - lag] - mean)
                         for position in range(
@@ -7092,7 +7092,7 @@ class Evaluator:
                 # 📈 隣り合う値の差の 2 乗の合計を、平均
                 # からのずれの 2 乗の合計で割る。滑らかに
                 # 変わるほど小さく、上下に振れるほど大きい。
-                result = sum(
+                result = self._sum_statistic(
                     (target[position] - target[position - 1])
                     ** 2
                     for position in range(1, len(target))
@@ -7118,7 +7118,7 @@ class Evaluator:
                 denominator = window * (window + 1) / 2
                 return [
                     self._finite_statistic(
-                        sum(
+                        self._sum_statistic(
                             (offset + 1)
                             * target[start + offset]
                             for offset in range(window)
@@ -7157,7 +7157,7 @@ class Evaluator:
             try:
                 return [
                     self._finite_statistic(
-                        sum(target[start : start + window])
+                        self._sum_statistic(target[start : start + window])
                         / window,
                         line,
                     )
@@ -7206,14 +7206,14 @@ class Evaluator:
                     "0 以上の数値だけのリストです"
                 )
             try:
-                total = sum(target)
+                total = self._sum_statistic(target)
                 if name == "gini_coefficient":
                     # 📈 分布の偏り。全部同じなら 0、1 つに
                     # 集まるほど 1 に近づく。全部 0 なら偏りは
                     # 無いものとして 0。
                     if total == 0:
                         return 0.0
-                    weighted = sum(
+                    weighted = self._sum_statistic(
                         (position + 1) * item
                         for position, item in enumerate(ordered)
                     )
@@ -7236,7 +7236,7 @@ class Evaluator:
                         "正の数値にしてください"
                     )
                 return self._finite_statistic(
-                    -sum(
+                    -self._sum_statistic(
                         (item / total)
                         * math.log2(item / total)
                         for item in target
@@ -7258,8 +7258,8 @@ class Evaluator:
             # 📈 標本の標準偏差を要素数の平方根で割る。
             # 一定の値だけなら 0。
             try:
-                mean = sum(target) / len(target)
-                squared = sum(
+                mean = self._sum_statistic(target) / len(target)
+                squared = self._sum_statistic(
                     (item - mean) ** 2 for item in target
                 )
                 return self._finite_statistic(
@@ -7301,7 +7301,7 @@ class Evaluator:
                     + [ordered[-cut - 1]] * cut
                 )
             return self._finite_statistic(
-                sum(kept) / len(kept), line
+                self._sum_statistic(kept) / len(kept), line
             )
         if name in (
             "weighted_mean",
@@ -7322,7 +7322,7 @@ class Evaluator:
                     f"line {line}: {name} の重みは"
                     "0 以上の数値で書いてください"
                 )
-            total_weight = sum(weights)
+            total_weight = self._sum_statistic(weights)
             if total_weight == 0:
                 raise AslRuntimeError(
                     f"line {line}: {name} の重みの合計は"
@@ -7429,7 +7429,7 @@ class Evaluator:
             cut = math.floor(len(ordered) * percent / 100)
             kept = ordered[cut : len(ordered) - cut]
             return self._finite_statistic(
-                sum(kept) / len(kept), line
+                self._sum_statistic(kept) / len(kept), line
             )
         if name in ("geometric_mean", "harmonic_mean"):
             if any(item <= 0 for item in target):
@@ -7446,20 +7446,20 @@ class Evaluator:
                 # でも途中であふれにくくする。
                 return self._finite_statistic(
                     math.exp(
-                        sum(math.log(item) for item in target)
+                        self._sum_statistic(math.log(item) for item in target)
                         / len(target)
                     ),
                     line,
                 )
             return self._finite_statistic(
                 len(target)
-                / sum(1 / item for item in target),
+                / self._sum_statistic(1 / item for item in target),
                 line,
             )
         if name == "root_mean_square":
             return self._finite_statistic(
                 math.sqrt(
-                    sum(item * item for item in target)
+                    self._sum_statistic(item * item for item in target)
                     / len(target)
                 ),
                 line,
@@ -7477,10 +7477,10 @@ class Evaluator:
             "mean_absolute_deviation",
             "coefficient_of_variation",
         ):
-            mean = sum(target) / len(target)
+            mean = self._sum_statistic(target) / len(target)
             if name == "mean_absolute_deviation":
                 return self._finite_statistic(
-                    sum(abs(item - mean) for item in target)
+                    self._sum_statistic(abs(item - mean) for item in target)
                     / len(target),
                     line,
                 )
@@ -7491,7 +7491,7 @@ class Evaluator:
                     "求められません"
                 )
             deviation = math.sqrt(
-                sum((item - mean) ** 2 for item in target)
+                self._sum_statistic((item - mean) ** 2 for item in target)
                 / len(target)
             )
             return self._finite_statistic(
@@ -7508,8 +7508,8 @@ class Evaluator:
                 "2 個以上の数値が必要です"
             )
         try:
-            mean = sum(target) / len(target)
-            squared = sum((item - mean) ** 2 for item in target)
+            mean = self._sum_statistic(target) / len(target)
+            squared = self._sum_statistic((item - mean) ** 2 for item in target)
             divisor = len(target) - 1 if sample else len(target)
             variance = squared / divisor
         except OverflowError:
@@ -7546,6 +7546,17 @@ class Evaluator:
                     "有限の数値だけのリストです"
                 )
         return target
+
+    @staticmethod
+    def _sum_statistic(values) -> int | float:
+        # 📈 統計の合計。整数だけなら整数のまま正確に足し、
+        # 小数が混ざる場合は math.fsum で足す。組み込みの
+        # sum は Python 3.12 から補償付き加算になり、3.11 と
+        # 末尾の桁がずれるため、版によらず同じ結果にする。
+        items = list(values)
+        if all(isinstance(item, int) for item in items):
+            return sum(items)
+        return math.fsum(items)
 
     @staticmethod
     def _finite_statistic(
@@ -7666,9 +7677,9 @@ class Evaluator:
                 name, target, other, line
             )
         try:
-            mean = sum(target) / len(target)
-            other_mean = sum(other) / len(other)
-            paired = sum(
+            mean = self._sum_statistic(target) / len(target)
+            other_mean = self._sum_statistic(other) / len(other)
+            paired = self._sum_statistic(
                 (item - mean) * (pair - other_mean)
                 for item, pair in zip(target, other, strict=True)
             )
@@ -7682,8 +7693,8 @@ class Evaluator:
                     paired / divisor, line
                 )
             spread = math.sqrt(
-                sum((item - mean) ** 2 for item in target)
-                * sum(
+                self._sum_statistic((item - mean) ** 2 for item in target)
+                * self._sum_statistic(
                     (pair - other_mean) ** 2 for pair in other
                 )
             )
@@ -7732,15 +7743,15 @@ class Evaluator:
                 "correlation", ranked, ranked_other, line
             )
         try:
-            mean = sum(target) / len(target)
-            other_mean = sum(other) / len(other)
-            spread = sum((item - mean) ** 2 for item in target)
+            mean = self._sum_statistic(target) / len(target)
+            other_mean = self._sum_statistic(other) / len(other)
+            spread = self._sum_statistic((item - mean) ** 2 for item in target)
             if spread == 0:
                 raise AslRuntimeError(
                     f"line {line}: 一定の値だけのリストを"
                     f"横軸にした{name}は求められません"
                 )
-            paired = sum(
+            paired = self._sum_statistic(
                 (item - mean) * (pair - other_mean)
                 for item, pair in zip(target, other, strict=True)
             )
@@ -7754,7 +7765,7 @@ class Evaluator:
             # 📈 縦軸が一定なら直線はその値にぴったり重なる
             # ため、当てはまりは 1 とする。それ以外は相関の
             # 2 乗で、0 から 1 の範囲に収まる。
-            total = sum(
+            total = self._sum_statistic(
                 (pair - other_mean) ** 2 for pair in other
             )
             if total == 0:
@@ -7780,11 +7791,11 @@ class Evaluator:
         # 平均の差をそれで割った効果量（正なら 1 つ目の平均が
         # 大きい）。長さは違っていてもよい。
         try:
-            mean = sum(target) / len(target)
-            other_mean = sum(other) / len(other)
-            squared = sum(
+            mean = self._sum_statistic(target) / len(target)
+            other_mean = self._sum_statistic(other) / len(other)
+            squared = self._sum_statistic(
                 (item - mean) ** 2 for item in target
-            ) + sum((item - other_mean) ** 2 for item in other)
+            ) + self._sum_statistic((item - other_mean) ** 2 for item in other)
             pooled = math.sqrt(
                 squared / (len(target) + len(other) - 2)
             )
@@ -7886,13 +7897,13 @@ class Evaluator:
             if name == "kolmogorov_smirnov_statistic":
                 return max(
                     abs(
-                        sum(
+                        self._sum_statistic(
                             1
                             for item in target
                             if item <= point
                         )
                         / len(target)
-                        - sum(
+                        - self._sum_statistic(
                             1
                             for item in other
                             if item <= point
@@ -7905,11 +7916,11 @@ class Evaluator:
             for position in range(len(points) - 1):
                 point = points[position]
                 difference = abs(
-                    sum(
+                    self._sum_statistic(
                         1 for item in target if item <= point
                     )
                     / len(target)
-                    - sum(
+                    - self._sum_statistic(
                         1 for item in other if item <= point
                     )
                     / len(other)
@@ -7974,7 +7985,7 @@ class Evaluator:
         try:
             if name == "dot_product":
                 return self._finite_statistic(
-                    sum(
+                    self._sum_statistic(
                         item * pair
                         for item, pair in zip(
                             target, other, strict=True
@@ -7984,7 +7995,7 @@ class Evaluator:
                 )
             if name == "manhattan_distance":
                 return self._finite_statistic(
-                    sum(
+                    self._sum_statistic(
                         abs(item - pair)
                         for item, pair in zip(
                             target, other, strict=True
@@ -8006,7 +8017,7 @@ class Evaluator:
             if name == "euclidean_distance":
                 return self._finite_statistic(
                     math.sqrt(
-                        sum(
+                        self._sum_statistic(
                             (item - pair) ** 2
                             for item, pair in zip(
                                 target, other, strict=True
@@ -8016,10 +8027,10 @@ class Evaluator:
                     line,
                 )
             target_length = math.sqrt(
-                sum(item * item for item in target)
+                self._sum_statistic(item * item for item in target)
             )
             other_length = math.sqrt(
-                sum(item * item for item in other)
+                self._sum_statistic(item * item for item in other)
             )
             if target_length == 0 or other_length == 0:
                 raise AslRuntimeError(
@@ -8027,7 +8038,7 @@ class Evaluator:
                     "cosine_similarity は求められません"
                 )
             result = (
-                sum(
+                self._sum_statistic(
                     item * pair
                     for item, pair in zip(
                         target, other, strict=True
@@ -8174,7 +8185,7 @@ class Evaluator:
             largest = max(differences)
             if largest == 0:
                 return 0.0
-            scaled = sum(
+            scaled = self._sum_statistic(
                 (difference / largest) ** exponent
                 for difference in differences
             )
@@ -8202,10 +8213,10 @@ class Evaluator:
                 "リストには 2 個以上の数値が必要です"
             )
         try:
-            mean = sum(target) / len(target)
-            other_mean = sum(other) / len(other)
+            mean = self._sum_statistic(target) / len(target)
+            other_mean = self._sum_statistic(other) / len(other)
             deviation = math.sqrt(
-                sum(
+                self._sum_statistic(
                     (item - other_mean) ** 2 for item in other
                 )
                 / (len(other) - 1)
@@ -8258,15 +8269,15 @@ class Evaluator:
                 "2 個以上の数値が必要です"
             )
         try:
-            mean = sum(target) / len(target)
-            other_mean = sum(other) / len(other)
-            spread = sum((item - mean) ** 2 for item in target)
+            mean = self._sum_statistic(target) / len(target)
+            other_mean = self._sum_statistic(other) / len(other)
+            spread = self._sum_statistic((item - mean) ** 2 for item in target)
             if spread == 0:
                 raise AslRuntimeError(
                     f"line {line}: 一定の値だけのリストを"
                     "横軸にしたlinear_predictは求められません"
                 )
-            paired = sum(
+            paired = self._sum_statistic(
                 (item - mean) * (pair - other_mean)
                 for item, pair in zip(target, other, strict=True)
             )
