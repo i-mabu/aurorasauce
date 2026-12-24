@@ -8,6 +8,17 @@
 
 - 📈 統計まわりの小数の合計を `math.fsum` で求めるようにし、Python 3.11 と 3.12 以降で末尾の桁がずれないようにした（組み込みの `sum` は 3.12 から補償付き加算のため。整数だけの合計は整数のまま）。これにより Python 3.11 の CI でサンプル `examples/grading.asl` / `examples/assessing.asl` のゴールデンテストなどが失敗していた問題を解消
 
+## v2.51.0（2026-12-25）
+
+### 追加
+
+- 📈 統計の拡充 12（Phase 154）：両端の扱いは `winsorized_standard_deviation(list, 割合)` で両端を残る端の値へ寄せた値の母集団の標準偏差、`trimmed_sample_variance(list, 割合)` / `trimmed_sample_standard_deviation(list, 割合)` で両端を取り除いた値の標本の分散・標準偏差、`winsorized_sample_variance(list, 割合)` / `winsorized_sample_standard_deviation(list, 割合)` で両端を寄せた値の標本の分散・標準偏差が分かります（割合は 0 以上 50 未満で、切り取る・寄せる個数は `trimmed_values` / `winsorized_values` と同じく切り捨て。標本の方は残りの個数 - 1 で割り、残りが 2 個未満ではエラー。割合が 0 なら `standard_deviation` / `sample_variance` と一致する）。外れ値に強い尺度と代表値は `normalized_median_absolute_deviation(list)` で中央絶対偏差に 1.4826 を掛けて標準偏差と同じ尺度にそろえた値、`shamos_scale_estimator(list)` で組同士の差の中央値に定数を掛けた値（2 個以上で、組が 1000000 組を超える場合はエラー）、`biweight_location(list)` で中央値から遠い値ほど重みを小さくした代表値、`biweight_midvariance(list)` で同じ重み付けによるばらつきが得られます（中央絶対偏差が 0 なら代表値は中央値、ばらつきは 0。一定の値だけなら尺度は 0）。割合の散らばりは `tsallis_entropy(list, 次数)` で次数に応じた散らばり（ビット。次数は 0 以上で 1 以外。1 つに集まれば 0）、`hill_number(list, 次数)` で次数に応じた有効な種類数（次数は 0 以上。0 は正の要素の個数、1 は `effective_number_of_species`、2 は `inverse_simpson_index` と一致する）、`inverse_simpson_index(list)` で割合の 2 乗の合計の逆数、`berger_parker_index(list)` で一番大きい割合が求められます（いずれも 0 以上の数値だけで合計は正。0 の要素は割合が 0 として数えない）。対象は数値だけの空でないリストで、元のリストは並び替わりません。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#154）
+- 🧪 サンプル `examples/robustness.asl` を追加
+
+### 変更
+
+- 📈 バージョンを `2.50.0` から `2.51.0` に更新（`asl --version` の表示も `asl 2.51.0` になる）
+
 ## v2.50.0（2026-12-25）
 
 ### 追加

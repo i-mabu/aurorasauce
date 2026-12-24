@@ -3022,3 +3022,22 @@
   モールス信号の往復・判定と Luhn チェック
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📈 Phase 154: 統計の拡充 12
+
+- ✅ `winsorized_standard_deviation(list, 割合)` /
+  `trimmed_sample_variance(list, 割合)` /
+  `trimmed_sample_standard_deviation(list, 割合)` /
+  `winsorized_sample_variance(list, 割合)` /
+  `winsorized_sample_standard_deviation(list, 割合)`：
+  両端を除いた・寄せた標本のばらつき
+- ✅ `normalized_median_absolute_deviation(list)` /
+  `shamos_scale_estimator(list)` /
+  `biweight_location(list)` /
+  `biweight_midvariance(list)`：外れ値に強い尺度と代表値
+- ✅ `tsallis_entropy(list, 次数)` /
+  `hill_number(list, 次数)` /
+  `inverse_simpson_index(list)` /
+  `berger_parker_index(list)`：割合の散らばり
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
