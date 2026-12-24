@@ -969,6 +969,20 @@ _BUILTIN_ARITY = {
     "random_extract": 2,
     "random_remove_many": 2,
     "random_rotate_segment": 1,
+    # 🎲 乱数の拡充 9（Phase 122）。分布・抽出・並び替え。
+    "random_chi": 1,
+    "random_log_logistic": 2,
+    "random_birnbaum_saunders": 2,
+    "random_raised_cosine": 2,
+    "random_continuous_bernoulli": 1,
+    "random_irwin_hall": 1,
+    "random_bates": 1,
+    "random_poisson_binomial": 1,
+    "random_segment": 1,
+    "random_drop_segment": 1,
+    "random_stride": 1,
+    "random_reverse_prefix": 1,
+    "random_reverse_suffix": 1,
     "today": 0,
     "now": 0,
     "date": 3,
@@ -2667,6 +2681,19 @@ _RANDOM_BUILTINS = frozenset(
         "random_extract",
         "random_remove_many",
         "random_rotate_segment",
+        "random_chi",
+        "random_log_logistic",
+        "random_birnbaum_saunders",
+        "random_raised_cosine",
+        "random_continuous_bernoulli",
+        "random_irwin_hall",
+        "random_bates",
+        "random_poisson_binomial",
+        "random_segment",
+        "random_drop_segment",
+        "random_stride",
+        "random_reverse_prefix",
+        "random_reverse_suffix",
     }
 )
 
@@ -19909,6 +19936,14 @@ class Evaluator:
             "random_reciprocal",
             "random_skellam",
             "random_sibuya",
+            "random_chi",
+            "random_log_logistic",
+            "random_birnbaum_saunders",
+            "random_raised_cosine",
+            "random_continuous_bernoulli",
+            "random_irwin_hall",
+            "random_bates",
+            "random_poisson_binomial",
         ):
             return self._random_distribution_builtin(name, values, line)
         if name == "random_order":
@@ -20313,6 +20348,38 @@ class Evaluator:
                     segment = segment[offset:] + segment[:offset]
                     rotated[start : end + 1] = segment
             return rotated
+        if name == "random_segment":
+            # 🎲 連続した部分を 1 か所選び、その写しを返す。
+            # 長さは 0 から残りの要素数までで、空のリストでも
+            # 開始位置と長さの抽選で生成器は進める。
+            start = self._random_below(len(items) + 1)
+            length = self._random_below(len(items) - start + 1)
+            return items[start : start + length]
+        if name == "random_drop_segment":
+            # 🎲 連続した部分を 1 か所選び、取り除いた残りを
+            # 元の順序のまま返す。長さは 0 から残りの要素数
+            # までで、元のリストは変えない。
+            start = self._random_below(len(items) + 1)
+            length = self._random_below(len(items) - start + 1)
+            return items[:start] + items[start + length :]
+        if name == "random_stride":
+            # 🎲 間隔（1 から要素数まで）と開始位置を選び、
+            # 間隔ごとに要素を取り出す。空のリストでも間隔と
+            # 開始位置の抽選で生成器は進める。
+            step = self._random_below(max(1, len(items))) + 1
+            offset = self._random_below(step)
+            return items[offset::step]
+        if name == "random_reverse_prefix":
+            # 🎲 先頭からランダムな長さ（0 から要素数まで）の
+            # 部分だけを逆順にする。元のリストは変えない。
+            length = self._random_below(len(items) + 1)
+            return list(reversed(items[:length])) + items[length:]
+        if name == "random_reverse_suffix":
+            # 🎲 末尾からランダムな長さ（0 から要素数まで）の
+            # 部分だけを逆順にする。元のリストは変えない。
+            length = self._random_below(len(items) + 1)
+            start = len(items) - length
+            return items[:start] + list(reversed(items[start:]))
         if name == "random_partition":
             groups = self._require_integer(
                 values[1], line, name, "グループ数"
@@ -21759,6 +21826,169 @@ class Evaluator:
                 term *= (value - 1 - theta) / value
                 total += term
             return value
+        if name == "random_chi":
+            degrees = self._finite_bound(
+                values[0], line, name, "自由度"
+            )
+            if degrees <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の自由度は"
+                    "正の数値で書いてください"
+                )
+            # 🎲 カイ分布はカイ二乗分布の平方根で、0 以上の
+            # 値になる。自由度が大きいほど大きな値が出やすい。
+            result = math.sqrt(
+                2.0 * self._random_gamma_shape(degrees / 2.0)
+            )
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_log_logistic":
+            shape = self._finite_bound(values[0], line, name, "形")
+            scale = self._finite_bound(
+                values[1], line, name, "尺度"
+            )
+            if shape <= 0 or scale < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の形は正、尺度は "
+                    "0 以上で書いてください"
+                )
+            # 🎲 対数を取るとロジスティック分布になる 0 以上
+            # の分布。尺度 0 でも生成器は進める。
+            unit = self._random_unit()
+            while unit == 0:
+                unit = self._random_unit()
+            result = scale * (unit / (1.0 - unit)) ** (
+                1.0 / shape
+            )
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_birnbaum_saunders":
+            shape = self._finite_bound(values[0], line, name, "形")
+            scale = self._finite_bound(
+                values[1], line, name, "尺度"
+            )
+            if shape <= 0 or scale < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の形は正、尺度は "
+                    "0 以上で書いてください"
+                )
+            # 🎲 疲労寿命の分布で、尺度を中心に 0 より大きい
+            # 値になる。尺度 0 でも生成器は進める。
+            half = shape * self._random_standard_normal() / 2.0
+            result = scale * (half + math.sqrt(half**2 + 1.0)) ** 2
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_raised_cosine":
+            location = self._finite_bound(
+                values[0], line, name, "位置"
+            )
+            scale = self._finite_bound(
+                values[1], line, name, "尺度"
+            )
+            if scale < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の尺度は "
+                    "0 以上で書いてください"
+                )
+            # 🎲 位置を中心に尺度までの範囲だけに出る、山の
+            # 形の分布。累積分布の逆を二分法で求める。
+            # 尺度 0 でも生成器は進める。
+            unit = self._random_unit()
+            if scale == 0:
+                return location
+            lower = -1.0
+            upper = 1.0
+            for _ in range(100):
+                middle = (lower + upper) / 2.0
+                cdf = 0.5 * (
+                    1.0
+                    + middle
+                    + math.sin(math.pi * middle) / math.pi
+                )
+                if cdf < unit:
+                    lower = middle
+                else:
+                    upper = middle
+            result = location + scale * (lower + upper) / 2.0
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return max(
+                location - scale, min(location + scale, result)
+            )
+        if name == "random_continuous_bernoulli":
+            probability = self._probability(values[0], line, name)
+            # 🎲 0 から 1 までの連続値で、確率が大きいほど
+            # 1 に寄る。確率 0 では 0、1 では 1、0.5 では
+            # 一様になる。どの確率でも生成器は進める。
+            unit = self._random_unit()
+            if probability == 0:
+                return 0.0
+            if probability == 1:
+                return 1.0
+            if probability == 0.5:
+                return unit
+            result = math.log(
+                1.0
+                + unit
+                * (2.0 * probability - 1.0)
+                / (1.0 - probability)
+            ) / math.log(probability / (1.0 - probability))
+            return max(0.0, min(1.0, result))
+        if name in ("random_irwin_hall", "random_bates"):
+            count = self._require_integer(
+                values[0], line, name, "個数"
+            )
+            if count < 1 or count > 10000:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の個数は 1 から "
+                    "10000 までの整数で書いてください"
+                )
+            # 🎲 一様な乱数を個数分足した合計（アーウィン・
+            # ホール）と、その平均（ベイツ）。平均は 0 から
+            # 1 までで、個数が多いほど 0.5 に寄る。
+            total = math.fsum(
+                self._random_unit() for _ in range(count)
+            )
+            if name == "random_bates":
+                return total / count
+            return total
+        if name == "random_poisson_binomial":
+            probabilities = self._require_list(
+                values[0], line, name
+            )
+            if not probabilities:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の確率は空でない"
+                    "リストで書いてください"
+                )
+            if len(probabilities) > 1000000:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の確率は "
+                    "1000000 個までで書いてください"
+                )
+            checked = [
+                self._probability(probability, line, name)
+                for probability in probabilities
+            ]
+            # 🎲 確率の違う試行ごとに成功かどうかを決め、
+            # 成功した回数を数える。確率 0 / 1 でも生成器は
+            # 試行ごとに進める。
+            return sum(
+                1
+                for probability in checked
+                if self._random_unit() < probability
+            )
         if name == "random_multinomial":
             trials = self._require_integer(
                 values[0], line, name, "回数"

@@ -716,6 +716,22 @@ def run_repl(
                     "取り除いた残り、"
                     "random_rotate_segment(list) で連続した部分の"
                     "回転ができます。"
+                    "random_chi(自由度) / "
+                    "random_log_logistic(形, 尺度) / "
+                    "random_birnbaum_saunders(形, 尺度) / "
+                    "random_raised_cosine(位置, 尺度) / "
+                    "random_continuous_bernoulli(確率) / "
+                    "random_irwin_hall(個数) / "
+                    "random_bates(個数) で分布、"
+                    "random_poisson_binomial(確率のリスト) で"
+                    "成功した回数、"
+                    "random_segment(list) で連続した部分、"
+                    "random_drop_segment(list) で連続した部分を"
+                    "取り除いた残り、"
+                    "random_stride(list) で間隔ごとの取り出し、"
+                    "random_reverse_prefix(list) / "
+                    "random_reverse_suffix(list) で先頭・末尾の"
+                    "逆順ができます。"
                     'seed(42) や seed("言葉") で種を固定できます。'
                 )
                 print(
