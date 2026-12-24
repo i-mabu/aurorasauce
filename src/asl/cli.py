@@ -1154,6 +1154,24 @@ def run_repl(
                     "の散らばりが求められます。"
                 )
                 print(
+                    "winsorized_standard_deviation / "
+                    "trimmed_sample_variance / "
+                    "trimmed_sample_standard_deviation / "
+                    "winsorized_sample_variance / "
+                    "winsorized_sample_standard_deviation"
+                    "(list, 割合) で両端を除いた・寄せた"
+                    "標本のばらつき、"
+                    "normalized_median_absolute_deviation / "
+                    "shamos_scale_estimator / "
+                    "biweight_location / "
+                    "biweight_midvariance(list) で外れ値に"
+                    "強い尺度と代表値、tsallis_entropy / "
+                    "hill_number(list, 次数) / "
+                    "inverse_simpson_index / "
+                    "berger_parker_index(list) で割合の"
+                    "散らばりが求められます。"
+                )
+                print(
                     "divide_trunc(a, b) で 0 の側へ切り捨てる除算、"
                     "sign(数値) で符号、clamp(値, 下限, 上限) で"
                     "範囲への収め、between(値, 下限, 上限) で"

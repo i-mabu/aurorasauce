@@ -2400,6 +2400,22 @@ _BUILTIN_ARITY = {
     "normalized_entropy": 1,
     "renyi_entropy": 2,
     "effective_number_of_species": 1,
+    # 📈 統計の拡充 12（Phase 154）。両端を除いた・寄せた
+    # 標本のばらつき、外れ値に強い尺度と代表値、
+    # 割合の散らばりの続き。
+    "winsorized_standard_deviation": 2,
+    "trimmed_sample_variance": 2,
+    "trimmed_sample_standard_deviation": 2,
+    "winsorized_sample_variance": 2,
+    "winsorized_sample_standard_deviation": 2,
+    "normalized_median_absolute_deviation": 1,
+    "shamos_scale_estimator": 1,
+    "biweight_location": 1,
+    "biweight_midvariance": 1,
+    "tsallis_entropy": 2,
+    "hill_number": 2,
+    "inverse_simpson_index": 1,
+    "berger_parker_index": 1,
     "args": 0,
     "env": (1, 2),
     "has_env": 1,
@@ -2585,6 +2601,19 @@ _STATISTICS_BUILTINS = frozenset(
         "normalized_entropy",
         "renyi_entropy",
         "effective_number_of_species",
+        "winsorized_standard_deviation",
+        "trimmed_sample_variance",
+        "trimmed_sample_standard_deviation",
+        "winsorized_sample_variance",
+        "winsorized_sample_standard_deviation",
+        "normalized_median_absolute_deviation",
+        "shamos_scale_estimator",
+        "biweight_location",
+        "biweight_midvariance",
+        "tsallis_entropy",
+        "hill_number",
+        "inverse_simpson_index",
+        "berger_parker_index",
     }
 )
 
@@ -8077,6 +8106,11 @@ class Evaluator:
             "trimmed_variance",
             "winsorized_variance",
             "trimmed_standard_deviation",
+            "winsorized_standard_deviation",
+            "trimmed_sample_variance",
+            "trimmed_sample_standard_deviation",
+            "winsorized_sample_variance",
+            "winsorized_sample_standard_deviation",
         ):
             percent = values[1]
             if not _is_number(percent) or (
@@ -8094,10 +8128,12 @@ class Evaluator:
                 )
             # 📈 両端から切り取る・寄せる個数は trimmed_values /
             # winsorized_values と同じく割合から切り捨てで
-            # 決める。分散は母集団の分散で、割合が 0 なら
-            # variance と一致する。
+            # 決める。sample_ の付く方は標本として残りの
+            # 個数 - 1 で割り、それ以外は母集団として残りの
+            # 個数で割る。割合が 0 なら variance /
+            # sample_variance と一致する。
             cut = math.floor(len(ordered) * percent / 100)
-            if name == "winsorized_variance":
+            if name.startswith("winsorized_"):
                 if cut == 0:
                     part = list(target)
                 else:
@@ -8111,12 +8147,19 @@ class Evaluator:
                 part = list(ordered)
             else:
                 part = ordered[cut : len(ordered) - cut]
+            sample = "_sample_" in name
+            if sample and len(part) < 2:
+                raise AslRuntimeError(
+                    f"line {line}: {name} には両端を除いた後に "
+                    "2 個以上の数値が必要です"
+                )
             try:
                 mean = self._sum_statistic(part) / len(part)
+                divisor = len(part) - 1 if sample else len(part)
                 variance = self._sum_statistic(
                     (item - mean) ** 2 for item in part
-                ) / len(part)
-                if name == "trimmed_standard_deviation":
+                ) / divisor
+                if name.endswith("standard_deviation"):
                     variance = math.sqrt(variance)
                 return self._finite_statistic(variance, line)
             except OverflowError:
@@ -8253,6 +8296,223 @@ class Evaluator:
                             line,
                         ),
                     ),
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in (
+            "normalized_median_absolute_deviation",
+            "shamos_scale_estimator",
+            "biweight_location",
+            "biweight_midvariance",
+        ):
+            # 📈 外れ値に強い尺度と代表値。中央値と中央絶対偏差
+            # （MAD）を土台にするため、極端な値に引きずられ
+            # にくい。一定の値だけなら尺度は 0、代表値は
+            # その値になる。
+            center = self._percentile_value(ordered, 50, line)
+            deviations = sorted(
+                abs(item - center) for item in target
+            )
+            mad = self._percentile_value(deviations, 50, line)
+            try:
+                if name == "normalized_median_absolute_deviation":
+                    # 📈 MAD に 1.4826 を掛け、正規分布の
+                    # 標準偏差と同じ尺度にそろえる。
+                    return self._finite_statistic(
+                        1.4826 * mad, line
+                    )
+                if name == "shamos_scale_estimator":
+                    if len(target) < 2:
+                        raise AslRuntimeError(
+                            f"line {line}: {name} には "
+                            "2 個以上の数値が必要です"
+                        )
+                    if (
+                        len(target) * (len(target) - 1) // 2
+                        > 1000000
+                    ):
+                        raise AslRuntimeError(
+                            f"line {line}: {name} の要素数が"
+                            "多すぎます"
+                        )
+                    # 📈 組同士の差の中央値に定数を掛ける
+                    # （シャモスの推定量）。差の中央値は
+                    # percentile と同じ線形補間で求める。
+                    differences = sorted(
+                        abs(target[first] - target[second])
+                        for first in range(len(target))
+                        for second in range(
+                            first + 1, len(target)
+                        )
+                    )
+                    return self._finite_statistic(
+                        1.048358
+                        * self._percentile_value(
+                            differences, 50, line
+                        ),
+                        line,
+                    )
+                if mad == 0:
+                    # 📈 半分以上が中央値と同じなら、重みを
+                    # 決められないため中央値・0 を返す。
+                    if name == "biweight_location":
+                        return self._finite_statistic(
+                            float(center), line
+                        )
+                    return 0.0
+                if name == "biweight_location":
+                    # 📈 中央値から遠い値ほど重みを小さくする
+                    # 1 段のバイウェイト位置推定量（調整定数
+                    # 6）。中央値から 6 MAD 以上離れた値は
+                    # 重み 0 になる。
+                    weighted = []
+                    weights = []
+                    for item in target:
+                        ratio = (item - center) / (6 * mad)
+                        if abs(ratio) < 1:
+                            weight = (1 - ratio**2) ** 2
+                            weighted.append(
+                                (item - center) * weight
+                            )
+                            weights.append(weight)
+                    return self._finite_statistic(
+                        center
+                        + self._sum_statistic(weighted)
+                        / self._sum_statistic(weights),
+                        line,
+                    )
+                # 📈 バイウェイト中分散（調整定数 9）。
+                # 中央値から 9 MAD 以上離れた値は数えない。
+                numerator = []
+                denominator = []
+                for item in target:
+                    ratio = (item - center) / (9 * mad)
+                    if abs(ratio) < 1:
+                        numerator.append(
+                            (item - center) ** 2
+                            * (1 - ratio**2) ** 4
+                        )
+                        denominator.append(
+                            (1 - ratio**2)
+                            * (1 - 5 * ratio**2)
+                        )
+                bottom = self._sum_statistic(denominator)
+                if bottom == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} は"
+                        "求められません"
+                    )
+                return self._finite_statistic(
+                    len(target)
+                    * self._sum_statistic(numerator)
+                    / bottom**2,
+                    line,
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in (
+            "tsallis_entropy",
+            "hill_number",
+            "inverse_simpson_index",
+            "berger_parker_index",
+        ):
+            # 📈 割合に直したときの散らばりの続き。対象は
+            # 0 以上の数値で合計は正。0 の要素は割合が 0 と
+            # して数えない。
+            if any(item < 0 for item in target):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "0 以上の数値だけのリストです"
+                )
+            order = None
+            if name in ("tsallis_entropy", "hill_number"):
+                order = values[1]
+                if not _is_number(order) or (
+                    isinstance(order, float)
+                    and not math.isfinite(order)
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の次数は"
+                        "有限の数値で書いてください"
+                    )
+                if order < 0 or (
+                    name == "tsallis_entropy" and order == 1
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の次数は "
+                        + (
+                            "0 以上で 1 以外にしてください"
+                            if name == "tsallis_entropy"
+                            else "0 以上で書いてください"
+                        )
+                    )
+            try:
+                total = self._sum_statistic(target)
+                if total == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の合計は"
+                        "正の数値にしてください"
+                    )
+                shares = [
+                    item / total for item in target if item > 0
+                ]
+                if name == "berger_parker_index":
+                    # 📈 一番大きい割合。1 つに集まれば 1、
+                    # 均等なら正の要素の個数の逆数になる。
+                    return self._finite_statistic(
+                        max(shares), line
+                    )
+                if name == "inverse_simpson_index":
+                    # 📈 割合の 2 乗の合計の逆数。均等に
+                    # 分かれたときに同じ散らばりになる
+                    # 種類数で、hill_number の次数 2 と
+                    # 一致する。
+                    return self._finite_statistic(
+                        1
+                        / self._sum_statistic(
+                            share**2 for share in shares
+                        ),
+                        line,
+                    )
+                if name == "hill_number":
+                    # 📈 次数に応じた有効な種類数。次数 0 は
+                    # 正の要素の個数、1 は
+                    # effective_number_of_species、2 は
+                    # inverse_simpson_index と一致する。
+                    if order == 0:
+                        return float(len(shares))
+                    if order == 1:
+                        entropy = -self._sum_statistic(
+                            share * math.log(share)
+                            for share in shares
+                        )
+                        return self._finite_statistic(
+                            math.exp(entropy), line
+                        )
+                    return self._finite_statistic(
+                        self._sum_statistic(
+                            share**order for share in shares
+                        )
+                        ** (1 / (1 - order)),
+                        line,
+                    )
+                # 📈 ツァリスエントロピー（ビット）。次数が
+                # 1 に近づくと shannon_entropy に近づく。
+                # 1 つに集まれば 0 になる。
+                return self._finite_statistic(
+                    (
+                        1
+                        - self._sum_statistic(
+                            share**order for share in shares
+                        )
+                    )
+                    / ((order - 1) * math.log(2))
+                    + 0.0,
+                    line,
                 )
             except OverflowError:
                 raise AslRuntimeError(

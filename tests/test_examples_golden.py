@@ -2201,6 +2201,23 @@ EXPECTED = {
         "AURORA: 3.0\n"
         "AURORA: 長さは 0 以上です\n"
     ),
+    "robustness.asl": (
+        "AURORA: 0.8660254037844386\n"
+        "AURORA: 0.6666666666666666\n"
+        "AURORA: 0.816496580927726\n"
+        "AURORA: 0.8571428571428571\n"
+        "AURORA: 0.9258200997725514\n"
+        "AURORA: 2.2239\n"
+        "AURORA: 3.1450739999999997\n"
+        "AURORA: 7.616775833414801\n"
+        "AURORA: 6.598662890067602\n"
+        "AURORA: 0.9016844005556022\n"
+        "AURORA: 2.82842712474619\n"
+        "AURORA: 2.6666666666666665\n"
+        "AURORA: 2.6666666666666665\n"
+        "AURORA: 0.5\n"
+        "AURORA: 次数は 1 以外です\n"
+    ),
     "signaling.asl": (
         "AURORA: 109876865\n"
         "AURORA: 2033385582\n"
