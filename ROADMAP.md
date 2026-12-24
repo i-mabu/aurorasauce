@@ -2192,3 +2192,28 @@
   長さの違うリストの対応付けと埋めた転置
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📖 Phase 114: 辞書の拡充 9
+
+- ✅ `slice_entries(dict, 開始位置, 終了位置)` /
+  `split_entries(dict, 位置)` /
+  `chunk_entries(dict, 大きさ)`：
+  範囲の抽出、2 つへの分割、大きさずつの分割
+  （位置は 0 始まりで範囲外はエラー）
+- ✅ `keys_above_value(dict, しきい値)` /
+  `keys_below_value(dict, しきい値)`：
+  値がしきい値より大きい・小さいキーの一覧
+  （同じ値のキーは含めない）
+- ✅ `remove_empty_values(dict)` /
+  `fill_missing_keys(dict, キー, 値)` /
+  `group_keys_by_type(dict)` /
+  `increment_values(dict, 足す数)`：
+  空の値の取り除き、不足キーの補充、
+  型ごとのキー集め、数値への加算
+- ✅ `value_length_counts(dict)` /
+  `total_value_length(dict)` /
+  `longest_value_key(dict)` /
+  `shortest_value_key(dict)`：
+  値の長さごとの件数、合計、最長・最短のキー
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
