@@ -2623,3 +2623,24 @@
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
 
+## 🔢 Phase 134: 整数と割合の拡充 9
+
+- ✅ `is_hendecagonal_number(整数)` /
+  `is_dodecagonal_number(整数)` /
+  `is_practical_number(整数)`：
+  十一角数・十二角数・実用数の判定
+- ✅ `hendecagonal_number(整数)` /
+  `dodecagonal_number(整数)` /
+  `pentagonal_pyramidal_number(整数)`：
+  十一角数・十二角数・五角錐数
+- ✅ `jacobsthal_lucas_number(整数)` /
+  `pell_lucas_number(整数)`：
+  ヤコブスタール・リュカ数とペル・リュカ数
+- ✅ `ratio_to_parts_per_million(比)` /
+  `parts_per_million_to_ratio(ppm)` /
+  `percent_to_parts_per_million(割合)` /
+  `parts_per_million_to_percent(ppm)` /
+  `fraction_to_parts_per_million(分子, 分母)`：
+  比・割合・分数と ppm の変換
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

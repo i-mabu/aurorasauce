@@ -8,6 +8,17 @@
 
 - 📈 統計まわりの小数の合計を `math.fsum` で求めるようにし、Python 3.11 と 3.12 以降で末尾の桁がずれないようにした（組み込みの `sum` は 3.12 から補償付き加算のため。整数だけの合計は整数のまま）。これにより Python 3.11 の CI でサンプル `examples/grading.asl` / `examples/assessing.asl` のゴールデンテストなどが失敗していた問題を解消
 
+## v2.31.0（2026-12-24）
+
+### 追加
+
+- 🔢 整数と割合の拡充 9（Phase 134）：判定は `is_hendecagonal_number(整数)` で十一角数か（0 と 1 も `true`、負の数は `false`）、`is_dodecagonal_number(整数)` で十二角数か（0 と 1 も `true`、負の数は `false`）、`is_practical_number(整数)` で自分より小さい正の整数がどれも異なる約数の和で書ける実用数か（1、2、4、6、12 は `true`、3、9、10 は `false`。0 以下は `false`、1000000000000 以下）が分かります。数列は `hendecagonal_number(整数)` で十一角数（0 番目は 0）、`dodecagonal_number(整数)` で十二角数（0 番目は 0）、`pentagonal_pyramidal_number(整数)` で五角数を積み重ねた五角錐数（0 番目は 0）が求められます（いずれも 0 から 1000000 まで）。`jacobsthal_lucas_number(整数)` でヤコブスタール・リュカ数（0 番目は 2、1 番目は 1）、`pell_lucas_number(整数)` でペル・リュカ数（0 番目も 1 番目も 2）が求められます（いずれも 0 から 10000 まで）。割合は `ratio_to_parts_per_million(比)` / `parts_per_million_to_ratio(ppm)` で比と ppm（100 万分の 1 単位。比 0.000125 は 125 ppm）、`percent_to_parts_per_million(割合)` / `parts_per_million_to_percent(ppm)` で割合と ppm（0.0125% は 125 ppm）を変換でき、`fraction_to_parts_per_million(分子, 分母)` で分数を ppm へ直せます（1/8000 は 125 ppm。分母に 0 は渡せない）。整数まわりは整数値の小数も受け付け、割合まわりは有限の数値だけを扱います。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#134）
+- 🧪 サンプル `examples/tallying_up.asl` を追加
+
+### 変更
+
+- 🔢 バージョンを `2.30.0` から `2.31.0` に更新（`asl --version` の表示も `asl 2.31.0` になる）
+
 ## v2.30.0（2026-12-24）
 
 ### 追加
