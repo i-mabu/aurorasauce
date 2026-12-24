@@ -2984,3 +2984,25 @@
   範囲の中だけの降順と隣り合う件の長さの差
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔎 Phase 152: 正規表現の拡充 11
+
+- ✅ `pattern_first_third_matches(文字列, パターン[, 指定])` /
+  `pattern_middle_third_matches(文字列, パターン[, 指定])` /
+  `pattern_last_third_matches(文字列, パターン[, 指定])`：
+  一致の 3 等分
+- ✅ `pattern_drop_shortest_matches(文字列, パターン, 個数[, 指定])` /
+  `pattern_drop_longest_matches(文字列, パターン, 個数[, 指定])` /
+  `pattern_keep_shortest_matches(文字列, パターン, 個数[, 指定])` /
+  `pattern_keep_longest_matches(文字列, パターン, 個数[, 指定])`：
+  短い・長い一致の取り除きと保持
+- ✅ `pattern_adjacent_match_length_differences(文字列, パターン[, 指定])` /
+  `pattern_reverse_sort_range_matches(文字列, パターン, 開始位置, 終了位置[, 指定])`：
+  隣り合う一致の長さの差と範囲の中だけの降順
+- ✅ `pattern_count_matches_longer_than(文字列, パターン, 境界[, 指定])` /
+  `pattern_count_matches_shorter_than(文字列, パターン, 境界[, 指定])` /
+  `pattern_gap_length_range(文字列, パターン[, 指定])` /
+  `pattern_median_gap_length(文字列, パターン[, 指定])`：
+  境界より長い・短い一致の件数と間の部分の長さの幅・中央値
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
