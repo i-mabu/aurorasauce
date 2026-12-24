@@ -2447,3 +2447,27 @@
   正・負・0 の件数と値の長さの平均
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔤 Phase 126: 文字列の拡充 11
+
+- ✅ `center_chars(文字列)` / `center_words(文字列)`：
+  中央の文字と単語の抽出
+  （奇数個なら 1 つ、偶数個なら 2 つ）
+- ✅ `every_nth_word(文字列, 間隔)` /
+  `every_nth_char(文字列, 間隔)`：
+  先頭から間隔ごとの単語・文字の抽出
+- ✅ `words_at_least_length(文字列, 長さ)` /
+  `words_at_most_length(文字列, 長さ)`：
+  長さが指定以上・以下の単語の絞り込み
+  （同じ長さの単語も含める）
+- ✅ `reverse_range_chars(文字列, 開始位置, 終了位置)` /
+  `reverse_each_word(文字列)` /
+  `sort_words_by_length(文字列)` /
+  `wrap_words(文字列, 前, 後ろ)`：
+  範囲の逆順、単語ごとの逆順、長さ順の並び替え、
+  単語の前後への文字列の追加
+- ✅ `count_vowels(文字列)` / `count_consonants(文字列)` /
+  `is_all_same_char(文字列)`：
+  英字の母音・子音の件数と同じ文字だけかの判定
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v2.22.0 |
+| バージョン | v2.23.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -773,6 +773,8 @@
 - `asl run examples/ordering.asl` による実行例
 - 📖 辞書の拡充 10（Phase 125）：検索は `keys_at_least_value(dict, しきい値)` / `keys_at_most_value(dict, しきい値)` で値がしきい値以上・以下のキーの一覧が求められます（対象は有限の数値だけの辞書で、しきい値と同じ値のキーも含め、並びは元の順）。抽出は `center_entries(dict)` で中央の組（奇数個なら真ん中の 1 組、偶数個なら真ん中の 2 組。空の辞書はエラー）、`every_nth_entry(dict, 間隔)` で先頭の組から間隔ごとの組（間隔は 1 以上）が得られます。変換は `reverse_range_entries(dict, 開始位置, 終了位置)` で開始位置から終了位置の手前までの組だけの逆順（位置は 0 始まりで範囲外はエラー）、`wrap_values(dict, 前に付ける文字列, 後ろに付ける文字列)` で文字列の値の前後への文字列の追加（付ける文字列は空でもよい）、`negate_values(dict)` / `absolute_values(dict)` / `reciprocal_values(dict)` で数値の符号の反転・絶対値・逆数への変換（対象は有限の数値だけの辞書で、0 の逆数はエラー）ができます。集計は `count_positive_values(dict)` / `count_negative_values(dict)` / `count_zero_values(dict)` で正・負・0 の値の件数（空の辞書は 0）、`average_value_length(dict)` で値の長さの平均（対象は文字列・リスト・辞書の値だけで、空の辞書はエラー）が求められます。元の辞書は変えない。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/inventorying.asl` による実行例
+- 🔤 文字列の拡充 11（Phase 126）：抽出は `center_chars(文字列)` で中央の文字（奇数個なら真ん中の 1 文字、偶数個なら真ん中の 2 文字。空の文字列はエラー）、`center_words(文字列)` で中央の単語のリスト（奇数個なら 1 個、偶数個なら 2 個。単語が無ければエラー）、`every_nth_word(文字列, 間隔)` / `every_nth_char(文字列, 間隔)` で先頭から間隔ごとの単語・文字（間隔は 1 以上）、`words_at_least_length(文字列, 長さ)` / `words_at_most_length(文字列, 長さ)` で長さが指定以上・以下の単語のリスト（長さは 0 以上で、同じ長さの単語も含め、並びは元の順）が得られます。変換は `reverse_range_chars(文字列, 開始位置, 終了位置)` で開始位置から終了位置の手前までの文字だけの逆順（位置は 0 始まりで範囲外はエラー、空の範囲は写し）、`reverse_each_word(文字列)` で単語ごとの文字の逆順、`sort_words_by_length(文字列)` で長さの短い順の単語のリスト（同じ長さは元の順）、`wrap_words(文字列, 前に付ける文字列, 後ろに付ける文字列)` で各単語の前後への文字列の追加（付ける文字列は空でもよい）ができます。判定・集計は `count_vowels(文字列)` / `count_consonants(文字列)` で英字の母音・子音の件数（y は子音、英字以外は数えない）、`is_all_same_char(文字列)` で全ての文字が同じか（1 文字は true、空の文字列は false）が求められます。単語の分け方は `split_words` と同じで、元の文字列は変えない。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/captioning.asl` による実行例
 - `asl run examples/sampling.asl` による実行例
 - `asl run examples/gauging.asl` による実行例
 - `asl run examples/identifying.asl` による実行例
