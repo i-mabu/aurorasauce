@@ -1118,6 +1118,24 @@ def run_repl(
                     "求められます。"
                 )
                 print(
+                    "is_hendecagonal_number / "
+                    "is_dodecagonal_number / "
+                    "is_practical_number(整数) で十一角数・"
+                    "十二角数・実用数の判定、"
+                    "hendecagonal_number / dodecagonal_number / "
+                    "pentagonal_pyramidal_number / "
+                    "jacobsthal_lucas_number / "
+                    "pell_lucas_number(整数) で数列の値、"
+                    "ratio_to_parts_per_million(比) / "
+                    "parts_per_million_to_ratio(ppm) で比と"
+                    "ppm の変換、"
+                    "percent_to_parts_per_million(割合) / "
+                    "parts_per_million_to_percent(ppm) で割合と"
+                    "ppm の変換、"
+                    "fraction_to_parts_per_million(分子, 分母) で"
+                    "分数を ppm へ直すことが求められます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "

@@ -907,6 +907,20 @@ _BUILTIN_ARITY = {
     "basis_points_to_fraction": 1,
     "fraction_to_per_mille": 2,
     "fraction_to_basis_points": 2,
+    # 🔢 整数と割合の拡充 9（Phase 134）。判定、数列、割合。
+    "is_hendecagonal_number": 1,
+    "is_dodecagonal_number": 1,
+    "is_practical_number": 1,
+    "hendecagonal_number": 1,
+    "dodecagonal_number": 1,
+    "pentagonal_pyramidal_number": 1,
+    "jacobsthal_lucas_number": 1,
+    "pell_lucas_number": 1,
+    "ratio_to_parts_per_million": 1,
+    "parts_per_million_to_ratio": 1,
+    "percent_to_parts_per_million": 1,
+    "parts_per_million_to_percent": 1,
+    "fraction_to_parts_per_million": 2,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -4023,6 +4037,19 @@ class Evaluator:
             "basis_points_to_fraction",
             "fraction_to_per_mille",
             "fraction_to_basis_points",
+            "is_hendecagonal_number",
+            "is_dodecagonal_number",
+            "is_practical_number",
+            "hendecagonal_number",
+            "dodecagonal_number",
+            "pentagonal_pyramidal_number",
+            "jacobsthal_lucas_number",
+            "pell_lucas_number",
+            "ratio_to_parts_per_million",
+            "parts_per_million_to_ratio",
+            "percent_to_parts_per_million",
+            "parts_per_million_to_percent",
+            "fraction_to_parts_per_million",
             "pi",
             "e",
             "tau",
@@ -24695,6 +24722,19 @@ class Evaluator:
             "basis_points_to_fraction",
             "fraction_to_per_mille",
             "fraction_to_basis_points",
+            "is_hendecagonal_number",
+            "is_dodecagonal_number",
+            "is_practical_number",
+            "hendecagonal_number",
+            "dodecagonal_number",
+            "pentagonal_pyramidal_number",
+            "jacobsthal_lucas_number",
+            "pell_lucas_number",
+            "ratio_to_parts_per_million",
+            "parts_per_million_to_ratio",
+            "percent_to_parts_per_million",
+            "parts_per_million_to_percent",
+            "fraction_to_parts_per_million",
         ):
             return self._integer_percent_builtin(name, values, line)
         if name in (
@@ -25107,6 +25147,19 @@ class Evaluator:
             "basis_points_to_fraction",
             "fraction_to_per_mille",
             "fraction_to_basis_points",
+            "is_hendecagonal_number",
+            "is_dodecagonal_number",
+            "is_practical_number",
+            "hendecagonal_number",
+            "dodecagonal_number",
+            "pentagonal_pyramidal_number",
+            "jacobsthal_lucas_number",
+            "pell_lucas_number",
+            "ratio_to_parts_per_million",
+            "parts_per_million_to_ratio",
+            "percent_to_parts_per_million",
+            "parts_per_million_to_percent",
+            "fraction_to_parts_per_million",
         ):
             return self._integer_percent4_builtin(name, values, line)
         if name in (
@@ -25429,6 +25482,19 @@ class Evaluator:
             "basis_points_to_fraction",
             "fraction_to_per_mille",
             "fraction_to_basis_points",
+            "is_hendecagonal_number",
+            "is_dodecagonal_number",
+            "is_practical_number",
+            "hendecagonal_number",
+            "dodecagonal_number",
+            "pentagonal_pyramidal_number",
+            "jacobsthal_lucas_number",
+            "pell_lucas_number",
+            "ratio_to_parts_per_million",
+            "parts_per_million_to_ratio",
+            "percent_to_parts_per_million",
+            "parts_per_million_to_percent",
+            "fraction_to_parts_per_million",
         ):
             return self._integer_percent6_builtin(name, values, line)
         if name == "percent_to_ratio":
@@ -25703,6 +25769,19 @@ class Evaluator:
             "basis_points_to_fraction",
             "fraction_to_per_mille",
             "fraction_to_basis_points",
+            "is_hendecagonal_number",
+            "is_dodecagonal_number",
+            "is_practical_number",
+            "hendecagonal_number",
+            "dodecagonal_number",
+            "pentagonal_pyramidal_number",
+            "jacobsthal_lucas_number",
+            "pell_lucas_number",
+            "ratio_to_parts_per_million",
+            "parts_per_million_to_ratio",
+            "percent_to_parts_per_million",
+            "parts_per_million_to_percent",
+            "fraction_to_parts_per_million",
         ):
             return self._integer_percent7_builtin(name, values, line)
         if name in ("percent_to_per_mille", "per_mille_to_percent"):
@@ -25858,6 +25937,19 @@ class Evaluator:
             "basis_points_to_fraction",
             "fraction_to_per_mille",
             "fraction_to_basis_points",
+            "is_hendecagonal_number",
+            "is_dodecagonal_number",
+            "is_practical_number",
+            "hendecagonal_number",
+            "dodecagonal_number",
+            "pentagonal_pyramidal_number",
+            "jacobsthal_lucas_number",
+            "pell_lucas_number",
+            "ratio_to_parts_per_million",
+            "parts_per_million_to_ratio",
+            "percent_to_parts_per_million",
+            "parts_per_million_to_percent",
+            "fraction_to_parts_per_million",
         ):
             return self._integer_percent8_builtin(name, values, line)
         if name in (
@@ -25975,6 +26067,22 @@ class Evaluator:
         # 整数まわりは整数値の小数も受け付け、割合まわりは
         # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 / 79 /
         # 90 / 101 / 112 と同じ。
+        if name in (
+            "is_hendecagonal_number",
+            "is_dodecagonal_number",
+            "is_practical_number",
+            "hendecagonal_number",
+            "dodecagonal_number",
+            "pentagonal_pyramidal_number",
+            "jacobsthal_lucas_number",
+            "pell_lucas_number",
+            "ratio_to_parts_per_million",
+            "parts_per_million_to_ratio",
+            "percent_to_parts_per_million",
+            "parts_per_million_to_percent",
+            "fraction_to_parts_per_million",
+        ):
+            return self._integer_percent9_builtin(name, values, line)
         if name in ("fraction_to_per_mille", "fraction_to_basis_points"):
             numerator = self._finite_number(values[0], line, name)
             denominator = self._finite_number(values[1], line, name)
@@ -26097,6 +26205,144 @@ class Evaluator:
         # 🔢 0 番目を 0、1 番目を 1 とし、前の値の 2 倍と
         # 2 つ前の値を足して進むペル数。
         previous, current = 0, 1
+        for _ in range(value):
+            previous, current = current, 2 * current + previous
+        return previous
+
+    def _integer_percent9_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 整数と割合の拡充 9（Phase 134）。判定、数列、割合。
+        # 整数まわりは整数値の小数も受け付け、割合まわりは
+        # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 / 79 /
+        # 90 / 101 / 112 / 123 と同じ。
+        if name == "fraction_to_parts_per_million":
+            numerator = self._finite_number(values[0], line, name)
+            denominator = self._finite_number(values[1], line, name)
+            if denominator == 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の分母に 0 は渡せません"
+                )
+            # 🔢 分数を ppm（100 万分の 1 単位）へ直す
+            # （1/8000 は 125 ppm）。
+            result = numerator / denominator * 1000000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name in (
+            "ratio_to_parts_per_million",
+            "parts_per_million_to_ratio",
+            "percent_to_parts_per_million",
+            "parts_per_million_to_percent",
+        ):
+            value = self._finite_number(values[0], line, name)
+            # 🔢 ppm は 100 万分の 1 単位で、比 0.000125 や
+            # 0.0125% はどちらも 125 ppm になる。
+            if name == "ratio_to_parts_per_million":
+                result = value * 1000000
+            elif name == "parts_per_million_to_ratio":
+                result = value / 1000000
+            elif name == "percent_to_parts_per_million":
+                result = value * 10000
+            else:
+                result = value / 10000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "is_hendecagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 72n+49 が平方数で、その平方根に 7 を足すと
+            # 18 で割り切れるなら十一角数（大きな整数でも
+            # 溢れない）。
+            root = math.isqrt(72 * value + 49)
+            return (
+                root * root == 72 * value + 49
+                and (root + 7) % 18 == 0
+            )
+        if name == "is_dodecagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 5n+4 が平方数で、その平方根に 2 を足すと
+            # 5 で割り切れるなら十二角数。
+            root = math.isqrt(5 * value + 4)
+            return (
+                root * root == 5 * value + 4
+                and (root + 2) % 5 == 0
+            )
+        if name == "is_practical_number":
+            if value <= 0:
+                return False
+            if value > 10**12:
+                raise AslRuntimeError(
+                    f"line {line}: is_practical_number の値は "
+                    "1000000000000 以下で書いてください"
+                )
+            # 🔢 実用数は、自分より小さい正の整数がどれも
+            # 異なる約数の和で書ける数（1、2、4、6、8、12 など）。
+            # 素因数を小さい順に見て、次の素数がそれまでの
+            # 約数の合計に 1 を足した値以下なら実用数になる。
+            rest = value
+            divisor_sum = 1
+            divisor = 2
+            while divisor * divisor <= rest:
+                if rest % divisor == 0:
+                    if divisor > divisor_sum + 1:
+                        return False
+                    power_sum = 1
+                    power = 1
+                    while rest % divisor == 0:
+                        rest //= divisor
+                        power *= divisor
+                        power_sum += power
+                    divisor_sum *= power_sum
+                divisor += 1 if divisor == 2 else 2
+            if rest > 1 and rest > divisor_sum + 1:
+                return False
+            return True
+        # 🔢 数列の計算は、結果が大きくなりすぎない範囲に限る。
+        limits = {
+            "hendecagonal_number": 1000000,
+            "dodecagonal_number": 1000000,
+            "pentagonal_pyramidal_number": 1000000,
+            "jacobsthal_lucas_number": 10000,
+            "pell_lucas_number": 10000,
+        }
+        limit = limits[name]
+        if not 0 <= value <= limit:
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は 0 から {limit} までで"
+                "書いてください"
+            )
+        if name == "hendecagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする十一角数。
+            return value * (9 * value - 7) // 2
+        if name == "dodecagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする十二角数。
+            return value * (5 * value - 4)
+        if name == "pentagonal_pyramidal_number":
+            # 🔢 五角数を積み重ねた五角錐数（0 番目は 0）。
+            return value * value * (value + 1) // 2
+        if name == "jacobsthal_lucas_number":
+            # 🔢 0 番目を 2、1 番目を 1 とし、前の値と
+            # 2 つ前の値の 2 倍を足して進む
+            # ヤコブスタール・リュカ数。
+            previous, current = 2, 1
+            for _ in range(value):
+                previous, current = current, current + 2 * previous
+            return previous
+        # 🔢 0 番目も 1 番目も 2 とし、前の値の 2 倍と
+        # 2 つ前の値を足して進むペル・リュカ数。
+        previous, current = 2, 2
         for _ in range(value):
             previous, current = current, 2 * current + previous
         return previous

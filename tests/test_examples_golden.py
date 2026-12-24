@@ -1840,6 +1840,24 @@ EXPECTED = {
         '"ゆず"]\n'
         "AURORA: 範囲が逆です\n"
     ),
+    "tallying_up.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 58\n"
+        "AURORA: 64\n"
+        "AURORA: 40\n"
+        "AURORA: 65\n"
+        "AURORA: 82\n"
+        "AURORA: 125.0\n"
+        "AURORA: 0.000125\n"
+        "AURORA: 125.0\n"
+        "AURORA: 0.0125\n"
+        "AURORA: 125.0\n"
+        "AURORA: 大きすぎます\n"
+    ),
     "cataloguing.asl": (
         "AURORA: key,value\negg,3\nmilk,2\n\n"
         "AURORA: egg=3\nmilk=2\n\n"
