@@ -40,11 +40,42 @@ def _child_env() -> dict[str, str]:
     return {**os.environ, "PYTHONUTF8": "1"}
 
 
+def _emit_ci_annotation(title: str, output: str) -> None:
+    # ⚙️ CI の失敗理由を注釈にも出し、ログを開かなくても
+    # 原因の末尾が読めるようにする。
+    if not os.environ.get("CI"):
+        return
+    tail = "\n".join(output.splitlines()[-30:])
+    escaped = (
+        tail.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    )
+    print(f"::error title={title}::{escaped}", flush=True)
+
+
 def run_step(*args: str) -> None:
     """コマンドを表示して実行し、失敗したらそのまま伝播させる。"""
     print(f"\n>>> {' '.join(args)}", flush=True)
     try:
-        subprocess.run(args, cwd=ROOT, check=True, env=_child_env())
+        result = subprocess.run(
+            args,
+            cwd=ROOT,
+            check=False,
+            env=_child_env(),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if result.stdout:
+            print(result.stdout, end="")
+        if result.stderr:
+            print(result.stderr, end="", file=sys.stderr)
+        if result.returncode != 0:
+            _emit_ci_annotation(
+                "verify step failed: " + " ".join(args[1:3]),
+                (result.stdout or "") + (result.stderr or ""),
+            )
+            raise SystemExit(result.returncode)
     except FileNotFoundError as error:
         raise SystemExit(
             f"❌ コマンドが見つかりません: {error.filename}\n"
@@ -85,6 +116,10 @@ def run_audit(python: str) -> None:
     if result.returncode == 0:
         print("✅ 依存関係監査が完了しました（既知の脆弱性なし）")
         return
+    _emit_ci_annotation(
+        "pip-audit failed",
+        (result.stdout or "") + (result.stderr or ""),
+    )
     if audit_found_vulnerabilities(result):
         raise SystemExit(
             "❌ 依存関係に既知の脆弱性があります。"
