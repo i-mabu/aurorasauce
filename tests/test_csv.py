@@ -86,10 +86,12 @@ def test_parse_csv_crlf_cr_and_bom(capsys, tmp_path):
 
 
 def test_parse_csv_quoted_comma_quote_and_newline(capsys, tmp_path):
-    (tmp_path / "memo.csv").write_text(
-        '名前,メモ\n卵,"冷蔵庫, 上段"\n牛乳,"彼は""新鮮""と言った"\n'
-        '砂糖,"1行目\n2行目"\n',
-        encoding="utf-8",
+    (tmp_path / "memo.csv").write_bytes(
+        (
+            '名前,メモ\n卵,"冷蔵庫, 上段"\n'
+            '牛乳,"彼は""新鮮""と言った"\n'
+            '砂糖,"1行目\n2行目"\n'
+        ).encode("utf-8")
     )
 
     out = _run(

@@ -2771,6 +2771,8 @@ _FLOAT_TOKEN = re.compile(r"-?\d+\.\d+(?:[eE][+-]?\d+)?")
 
 
 def _normalize_floats(text: str) -> str:
+    # 🧪 パスの区切り（Windows の「\\」）も「/」にそろえる。
+    text = text.replace("\\", "/")
     return _FLOAT_TOKEN.sub(
         lambda match: format(float(match.group()), ".12g"), text
     )

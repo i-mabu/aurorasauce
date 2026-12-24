@@ -4200,8 +4200,13 @@ class Evaluator:
         # 別ファイルのレシピ内エラー）はそのままにする。
         if display is None:
             return message
+        # 📚 置換文字列にパス（Windows の「\\U」など）が入ると
+        # 正規表現のエスケープとして誤読されるため関数で返す。
         return re.sub(
-            r"^line (\d+):", f"{display}:\\1:", message, count=1
+            r"^line (\d+):",
+            lambda match: f"{display}:{match.group(1)}:",
+            message,
+            count=1,
         )
 
     def _define_recipe(self, statement: RecipeDef) -> None:
@@ -4331,7 +4336,13 @@ class Evaluator:
                 )
             return target.pop()
         if name in _FILE_BUILTINS:
-            return self._file_builtin(name, values, line)
+            result = self._file_builtin(name, values, line)
+            if name in ("read_file", "read_lines"):
+                # 📁 ファイルの中身はそのまま返す。
+                return result
+            # 📁 パスの文字列は OS によらず「/」区切りで返す
+            # （Windows の「\\」もそろえる。入力はどちらでも読める）。
+            return self._normalize_path_result(result)
         if name in _LIST_BUILTINS:
             return self._list_builtin(name, values, line)
         if name in _STATISTICS_BUILTINS:
@@ -21330,6 +21341,21 @@ class Evaluator:
             position += 3
         return bytes(data)
 
+    @staticmethod
+    def _is_absolute_path_text(text: str) -> bool:
+        # 📁 「/」始まりも OS によらず絶対パスとして扱う
+        # （Windows の Path はドライブ文字が無いと相対扱い）。
+        return Path(text).is_absolute() or text.startswith(("/", "\\"))
+
+    @classmethod
+    def _normalize_path_result(cls, result: object) -> object:
+        # 📁 パス結果の区切りを「/」にそろえる（リストの中も）。
+        if isinstance(result, str):
+            return result.replace("\\", "/")
+        if isinstance(result, list):
+            return [cls._normalize_path_result(item) for item in result]
+        return result
+
     # 📌 ファイルの読み書き（Phase 12）と操作の拡充（Phase 25）
     def _file_builtin(
         self, name: str, values: list[object], line: int
@@ -21340,14 +21366,14 @@ class Evaluator:
         # 内容は UTF-8 の文字列で、改行変換はしない（バイト列の
         # まま読み書きするので、書いた内容をそのまま読み戻せる）。
         # 📁 パス操作（Phase 34）は文字列だけを扱い、ファイルや
-        # フォルダの実在は確かめない。区切りは実行環境の流儀で
-        # 読み、結果もその流儀で返す。
+        # フォルダの実在は確かめない。区切りは「/」でも「\\」でも
+        # 読み、結果は OS によらず「/」区切りで返す。
         if name == "join_path":
             parts = [
                 self._require_path(value, line, name) for value in values
             ]
             for part in parts[1:]:
-                if Path(part).is_absolute():
+                if self._is_absolute_path_text(part):
                     raise AslRuntimeError(
                         f"line {line}: {name} の 2 つ目以降のパスは"
                         "絶対パスにできません"
@@ -21384,7 +21410,7 @@ class Evaluator:
                 ):
                     return target.name[:-1]
                 return target.stem
-            return target.is_absolute()
+            return self._is_absolute_path_text(values[0])
         # 📁 パスの形だけを扱う拡充（Phase 40）。実在は確かめず、
         # 区切りは実行環境の流儀で読んで返す。
         if name in ("path_parts", "normalize_path"):
@@ -22080,9 +22106,9 @@ class Evaluator:
         start_text = self._require_path(
             values[1], line, "relative_path"
         )
-        if Path(target_text).is_absolute() != Path(
-            start_text
-        ).is_absolute():
+        if self._is_absolute_path_text(
+            target_text
+        ) != self._is_absolute_path_text(start_text):
             raise AslRuntimeError(
                 f"line {line}: relative_path は絶対パス同士か"
                 "相対パス同士で書いてください"
@@ -22144,7 +22170,7 @@ class Evaluator:
                 else str(Path(parent, stripped.name))
             )
         if name == "is_relative_path":
-            return not target.is_absolute()
+            return not self._is_absolute_path_text(target_text)
         if name == "is_hidden_path":
             return any(
                 part.startswith(".") and part not in (".", "..")
@@ -22174,9 +22200,9 @@ class Evaluator:
             other_text = self._require_path(values[1], line, name)
             other_normalized = os.path.normpath(other_text)
             if name == "common_path":
-                if target.is_absolute() != Path(
-                    other_text
-                ).is_absolute():
+                if self._is_absolute_path_text(
+                    target_text
+                ) != self._is_absolute_path_text(other_text):
                     raise AslRuntimeError(
                         f"line {line}: common_path は絶対パス同士か"
                         "相対パス同士で書いてください"
@@ -22191,7 +22217,9 @@ class Evaluator:
                         "比べられません"
                     ) from None
                 return common or "."
-            if target.is_absolute() != Path(other_text).is_absolute():
+            if self._is_absolute_path_text(
+                target_text
+            ) != self._is_absolute_path_text(other_text):
                 return False
             if name == "is_same_path":
                 return normalized == other_normalized
@@ -22286,7 +22314,9 @@ class Evaluator:
             return ["" if parent == "." else parent, target.name]
         if name == "is_path_root":
             normalized = os.path.normpath(target_text)
-            return bool(target.anchor) and normalized == target.anchor
+            return normalized in ("/", "\\") or (
+                bool(target.anchor) and normalized == target.anchor
+            )
         if not target.name or target.name in (".", ".."):
             raise AslRuntimeError(
                 f"line {line}: {name} のパスには名前が必要です"

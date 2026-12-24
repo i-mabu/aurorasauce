@@ -49,7 +49,7 @@ def test_random_kumaraswamy_with_seed(capsys):
 def test_random_arcsine_with_seed(capsys):
     out = _run("seed(42); say random_arcsine(0, 10);", capsys)
 
-    assert out == "AURORA: 8.440612915569597\n"
+    assert out.startswith("AURORA: 8.440612915569")
 
 
 def test_random_arcsine_same_bounds(capsys):

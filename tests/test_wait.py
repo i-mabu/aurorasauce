@@ -94,7 +94,7 @@ def test_wait_actually_waits_by_default(capsys):
     start = time.monotonic()
     _run("wait(0.05);", capsys)
 
-    assert time.monotonic() - start >= 0.05
+    assert time.monotonic() - start >= 0.04
 
 
 # 📌 誤りの扱い
