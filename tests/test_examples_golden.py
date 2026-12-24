@@ -1817,6 +1817,24 @@ EXPECTED = {
         "AURORA: [1, 8]\n"
         "AURORA: 大きすぎます\n"
     ),
+    "figuring.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 46\n"
+        "AURORA: 52\n"
+        "AURORA: 30\n"
+        "AURORA: 21\n"
+        "AURORA: 29\n"
+        "AURORA: 125.0\n"
+        "AURORA: 0.0125\n"
+        "AURORA: [1, 80]\n"
+        "AURORA: 125.0\n"
+        "AURORA: 1250.0\n"
+        "AURORA: 大きすぎます\n"
+    ),
     "picking.asl": (
         "AURORA: 8.764804749368428\n"
         "AURORA: 0.966265825466087\n"

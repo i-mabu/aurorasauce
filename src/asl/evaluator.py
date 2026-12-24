@@ -843,6 +843,20 @@ _BUILTIN_ARITY = {
     "ratio_to_per_mille": 1,
     "per_mille_to_ratio": 1,
     "per_mille_to_fraction": 1,
+    # 🔢 整数と割合の拡充 8（Phase 123）。判定、数列、割合。
+    "is_nonagonal_number": 1,
+    "is_decagonal_number": 1,
+    "is_semiprime_number": 1,
+    "nonagonal_number": 1,
+    "decagonal_number": 1,
+    "square_pyramidal_number": 1,
+    "jacobsthal_number": 1,
+    "pell_number": 1,
+    "ratio_to_basis_points": 1,
+    "basis_points_to_ratio": 1,
+    "basis_points_to_fraction": 1,
+    "fraction_to_per_mille": 2,
+    "fraction_to_basis_points": 2,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -3707,6 +3721,19 @@ class Evaluator:
             "ratio_to_per_mille",
             "per_mille_to_ratio",
             "per_mille_to_fraction",
+            "is_nonagonal_number",
+            "is_decagonal_number",
+            "is_semiprime_number",
+            "nonagonal_number",
+            "decagonal_number",
+            "square_pyramidal_number",
+            "jacobsthal_number",
+            "pell_number",
+            "ratio_to_basis_points",
+            "basis_points_to_ratio",
+            "basis_points_to_fraction",
+            "fraction_to_per_mille",
+            "fraction_to_basis_points",
             "pi",
             "e",
             "tau",
@@ -22270,6 +22297,19 @@ class Evaluator:
             "ratio_to_per_mille",
             "per_mille_to_ratio",
             "per_mille_to_fraction",
+            "is_nonagonal_number",
+            "is_decagonal_number",
+            "is_semiprime_number",
+            "nonagonal_number",
+            "decagonal_number",
+            "square_pyramidal_number",
+            "jacobsthal_number",
+            "pell_number",
+            "ratio_to_basis_points",
+            "basis_points_to_ratio",
+            "basis_points_to_fraction",
+            "fraction_to_per_mille",
+            "fraction_to_basis_points",
         ):
             return self._integer_percent_builtin(name, values, line)
         if name in (
@@ -22669,6 +22709,19 @@ class Evaluator:
             "ratio_to_per_mille",
             "per_mille_to_ratio",
             "per_mille_to_fraction",
+            "is_nonagonal_number",
+            "is_decagonal_number",
+            "is_semiprime_number",
+            "nonagonal_number",
+            "decagonal_number",
+            "square_pyramidal_number",
+            "jacobsthal_number",
+            "pell_number",
+            "ratio_to_basis_points",
+            "basis_points_to_ratio",
+            "basis_points_to_fraction",
+            "fraction_to_per_mille",
+            "fraction_to_basis_points",
         ):
             return self._integer_percent4_builtin(name, values, line)
         if name in (
@@ -22978,6 +23031,19 @@ class Evaluator:
             "ratio_to_per_mille",
             "per_mille_to_ratio",
             "per_mille_to_fraction",
+            "is_nonagonal_number",
+            "is_decagonal_number",
+            "is_semiprime_number",
+            "nonagonal_number",
+            "decagonal_number",
+            "square_pyramidal_number",
+            "jacobsthal_number",
+            "pell_number",
+            "ratio_to_basis_points",
+            "basis_points_to_ratio",
+            "basis_points_to_fraction",
+            "fraction_to_per_mille",
+            "fraction_to_basis_points",
         ):
             return self._integer_percent6_builtin(name, values, line)
         if name == "percent_to_ratio":
@@ -23239,6 +23305,19 @@ class Evaluator:
             "ratio_to_per_mille",
             "per_mille_to_ratio",
             "per_mille_to_fraction",
+            "is_nonagonal_number",
+            "is_decagonal_number",
+            "is_semiprime_number",
+            "nonagonal_number",
+            "decagonal_number",
+            "square_pyramidal_number",
+            "jacobsthal_number",
+            "pell_number",
+            "ratio_to_basis_points",
+            "basis_points_to_ratio",
+            "basis_points_to_fraction",
+            "fraction_to_per_mille",
+            "fraction_to_basis_points",
         ):
             return self._integer_percent7_builtin(name, values, line)
         if name in ("percent_to_per_mille", "per_mille_to_percent"):
@@ -23381,6 +23460,22 @@ class Evaluator:
         # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 / 79 /
         # 90 / 101 と同じ。
         if name in (
+            "is_nonagonal_number",
+            "is_decagonal_number",
+            "is_semiprime_number",
+            "nonagonal_number",
+            "decagonal_number",
+            "square_pyramidal_number",
+            "jacobsthal_number",
+            "pell_number",
+            "ratio_to_basis_points",
+            "basis_points_to_ratio",
+            "basis_points_to_fraction",
+            "fraction_to_per_mille",
+            "fraction_to_basis_points",
+        ):
+            return self._integer_percent8_builtin(name, values, line)
+        if name in (
             "percent_to_basis_points",
             "basis_points_to_percent",
             "ratio_to_per_mille",
@@ -23486,6 +23581,140 @@ class Evaluator:
         # 🔢 球を平面で切ったときの最大の分け数
         # （切らないときは 1 つ）。
         return (value**3 + 5 * value + 6) // 6
+
+
+    def _integer_percent8_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 整数と割合の拡充 8（Phase 123）。判定、数列、割合。
+        # 整数まわりは整数値の小数も受け付け、割合まわりは
+        # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 / 79 /
+        # 90 / 101 / 112 と同じ。
+        if name in ("fraction_to_per_mille", "fraction_to_basis_points"):
+            numerator = self._finite_number(values[0], line, name)
+            denominator = self._finite_number(values[1], line, name)
+            if denominator == 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の分母に 0 は渡せません"
+                )
+            # 🔢 分数をパーミル（1000 分率）やベーシスポイント
+            # （1% の 100 分の 1）へ直す（1/8 は 125‰、1250）。
+            scale = 1000 if name == "fraction_to_per_mille" else 10000
+            result = numerator / denominator * scale
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name in (
+            "ratio_to_basis_points",
+            "basis_points_to_ratio",
+            "basis_points_to_fraction",
+        ):
+            value = self._finite_number(values[0], line, name)
+            if name == "basis_points_to_fraction":
+                # 🔢 表示と同じ十進の形から分数に直す
+                # （125 は 1/80）。per_mille_to_fraction と同じ。
+                decimal_value = Decimal(str(value)) / 10000
+                numerator, denominator = (
+                    decimal_value.as_integer_ratio()
+                )
+                divisor = math.gcd(numerator, denominator)
+                return [numerator // divisor, denominator // divisor]
+            # 🔢 比 0.0125 は 125 ベーシスポイントになる。
+            if name == "ratio_to_basis_points":
+                result = value * 10000
+            else:
+                result = value / 10000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "is_nonagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 56n+25 が平方数で、その平方根に 5 を足すと
+            # 14 で割り切れるなら九角数（大きな整数でも溢れない）。
+            root = math.isqrt(56 * value + 25)
+            return (
+                root * root == 56 * value + 25
+                and (root + 5) % 14 == 0
+            )
+        if name == "is_decagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 16n+9 が平方数で、その平方根に 3 を足すと
+            # 8 で割り切れるなら十角数。
+            root = math.isqrt(16 * value + 9)
+            return (
+                root * root == 16 * value + 9
+                and (root + 3) % 8 == 0
+            )
+        if name == "is_semiprime_number":
+            if value <= 1:
+                return False
+            if value > 10**12:
+                raise AslRuntimeError(
+                    f"line {line}: is_semiprime_number の値は "
+                    "1000000000000 以下で書いてください"
+                )
+            # 🔢 重複も数えた素因数がちょうど 2 個なら半素数
+            # （4 は 2×2、6 は 2×3 で半素数、8 や 30 は違う）。
+            rest = value
+            factors = 0
+            divisor = 2
+            while divisor * divisor <= rest:
+                while rest % divisor == 0:
+                    factors += 1
+                    rest //= divisor
+                    if factors > 2:
+                        return False
+                divisor += 1 if divisor == 2 else 2
+            if rest > 1:
+                factors += 1
+            return factors == 2
+        # 🔢 数列の計算は、結果が大きくなりすぎない範囲に限る。
+        limits = {
+            "nonagonal_number": 1000000,
+            "decagonal_number": 1000000,
+            "square_pyramidal_number": 1000000,
+            "jacobsthal_number": 10000,
+            "pell_number": 10000,
+        }
+        limit = limits[name]
+        if not 0 <= value <= limit:
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は 0 から {limit} までで"
+                "書いてください"
+            )
+        if name == "nonagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする九角数。
+            return value * (7 * value - 5) // 2
+        if name == "decagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする十角数。
+            return value * (4 * value - 3)
+        if name == "square_pyramidal_number":
+            # 🔢 四角い底を積み重ねた四角錐数（0 番目は 0）。
+            return value * (value + 1) * (2 * value + 1) // 6
+        if name == "jacobsthal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とし、前の値と
+            # 2 つ前の値の 2 倍を足して進むヤコブスタール数。
+            previous, current = 0, 1
+            for _ in range(value):
+                previous, current = current, current + 2 * previous
+            return previous
+        # 🔢 0 番目を 0、1 番目を 1 とし、前の値の 2 倍と
+        # 2 つ前の値を足して進むペル数。
+        previous, current = 0, 1
+        for _ in range(value):
+            previous, current = current, 2 * current + previous
+        return previous
 
     @staticmethod
     def _divisor_sum(target: int) -> int:

@@ -1012,6 +1012,23 @@ def run_repl(
                     "分数へ直すことが求められます。"
                 )
                 print(
+                    "is_nonagonal_number / is_decagonal_number / "
+                    "is_semiprime_number(整数) で九角数・十角数・"
+                    "素数 2 つの積の判定、"
+                    "nonagonal_number / decagonal_number / "
+                    "square_pyramidal_number / jacobsthal_number / "
+                    "pell_number(整数) で数列の値、"
+                    "ratio_to_basis_points(比) / "
+                    "basis_points_to_ratio(ベーシスポイント) で"
+                    "比とベーシスポイントの変換、"
+                    "basis_points_to_fraction(ベーシスポイント) で"
+                    "ベーシスポイントを分数へ、"
+                    "fraction_to_per_mille(分子, 分母) / "
+                    "fraction_to_basis_points(分子, 分母) で分数を"
+                    "パーミルやベーシスポイントへ直すことが"
+                    "求められます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "
