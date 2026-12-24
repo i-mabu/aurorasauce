@@ -1541,6 +1541,22 @@ _BUILTIN_ARITY = {
     "count_ini_sections": 1,
     "count_toml_keys": 1,
     "toml_sections": 1,
+    # 🧾 データ形式の拡充 9（Phase 129）。キーと値・クエリ
+    # 文字列と JSON Lines、TOML と CSV の変換、キー・値の
+    # 抽出と件数の集計。CSV の区切り文字は省略できる。
+    "key_values_to_json_lines": 1,
+    "json_lines_to_key_values": 1,
+    "query_string_to_json_lines": 1,
+    "json_lines_to_query_string": 1,
+    "toml_to_csv": (1, 2),
+    "csv_to_toml": (1, 2),
+    "query_string_keys": 1,
+    "key_values_keys": 1,
+    "toml_section_keys": 2,
+    "json_lines_values": 2,
+    "count_query_string_pairs": 1,
+    "count_key_values": 1,
+    "count_toml_sections": 1,
     # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
     # 使う辞書のリスト（records）の 2 形式。Phase 41 で区切り
     # 文字を 2 番目の引数で指定できるようにした（省略時は
@@ -3738,6 +3754,19 @@ class Evaluator:
             "count_ini_sections",
             "count_toml_keys",
             "toml_sections",
+            "key_values_to_json_lines",
+            "json_lines_to_key_values",
+            "query_string_to_json_lines",
+            "json_lines_to_query_string",
+            "toml_to_csv",
+            "csv_to_toml",
+            "query_string_keys",
+            "key_values_keys",
+            "toml_section_keys",
+            "json_lines_values",
+            "count_query_string_pairs",
+            "count_key_values",
+            "count_toml_sections",
         ):
             return self._data_format_builtin(name, values, line)
         if name in _PATTERN_BUILTINS:
@@ -12349,6 +12378,221 @@ class Evaluator:
         # 🧾 Phase 118 ではキーと値・クエリ文字列・INI と
         # CSV / JSON Lines の変換、見出し・キー・セクションの
         # 抽出と集計を足した。
+        # 🧾 Phase 129 ではキーと値・クエリ文字列と
+        # JSON Lines、TOML と CSV の変換、キー・値の抽出と
+        # 件数の集計を足した。
+        if name in (
+            "key_values_to_json_lines",
+            "query_string_to_json_lines",
+            "query_string_keys",
+            "key_values_keys",
+            "count_query_string_pairs",
+            "count_key_values",
+        ):
+            text = self._require_string(values[0], line, name)
+            parsed_pairs = (
+                self._parse_key_values(text, line)
+                if name
+                in (
+                    "key_values_to_json_lines",
+                    "key_values_keys",
+                    "count_key_values",
+                )
+                else self._parse_query_string(text, line)
+            )
+            if name in ("query_string_keys", "key_values_keys"):
+                return list(parsed_pairs.keys())
+            if name in (
+                "count_query_string_pairs",
+                "count_key_values",
+            ):
+                return len(parsed_pairs)
+            return self._check_data_text_result(
+                "".join(
+                    f"{self._dump_json(record, line)}\n"
+                    for record in (
+                        {"key": key, "value": value}
+                        for key, value in parsed_pairs.items()
+                    )
+                ),
+                line,
+                name,
+            )
+        if name in (
+            "json_lines_to_key_values",
+            "json_lines_to_query_string",
+        ):
+            text = self._require_string(values[0], line, name)
+            converted_pairs: dict[str, str] = {}
+            for index, item in enumerate(
+                self._parse_json_lines_text(text, line), start=1
+            ):
+                if not isinstance(item, dict) or set(item) != {
+                    "key",
+                    "value",
+                }:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の {index} 件目は"
+                        "key・value の辞書で書いてください"
+                    )
+                key = item["key"]
+                value = item["value"]
+                if not isinstance(key, str) or not isinstance(
+                    value, str
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の {index} 件目の"
+                        "key・value は文字列で書いてください"
+                    )
+                if name == "json_lines_to_key_values":
+                    if not self._is_data_key(key):
+                        raise AslRuntimeError(
+                            f"line {line}: {name} のキー "
+                            f"'{key}' は使えません"
+                        )
+                    if value != value.strip():
+                        raise AslRuntimeError(
+                            f"line {line}: {name} のキー "
+                            f"'{key}' の値の前後に空白は"
+                            "入れられません"
+                        )
+                elif not key or any(
+                    ord(char) < 32 or ord(char) == 127
+                    for char in key
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のキーは"
+                        "空や書けない文字にできません"
+                    )
+                if key in converted_pairs:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} のキー '{key}' が"
+                        "重なっています"
+                    )
+                converted_pairs[key] = value
+            if name == "json_lines_to_key_values":
+                return self._to_key_values(converted_pairs, line)
+            return self._to_query_string(converted_pairs, line)
+        if name in ("toml_to_csv", "csv_to_toml"):
+            delimiter = self._csv_delimiter(name, values, line)
+            text = self._require_string(values[0], line, name)
+            if name == "toml_to_csv":
+                parsed_toml = self._parse_toml(text, line)
+                fields = [["section", "key", "value"]]
+                for section, entries in parsed_toml.items():
+                    if not isinstance(entries, dict):
+                        raise AslRuntimeError(
+                            f"line {line}: toml_to_csv の "
+                            f"'{section}' は表（辞書）で"
+                            "書いてください"
+                        )
+                    if not entries:
+                        fields.append([section, "", ""])
+                    for key, value in entries.items():
+                        if isinstance(value, (list, dict)):
+                            raise AslRuntimeError(
+                                f"line {line}: toml_to_csv の"
+                                f"セクション '{section}' のキー "
+                                f"'{key}' の値は文字列か数値か"
+                                "真偽値だけです"
+                            )
+                        fields.append(
+                            [
+                                section,
+                                key,
+                                self._csv_field(
+                                    value,
+                                    line,
+                                    name,
+                                    len(fields) + 1,
+                                    3,
+                                ),
+                            ]
+                        )
+                return self._check_data_text_result(
+                    self._csv_text(fields, delimiter), line, name
+                )
+            rows = [
+                row
+                for row, _ in self._parse_csv_rows(
+                    text, line, delimiter
+                )
+            ]
+            if not rows or rows[0] != ["section", "key", "value"]:
+                raise AslRuntimeError(
+                    f"line {line}: csv_to_toml の見出しは"
+                    "section,key,value で書いてください"
+                )
+            converted_toml: dict[str, dict[str, str]] = {}
+            for section, key, value in rows[1:]:
+                if not self._is_ini_section(section):
+                    raise AslRuntimeError(
+                        f"line {line}: csv_to_toml の"
+                        f"セクション名 '{section}' は使えません"
+                    )
+                entries = converted_toml.setdefault(section, {})
+                if not key:
+                    if value:
+                        raise AslRuntimeError(
+                            f"line {line}: csv_to_toml のキーが"
+                            "空の行は値も空にしてください"
+                        )
+                    continue
+                if not self._is_data_key(key):
+                    raise AslRuntimeError(
+                        f"line {line}: csv_to_toml のキー "
+                        f"'{key}' は使えません"
+                    )
+                if key in entries:
+                    raise AslRuntimeError(
+                        f"line {line}: csv_to_toml のセクション "
+                        f"'{section}' のキー '{key}' が"
+                        "重なっています"
+                    )
+                entries[key] = value
+            return self._to_toml(converted_toml, line)
+        if name == "toml_section_keys":
+            text = self._require_string(values[0], line, name)
+            section = self._require_string(values[1], line, name)
+            parsed_toml = self._parse_toml(text, line)
+            entries = parsed_toml.get(section)
+            if not isinstance(entries, dict):
+                raise AslRuntimeError(
+                    f"line {line}: toml_section_keys の表 "
+                    f"'{section}' はありません"
+                )
+            return list(entries.keys())
+        if name == "json_lines_values":
+            text = self._require_string(values[0], line, name)
+            key = self._require_string(values[1], line, name)
+            if not key:
+                raise AslRuntimeError(
+                    f"line {line}: json_lines_values のキーは"
+                    "空にできません"
+                )
+            extracted: list[object] = []
+            for index, item in enumerate(
+                self._parse_json_lines_text(text, line), start=1
+            ):
+                if not isinstance(item, dict):
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_values の "
+                        f"{index} 件目は辞書で書いてください"
+                    )
+                if key not in item:
+                    raise AslRuntimeError(
+                        f"line {line}: json_lines_values の "
+                        f"{index} 件目にキー '{key}' はありません"
+                    )
+                extracted.append(item[key])
+            return extracted
+        if name == "count_toml_sections":
+            text = self._require_string(values[0], line, name)
+            return sum(
+                1
+                for value in self._parse_toml(text, line).values()
+                if isinstance(value, dict)
+            )
         if name in (
             "key_values_to_csv",
             "csv_to_key_values",

@@ -402,6 +402,18 @@ def run_repl(
                     "toml_sections で集計ができます。"
                 )
                 print(
+                    "key_values_to_json_lines / "
+                    "json_lines_to_key_values でキーと値の行と "
+                    "JSON Lines、query_string_to_json_lines / "
+                    "json_lines_to_query_string でクエリ文字列と "
+                    "JSON Lines、toml_to_csv / csv_to_toml で "
+                    "TOML と CSV の変換、query_string_keys / "
+                    "key_values_keys / toml_section_keys / "
+                    "json_lines_values でキーと値の取り出し、"
+                    "count_query_string_pairs / count_key_values / "
+                    "count_toml_sections で集計ができます。"
+                )
+                print(
                     "pattern_matches(文字列, パターン) で正規表現の"
                     "一致確認、pattern_find / pattern_find_all / "
                     "pattern_groups で取り出し、pattern_replace で"

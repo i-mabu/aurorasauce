@@ -1747,6 +1747,24 @@ EXPECTED = {
         "AURORA: 0QmIN\n"
         "AURORA: バイト数が範囲外です\n"
     ),
+    "archiving.asl": (
+        'AURORA: {"key": "egg", "value": "3"}\n'
+        '{"key": "milk", "value": "2"}\n\n'
+        "AURORA: egg=3\nmilk=2\n\n"
+        'AURORA: {"key": "egg", "value": "3"}\n'
+        '{"key": "note", "value": "egg box"}\n\n'
+        "AURORA: egg=3&note=egg+box\n"
+        "AURORA: section,key,value\npantry,egg,3\nfridge,,\n\n"
+        'AURORA: [pantry]\negg = "3"\n\n[fridge]\n\n'
+        'AURORA: ["egg", "milk"]\n'
+        'AURORA: ["egg", "milk"]\n'
+        'AURORA: ["egg"]\n'
+        'AURORA: ["egg", "milk"]\n'
+        "AURORA: 2\n"
+        "AURORA: 2\n"
+        "AURORA: 2\n"
+        "AURORA: 見出しが違います\n"
+    ),
     "cataloguing.asl": (
         "AURORA: key,value\negg,3\nmilk,2\n\n"
         "AURORA: egg=3\nmilk=2\n\n"
