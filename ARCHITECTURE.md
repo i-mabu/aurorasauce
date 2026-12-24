@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99 + Phase 100 + Phase 101 + Phase 102 + Phase 103 + Phase 104 + Phase 105 + Phase 106 + Phase 107 + Phase 108）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99 + Phase 100 + Phase 101 + Phase 102 + Phase 103 + Phase 104 + Phase 105 + Phase 106 + Phase 107 + Phase 108 + Phase 109）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -1937,6 +1937,33 @@
   （`try` / `rescue` で受け止められる）。対話モードでも
   同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
+- 組み込みレシピ `hash_shake128(文字列[, バイト数])` /
+  `hash_shake256(文字列[, バイト数])` /
+  `hmac_blake2s(文字列, 鍵)` / `hmac_blake2b(文字列, 鍵)` /
+  `encode_base45(文字列)` / `decode_base45(文字列)` /
+  `is_valid_base45(文字列)` / `encode_base62(文字列)` /
+  `decode_base62(文字列)` / `is_valid_base62(文字列)` /
+  `base45_to_hex(文字列)` / `hex_to_base45(文字列)` /
+  `base62_to_hex(文字列)` / `hex_to_base62(文字列)`：
+  符号化とハッシュの拡充 7。SHAKE は出力の長さを
+  バイト数（1 から 512 まで、省略時は 32）で指定し、
+  結果はその 2 倍の桁数の小文字 16 進数で、短い
+  出力は長い出力の先頭と一致する。BLAKE2 の HMAC は
+  64 / 128 桁で、`hmac_matches` の方式にも
+  `"blake2s"` / `"blake2b"` を書ける。Base45 は
+  QR コード向けの 45 文字で 2 バイトを 3 文字・
+  余った 1 バイトを 2 文字にし、空白も使う文字の
+  1 つなので復号では前後の空白を取り除かず、組の値が
+  収まらない形と 1 文字だけ余る形は受け付けない。
+  Base62 は数字・大文字・小文字だけを使い、先頭の
+  0 バイトを 0 の並びとして残し、全体を 1 つの数として
+  変換するため対象は 4096 バイトまでにする。
+  16 進数との変換は文字列に戻さずバイト列のまま
+  形だけ変え、判定は中身が文字列として読めるかまでは
+  見ない。形の違う入力や引数の個数違いは行番号付きの
+  日本語実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合は
+  そちらが優先される。予約語ではない
 - 組み込みレシピ `pattern_matches_at(文字列, パターン, 位置)` /
   `pattern_any_line_matches` / `pattern_all_lines_match` /
   `pattern_group_count(パターン)` /
