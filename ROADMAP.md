@@ -2235,3 +2235,25 @@
   最長・最短の行、長さのリスト、単語の種類数
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📅 Phase 116: 日付と時刻の拡充 9
+
+- ✅ `is_first_day_of_quarter(日付)` /
+  `is_last_day_of_quarter(日付)` / `is_leap_day(日付)`：
+  四半期の初め・終わりと、うるう日の判定
+- ✅ `add_decades(日付, 足す数)` /
+  `decades_between(日付, 日付)`：
+  年代（10 年）の加減と、まるごとの年代の差
+- ✅ `days_in_fiscal_quarter(日付)` /
+  `days_remaining_in_fiscal_quarter(日付)` /
+  `business_days_in_fiscal_quarter(日付)` /
+  `weekend_days_in_fiscal_quarter(日付)`：
+  年度の四半期の日数・残り日数・営業日と週末の日数
+- ✅ `weekday_count_in_half_year(日付, 曜日番号)` /
+  `weekday_count_in_fiscal_year(日付, 曜日番号)`：
+  半期と年度の曜日の数
+- ✅ `start_of_fiscal_half_year(日付)` /
+  `end_of_fiscal_half_year(日付)`：
+  年度の半期の初めと終わり
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
