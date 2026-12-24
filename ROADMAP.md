@@ -2919,3 +2919,24 @@
   境界より長い・短い件数と文字コード範囲内の文字・件数
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📅 Phase 149: 日付と時刻の拡充 12
+
+- ✅ `is_first_day_of_decade(日付)` /
+  `is_last_day_of_decade(日付)` /
+  `is_first_day_of_century(日付)` /
+  `is_last_day_of_century(日付)`：
+  年代と世紀の初め・終わりの判定
+- ✅ `is_same_decade(日付, 日付)` /
+  `is_same_century(日付, 日付)`：
+  同じ年代・世紀かの判定
+- ✅ `start_of_century(日付)` / `end_of_century(日付)` /
+  `days_in_century(日付)` /
+  `days_remaining_in_century(日付)`：
+  世紀の初めと終わり・日数・残り日数
+- ✅ `business_days_in_century(日付)` /
+  `weekend_days_in_century(日付)` /
+  `weekday_count_in_century(日付, 曜日番号)`：
+  世紀の営業日と週末の日数・曜日の数
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
