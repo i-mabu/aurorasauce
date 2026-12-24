@@ -1855,6 +1855,23 @@ EXPECTED = {
         "AURORA: 1.0\n"
         "AURORA: 足りません\n"
     ),
+    "gauging.asl": (
+        "AURORA: [[3, 1], [6, 1], [7, 1], [8, 2], [9, 1], "
+        "[10, 1], [20, 1]]\n"
+        "AURORA: 2\n"
+        "AURORA: 37.5\n"
+        "AURORA: 37.5\n"
+        "AURORA: 62.5\n"
+        "AURORA: [7, 8, 8, 9]\n"
+        "AURORA: [7, 7, 8, 7, 9, 8, 9, 9]\n"
+        "AURORA: [1.0, 1.0, 1.0]\n"
+        "AURORA: [1.0, 1.0, 1.0]\n"
+        "AURORA: [7, 5]\n"
+        "AURORA: [0.0, 1.0, 2.6666666666666665]\n"
+        "AURORA: [0.0, 1.0, 1.632993161855452]\n"
+        "AURORA: 0.41666666666666663\n"
+        "AURORA: 範囲が逆です\n"
+    ),
     "surveying.asl": (
         "AURORA: [6, 8, 7, 9, 8, 10]\n"
         "AURORA: [21, 24, 24, 27]\n"

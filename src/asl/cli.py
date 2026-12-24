@@ -877,6 +877,22 @@ def run_repl(
                     "(list, list) で大小の割合が求められます。"
                 )
                 print(
+                    "frequency_table(list) で値ごとの個数、"
+                    "mode_count(list) で最頻値の個数、"
+                    "percentage_below / percentage_above"
+                    "(list, 境界) で境界より小さい・大きい割合、"
+                    "percentage_between(list, 下限, 上限) で"
+                    "範囲に入る割合、trimmed_values / "
+                    "winsorized_values(list, 割合) で両端を"
+                    "取り除いた・寄せた値、rolling_variance / "
+                    "rolling_standard_deviation / rolling_range"
+                    "(list, 窓の大きさ) で移動するばらつき、"
+                    "cumulative_variance / "
+                    "cumulative_standard_deviation(list) で累積の"
+                    "ばらつき、hoover_index(list) で均等に"
+                    "するために移す割合が求められます。"
+                )
+                print(
                     "divide_trunc(a, b) で 0 の側へ切り捨てる除算、"
                     "sign(数値) で符号、clamp(値, 下限, 上限) で"
                     "範囲への収め、between(値, 下限, 上限) で"

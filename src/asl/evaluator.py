@@ -1864,6 +1864,22 @@ _BUILTIN_ARITY = {
     "kolmogorov_smirnov_statistic": 2,
     "wasserstein_distance": 2,
     "common_language_effect_size": 2,
+    # 📈 統計の拡充 9（Phase 121）。度数表・境界に対する
+    # 割合・刈り込みとウィンザー化・移動と累積のばらつき・
+    # 偏りの指数。
+    "frequency_table": 1,
+    "mode_count": 1,
+    "percentage_below": 2,
+    "percentage_above": 2,
+    "percentage_between": 3,
+    "trimmed_values": 2,
+    "winsorized_values": 2,
+    "rolling_variance": 2,
+    "rolling_standard_deviation": 2,
+    "rolling_range": 2,
+    "cumulative_variance": 1,
+    "cumulative_standard_deviation": 1,
+    "hoover_index": 1,
     "args": 0,
     "env": (1, 2),
     "has_env": 1,
@@ -2010,6 +2026,19 @@ _STATISTICS_BUILTINS = frozenset(
         "kolmogorov_smirnov_statistic",
         "wasserstein_distance",
         "common_language_effect_size",
+        "frequency_table",
+        "mode_count",
+        "percentage_below",
+        "percentage_above",
+        "percentage_between",
+        "trimmed_values",
+        "winsorized_values",
+        "rolling_variance",
+        "rolling_standard_deviation",
+        "rolling_range",
+        "cumulative_variance",
+        "cumulative_standard_deviation",
+        "hoover_index",
     }
 )
 
@@ -6089,6 +6118,198 @@ class Evaluator:
                         ]
                     )
                 return result
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in ("frequency_table", "mode_count"):
+            # 📈 値ごとの個数を値の小さい順に [値, 個数] の組で
+            # 返す度数表と、最頻値の個数。1 と 1.0 は同じ値
+            # として数える。
+            counts: dict[int | float, int] = {}
+            for item in target:
+                counts[item] = counts.get(item, 0) + 1
+            if name == "mode_count":
+                return max(counts.values())
+            return [
+                [value, counts[value]]
+                for value in sorted(counts)
+            ]
+        if name in (
+            "percentage_below",
+            "percentage_above",
+            "percentage_between",
+        ):
+            bounds = []
+            for value in values[1:]:
+                if not _is_number(value) or (
+                    isinstance(value, float)
+                    and not math.isfinite(value)
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の境界は"
+                        "有限の数値で書いてください"
+                    )
+                bounds.append(value)
+            if name == "percentage_between" and (
+                bounds[0] > bounds[1]
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: percentage_between の下限は"
+                    "上限以下にしてください"
+                )
+            # 📈 境界より小さい・大きい割合と、下限から上限まで
+            # （両端を含む）に入る割合。0 から 100 の百分率で、
+            # 境界と等しい値は小さい・大きいには数えない。
+            if name == "percentage_below":
+                count = sum(
+                    1 for item in target if item < bounds[0]
+                )
+            elif name == "percentage_above":
+                count = sum(
+                    1 for item in target if item > bounds[0]
+                )
+            else:
+                count = sum(
+                    1
+                    for item in target
+                    if bounds[0] <= item <= bounds[1]
+                )
+            return count / len(target) * 100
+        if name in ("trimmed_values", "winsorized_values"):
+            percent = values[1]
+            if not _is_number(percent) or (
+                isinstance(percent, float)
+                and not math.isfinite(percent)
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の割合は"
+                    "有限の数値で書いてください"
+                )
+            if percent < 0 or percent >= 50:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の割合は "
+                    "0 以上 50 未満で書いてください"
+                )
+            # 📈 両端から切り取る・寄せる個数は trimmed_mean /
+            # winsorized_mean と同じく割合から切り捨てで決める。
+            # trimmed_values は小さい順の中央だけを返し、
+            # winsorized_values は元の順のまま残る端の値へ寄せる。
+            cut = math.floor(len(ordered) * percent / 100)
+            if name == "trimmed_values":
+                if cut == 0:
+                    return list(ordered)
+                return ordered[cut : len(ordered) - cut]
+            if cut == 0:
+                return list(target)
+            low = ordered[cut]
+            high = ordered[-cut - 1]
+            return [
+                min(max(item, low), high) for item in target
+            ]
+        if name in (
+            "rolling_variance",
+            "rolling_standard_deviation",
+            "rolling_range",
+        ):
+            window = self._require_integer(
+                values[1], line, name, "窓の大きさ"
+            )
+            if window < 1 or window > len(target):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の窓の大きさは "
+                    "1 以上で要素数以下にしてください"
+                )
+            # 📈 先頭から窓を 1 つずつずらした母集団の分散・
+            # 標準偏差・範囲（最大 - 最小）のリスト。結果の
+            # 個数は要素数 - 窓の大きさ + 1 で、窓が 1 なら
+            # 分散と標準偏差と範囲は全部 0。
+            try:
+                result = []
+                for start in range(len(target) - window + 1):
+                    part = target[start : start + window]
+                    if name == "rolling_range":
+                        value = max(part) - min(part)
+                    else:
+                        mean = sum(part) / window
+                        value = sum(
+                            (item - mean) ** 2 for item in part
+                        ) / window
+                        if (
+                            name
+                            == "rolling_standard_deviation"
+                        ):
+                            value = math.sqrt(value)
+                    result.append(
+                        self._finite_statistic(value, line)
+                    )
+                return result
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in (
+            "cumulative_variance",
+            "cumulative_standard_deviation",
+        ):
+            # 📈 先頭からその位置までの母集団の分散・標準偏差を
+            # 順に返す。最初の値はばらつきが無いので 0 で、
+            # 最後の値は全体の variance /
+            # standard_deviation と一致する。
+            try:
+                result = []
+                for end in range(1, len(target) + 1):
+                    part = target[:end]
+                    mean = sum(part) / end
+                    value = sum(
+                        (item - mean) ** 2 for item in part
+                    ) / end
+                    if (
+                        name
+                        == "cumulative_standard_deviation"
+                    ):
+                        value = math.sqrt(value)
+                    result.append(
+                        self._finite_statistic(value, line)
+                    )
+                return result
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "hoover_index":
+            # 📈 均等な分け方にするために移す必要のある割合
+            # （フーバー指数）。全部同じなら 0、1 つに集まる
+            # ほど 1 に近づく。0 以上の数値だけが対象。
+            if any(item < 0 for item in target):
+                raise AslRuntimeError(
+                    f"line {line}: hoover_index できるのは"
+                    "0 以上の数値だけのリストです"
+                )
+            try:
+                total = sum(target)
+                if total == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: hoover_index の合計は"
+                        "正の数値にしてください"
+                    )
+                result = (
+                    sum(
+                        abs(
+                            item / total
+                            - 1 / len(target)
+                        )
+                        for item in target
+                    )
+                    / 2
+                )
+                return max(
+                    0.0,
+                    min(
+                        1.0,
+                        self._finite_statistic(result, line),
+                    ),
+                )
             except OverflowError:
                 raise AslRuntimeError(
                     f"line {line}: 計算結果が大きすぎます"
