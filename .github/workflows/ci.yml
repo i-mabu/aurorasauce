@@ -9,16 +9,17 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  # ⚙️ main への連続 push で途中コミットの CI が未検証のまま
-  # 消えないよう、キャンセルは PR のみに限定する。
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   verify:
     name: ✅ ${{ matrix.os }} / Python ${{ matrix.python-version }} テスト・Lint・監査・Build
     runs-on: ${{ matrix.os }}
+    # ⚙️ 同時実行の単位は OS・版ごとにする（macOS のキュー待ちで
+    # 他 OS の検証まで止まらないように）。main への連続 push で
+    # 途中コミットの CI が未検証のまま消えないよう、キャンセルは
+    # PR のみに限定する。
+    concurrency:
+      group: ci-${{ github.ref }}-${{ matrix.os }}-${{ matrix.python-version }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
