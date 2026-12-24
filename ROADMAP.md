@@ -1849,3 +1849,34 @@
   文字列に戻さない形同士の変換
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📈 Phase 99: 統計の拡充 7
+
+- ✅ `rolling_sum(list, 窓の大きさ)` /
+  `rolling_minimum(list, 窓の大きさ)` /
+  `rolling_maximum(list, 窓の大きさ)` /
+  `rolling_median(list, 窓の大きさ)`：窓を 1 つずつ
+  ずらした合計・最小・最大・中央値（窓は 1 以上で
+  要素数以下）
+- ✅ `quantiles(list, 分ける数)`：小さい順に等分する
+  境目の値（分ける数は 2 から 10000 まで。2 なら
+  中央値だけ、4 なら四分位数と同じ）
+- ✅ `min_max_normalize(list)` /
+  `robust_z_scores(list)`：最小 0・最大 1 への正規化と、
+  中央値と中央絶対偏差による外れ値に強い標準化
+  （一定の値だけなら全部 0）
+- ✅ `quartile_coefficient_of_dispersion(list)` /
+  `mean_difference(list)`：四分位数の散らばり
+  （0 以上の数値だけ）と、全ての組の差の平均
+  （組の数は 1000000 まで）
+- ✅ `weighted_median(list, 重み)`：重みの半分へ初めて
+  届いた値（重みは 0 以上・合計は正・同じ長さ）
+- ✅ `chebyshev_distance(list, list)` /
+  `minkowski_distance(list, list, 指数)`：差の最大と、
+  指数で形の変わる距離（指数は 1 以上。同じ長さが必要）
+- ✅ `theil_sen_slope(list, list)` /
+  `gamma_correlation(list, list)`：2 点ずつの傾きの
+  中央値と、同点を数えない順位相関
+  （組の数は 1000000 まで）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

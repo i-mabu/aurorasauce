@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -1603,6 +1603,39 @@
   （`try` / `rescue` で受け止められる）。対話モードでも
   同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
+- 組み込みレシピ `rolling_sum(list, 窓の大きさ)` /
+  `rolling_minimum(list, 窓の大きさ)` /
+  `rolling_maximum(list, 窓の大きさ)` /
+  `rolling_median(list, 窓の大きさ)` /
+  `quantiles(list, 分ける数)` /
+  `min_max_normalize(list)` / `robust_z_scores(list)` /
+  `quartile_coefficient_of_dispersion(list)` /
+  `mean_difference(list)` /
+  `weighted_median(list, 重み)` /
+  `chebyshev_distance(list, list)` /
+  `minkowski_distance(list, list, 指数)` /
+  `theil_sen_slope(list, list)` /
+  `gamma_correlation(list, list)`：統計の拡充 7。
+  移動集計は窓を 1 つずつずらした合計・最小・最大・
+  中央値で、窓は 1 以上で要素数以下。分位数は等分する
+  境目の値で、分ける数は 2 から 10000 まで（2 なら
+  中央値だけ、4 なら四分位数と同じ）。正規化は最小値を
+  0・最大値を 1 にそろえ、頑健な標準化は中央値を 0・
+  中央絶対偏差の 1.4826 倍を 1 にそろえる（一定の値
+  だけなら全部 0、中央絶対偏差が 0 でばらつきがあれば
+  知らせる）。四分位数の散らばりは 0 以上の数値だけが
+  対象で 0 から 1 の範囲、平均差は同じ要素同士の 0 も
+  数えた全ての組の差の平均。重み付き中央値は重みの
+  半分へ初めて届いた値（重みは 0 以上・合計は正・
+  同じ長さ）。距離は差の最大と、指数 1 以上で形の
+  変わる距離（同じ長さが必要）。傾きは 2 点ずつの組の
+  傾きの中央値で横軸が同じ組は数えず、順位相関は
+  同点の組を数えない（どちらも組の数は 1000000 まで）。
+  対象は数値だけの空でないリストで、元のリストは
+  変えない。形の違う入力や引数の個数違いは行番号付きの
+  日本語実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合は
+  そちらが優先される。予約語ではない
 - 組み込みレシピ `hmac_sha3_224(文字列, 鍵)` /
   `hmac_sha3_384(文字列, 鍵)` /
   `hmac_sha512_224(文字列, 鍵)` /
