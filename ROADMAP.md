@@ -2386,3 +2386,23 @@
   先頭・末尾だけの逆順
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔢 Phase 123: 整数と割合の拡充 8
+
+- ✅ `is_nonagonal_number(整数)` / `is_decagonal_number(整数)` /
+  `is_semiprime_number(整数)`：
+  九角数・十角数・半素数の判定
+- ✅ `nonagonal_number(整数)` / `decagonal_number(整数)` /
+  `square_pyramidal_number(整数)`：
+  九角数・十角数・四角錐数
+- ✅ `jacobsthal_number(整数)` / `pell_number(整数)`：
+  ヤコブスタール数・ペル数
+- ✅ `ratio_to_basis_points(比)` /
+  `basis_points_to_ratio(ベーシスポイント)` /
+  `basis_points_to_fraction(ベーシスポイント)`：
+  比とベーシスポイントの変換と分数への変換
+- ✅ `fraction_to_per_mille(分子, 分母)` /
+  `fraction_to_basis_points(分子, 分母)`：
+  分数からパーミル・ベーシスポイントへの変換
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
