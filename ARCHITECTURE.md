@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -749,6 +749,38 @@
   元の辞書は変えず、値の比べ方は `==` と同じ。
   形の違う入力や引数の個数違いは行番号付きの
   日本語実行エラー（`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した場合は
+  そちらが優先される。予約語ではない
+- 組み込みレシピ `starts_with_any(文字列, 候補)` /
+  `ends_with_any(文字列, 候補)` /
+  `first_unique_char(文字列)` /
+  `last_unique_char(文字列)` /
+  `alternating_case(文字列)` / `rot13_text(文字列)` /
+  `caesar_shift(文字列, ずらす数)` /
+  `mask_text(文字列[, 残す文字数])` /
+  `remove_empty_lines(文字列)` / `sort_lines(文字列)` /
+  `unique_lines(文字列)` / `is_pangram(文字列)` /
+  `is_isogram(文字列)`：文字列の拡充 8。
+  候補のどれかで始まるか・終わるかの判定（候補は
+  空でない文字列のリスト。空のリストは `false`）、
+  1 回だけ現れる最初・最後の文字の抽出（大文字
+  小文字と空白もそのまま数え、無ければ空の文字列）、
+  文字だけを小文字・大文字の順に交互にそろえる変換
+  （文字でないものはそのまま残し、順番も進めない）、
+  ASCII のアルファベットだけの ROT13 とシーザー
+  ずらし（大文字小文字は保ち、それ以外はそのまま。
+  ずらす数は 26 で割った余りで考え、負の数も可）、
+  先頭と末尾を残した伏せ字（残す文字数は省略時 1、
+  0 以上。残す分で全体が覆われる短さなら全部を
+  伏せる）、空行の除去（空白だけの行も含む）と
+  文字コード順の並び替えと最初に現れた行を残した
+  重複の除去による行の整理（`split_lines` と同じ
+  分け方で改行でつなぎ直す）、パングラムと
+  アイソグラムの判定（大文字小文字は区別しない。
+  アイソグラムは文字でないものを数えず、文字が
+  無ければ `true`）。
+  形の違う入力や引数の個数違いは行番号付きの日本語
+  実行エラー（`try` / `rescue` で受け止められる）。
   対話モードでも同じ。同名のレシピを定義した場合は
   そちらが優先される。予約語ではない
 - 組み込みレシピ `dot_case(文字列)` /
