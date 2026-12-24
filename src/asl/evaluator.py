@@ -21609,6 +21609,19 @@ class Evaluator:
         if name in ("list_files_with_extension", "count_entries"):
             return self._file_expansion5(name, values, path, path_text, line)
         if name == "is_executable_path":
+            if os.name == "nt":
+                # 📁 Windows には実行ビットが無く os.access は
+                # 常に true になるため、実行できる拡張子で判定する。
+                extensions = {
+                    item.lower()
+                    for item in os.environ.get(
+                        "PATHEXT", ".COM;.EXE;.BAT;.CMD"
+                    ).split(";")
+                }
+                return (
+                    path.is_file()
+                    and path.suffix.lower() in extensions
+                )
             return os.access(path, os.X_OK)
         if name == "is_broken_symlink":
             return path.is_symlink() and not path.exists()

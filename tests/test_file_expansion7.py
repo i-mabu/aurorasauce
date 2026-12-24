@@ -8,6 +8,7 @@ count_folders / extension_counts を、字句解析から評価・
 CLI・対話モードまで通して確認する。
 """
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -98,7 +99,8 @@ def test_contract_home_path(capsys):
 
 # 📌 判定と重ならない名前
 def test_judgement_and_unique_path(capsys, tmp_path, monkeypatch):
-    script = tmp_path / "run.sh"
+    # 📁 Windows は実行できる拡張子（.bat など）で判定する。
+    script = tmp_path / ("run.bat" if os.name == "nt" else "run.sh")
     script.write_text("#!/bin/sh\n", encoding="utf-8")
     script.chmod(0o755)
     memo = tmp_path / "memo.txt"
