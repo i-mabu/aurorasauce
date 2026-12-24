@@ -545,6 +545,23 @@ _BUILTIN_ARITY = {
     "shortest_key": 1,
     "sum_squares_values": 1,
     "root_mean_square_values": 1,
+    # 📖 辞書の拡充 9（Phase 114）。範囲・位置・大きさでの
+    # 抽出、しきい値でのキー検索、空の値の取り除き、不足
+    # キーの補充、型ごとのキー集め、数値への加算、値の
+    # 長さの集計。
+    "slice_entries": 3,
+    "split_entries": 2,
+    "chunk_entries": 2,
+    "keys_above_value": 2,
+    "keys_below_value": 2,
+    "remove_empty_values": 1,
+    "fill_missing_keys": 3,
+    "group_keys_by_type": 1,
+    "increment_values": 2,
+    "value_length_counts": 1,
+    "total_value_length": 1,
+    "longest_value_key": 1,
+    "shortest_value_key": 1,
     "first": 1,
     "last": 1,
     "take": 2,
@@ -2570,6 +2587,19 @@ _COLLECTION_BUILTINS = frozenset(
         "shortest_key",
         "sum_squares_values",
         "root_mean_square_values",
+        "slice_entries",
+        "split_entries",
+        "chunk_entries",
+        "keys_above_value",
+        "keys_below_value",
+        "remove_empty_values",
+        "fill_missing_keys",
+        "group_keys_by_type",
+        "increment_values",
+        "value_length_counts",
+        "total_value_length",
+        "longest_value_key",
+        "shortest_value_key",
         "first",
         "last",
         "take",
@@ -7232,6 +7262,22 @@ class Evaluator:
             "root_mean_square_values",
         ):
             return self._dict_expansion8_builtin(name, values, line)
+        if name in (
+            "slice_entries",
+            "split_entries",
+            "chunk_entries",
+            "keys_above_value",
+            "keys_below_value",
+            "remove_empty_values",
+            "fill_missing_keys",
+            "group_keys_by_type",
+            "increment_values",
+            "value_length_counts",
+            "total_value_length",
+            "longest_value_key",
+            "shortest_value_key",
+        ):
+            return self._dict_expansion9_builtin(name, values, line)
         target = self._require_list(values[0], line, name)
         if name in ("first", "last"):
             if not target:
@@ -10063,6 +10109,183 @@ class Evaluator:
                 f"line {line}: {name} の結果が大きすぎます"
             )
         return result
+
+    def _dict_expansion9_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 辞書の拡充 9（Phase 114）。抽出・変換・集計の
+        # どれも元の辞書は変えず、新しい辞書・リストや値を
+        # 返す。中身の値は参照で受け渡し、範囲外の指定や形の
+        # 違う入力は行番号付き日本語エラーにする。
+        target = self._require_dict(values[0], line, name)
+        items = list(target.items())
+        if name == "slice_entries":
+            # 📖 slice_list と同じ流儀で、開始位置から終了位置
+            # の手前までを取り出す。範囲外は知らせる。
+            start = self._require_integer(
+                values[1], line, name, "開始位置"
+            )
+            end = self._require_integer(
+                values[2], line, name, "終了位置"
+            )
+            if start < 0:
+                raise AslRuntimeError(
+                    f"line {line}: slice_entries の開始位置は "
+                    "0 以上で書いてください"
+                )
+            if start > end:
+                raise AslRuntimeError(
+                    f"line {line}: slice_entries の開始位置は"
+                    "終了位置以下で書いてください"
+                )
+            if end > len(items):
+                raise AslRuntimeError(
+                    f"line {line}: slice_entries の終了位置 "
+                    f"{end} は範囲外です"
+                    f"（組は {len(items)} 個です）"
+                )
+            return dict(items[start:end])
+        if name == "split_entries":
+            # 📖 split_at と同じ流儀で、位置の組は後ろ側に
+            # 入る。0 なら前が空、組の数と同じなら後ろが空。
+            position = self._require_integer(
+                values[1], line, name, "位置"
+            )
+            if position < 0 or position > len(items):
+                raise AslRuntimeError(
+                    f"line {line}: split_entries の位置 "
+                    f"{position} は範囲外です"
+                    f"（組は {len(items)} 個です）"
+                )
+            return [
+                dict(items[:position]),
+                dict(items[position:]),
+            ]
+        if name == "chunk_entries":
+            # 📖 chunk と同じ流儀で、指定した大きさずつに
+            # 分ける。空の辞書は空のリストになる。
+            size = self._require_integer(
+                values[1], line, name, "大きさ"
+            )
+            if size < 1:
+                raise AslRuntimeError(
+                    f"line {line}: chunk_entries の大きさは "
+                    "1 以上で書いてください"
+                )
+            return [
+                dict(items[start : start + size])
+                for start in range(0, len(items), size)
+            ]
+        if name in ("keys_above_value", "keys_below_value"):
+            # 📖 対象は有限の数値だけの辞書。しきい値と
+            # 同じ値のキーはどちらにも含めない。並びは
+            # 元の順のまま。
+            threshold = values[1]
+            if not _is_number(threshold) or not math.isfinite(
+                threshold
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: {name} のしきい値は"
+                    "有限の数値で書いてください"
+                )
+            numbers = self._numeric_dict_values(target, line, name)
+            if name == "keys_above_value":
+                return [
+                    key
+                    for key, value in numbers.items()
+                    if value > threshold
+                ]
+            return [
+                key
+                for key, value in numbers.items()
+                if value < threshold
+            ]
+        if name == "remove_empty_values":
+            # 📖 空の文字列・リスト・辞書の組だけを取り除く。
+            # 0 と false は空ではないので残す。
+            return {
+                key: value
+                for key, value in items
+                if not (
+                    isinstance(value, (str, list, dict))
+                    and len(value) == 0
+                )
+            }
+        if name == "fill_missing_keys":
+            # 📖 キーの並びにあって辞書に無いキーだけを、
+            # 書いた順に末尾へ足す。重なった指定は 1 回分。
+            wanted = self._require_key_list(values[1], line, name)
+            result = dict(target)
+            for key in wanted:
+                if key not in result:
+                    result[key] = values[2]
+            return result
+        if name == "group_keys_by_type":
+            # 📖 型の名前は type_of と同じ日本語の名前で、
+            # 型は最初に現れた順、キーは元の順のまま。
+            # 空の辞書は空の辞書になる。
+            grouped: dict[str, list[str]] = {}
+            for key, value in items:
+                type_name = self._type_builtin("type_of", value)
+                assert isinstance(type_name, str)
+                grouped.setdefault(type_name, []).append(key)
+            return grouped
+        if name == "increment_values":
+            # 📖 scale_values の加算版。対象は有限の数値だけ
+            # の辞書で、足す数も有限の数値。結果があふれたら
+            # 知らせる。
+            amount = values[1]
+            if not _is_number(amount) or not math.isfinite(amount):
+                raise AslRuntimeError(
+                    f"line {line}: increment_values の足す数は"
+                    "有限の数値で書いてください"
+                )
+            numbers = self._numeric_dict_values(target, line, name)
+            result: dict[str, object] = {}
+            for key, value in numbers.items():
+                total = value + amount
+                if isinstance(total, float) and not math.isfinite(
+                    total
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: increment_values の"
+                        f"キー '{key}' の結果が大きすぎます"
+                    )
+                result[key] = total
+            return result
+        # 📖 value_length_counts / total_value_length /
+        # longest_value_key / shortest_value_key。対象は
+        # 長さのある値（文字列・リスト・辞書）だけ。
+        lengths: dict[str, int] = {}
+        for key, value in items:
+            if not isinstance(value, (str, list, dict)):
+                raise AslRuntimeError(
+                    f"line {line}: {name} のキー '{key}' の値は"
+                    "文字列・リスト・辞書で書いてください"
+                )
+            lengths[key] = len(value)
+        if name == "value_length_counts":
+            # 📖 key_length_counts と同じく、長さの文字列表現
+            # をキーにして短い順に返す。空の辞書は空の辞書。
+            counts: dict[int, int] = {}
+            for length in lengths.values():
+                counts[length] = counts.get(length, 0) + 1
+            return {
+                str(length): counts[length]
+                for length in sorted(counts)
+            }
+        if name == "total_value_length":
+            return sum(lengths.values())
+        # 📖 同じ長さのキーが複数あれば、先に現れたものを
+        # 返す。空の辞書は知らせる。
+        if not lengths:
+            raise AslRuntimeError(
+                f"line {line}: 空の辞書の{name}は"
+                "取り出せません"
+            )
+        if name == "longest_value_key":
+            return max(lengths, key=lambda key: lengths[key])
+        return min(lengths, key=lambda key: lengths[key])
 
     @staticmethod
     def _round_dict_value(

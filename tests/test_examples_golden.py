@@ -1694,6 +1694,23 @@ EXPECTED = {
         "AURORA: 0QmIN\n"
         "AURORA: バイト数が範囲外です\n"
     ),
+    "stocktaking.asl": (
+        'AURORA: {"milk": 2, "sugar": 1}\n'
+        'AURORA: [{"egg": 3}, {"milk": 2, "sugar": 1}]\n'
+        'AURORA: [{"egg": 3, "milk": 2}, {"sugar": 1}]\n'
+        'AURORA: ["egg", "milk"]\n'
+        'AURORA: ["sugar"]\n'
+        'AURORA: {"egg": 3}\n'
+        'AURORA: {"egg": 3, "milk": 0, "sugar": 0}\n'
+        'AURORA: {"数値": ["egg"], "文字列": ["name"], '
+        '"真偽値": ["fresh"]}\n'
+        'AURORA: {"egg": 13, "milk": 12}\n'
+        'AURORA: {"1": 1, "2": 1, "3": 1}\n'
+        "AURORA: 5\n"
+        "AURORA: egg\n"
+        "AURORA: milk\n"
+        "AURORA: 位置が範囲外です\n"
+    ),
     "reshuffling.asl": (
         "AURORA: [30, 10, 30]\n"
         "AURORA: [20]\n"

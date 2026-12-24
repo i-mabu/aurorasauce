@@ -1122,6 +1122,23 @@ def run_repl(
                     "元の辞書は変わりません。"
                 )
                 print(
+                    "slice_entries(dict, 開始位置, 終了位置) で"
+                    "範囲の抽出、split_entries(dict, 位置) で"
+                    "2 つへの分割、chunk_entries(dict, 大きさ) "
+                    "で大きさずつの分割、keys_above_value / "
+                    "keys_below_value(dict, しきい値) で値が"
+                    "しきい値より大きい・小さいキー、"
+                    "remove_empty_values(dict) で空の値の"
+                    "取り除き、fill_missing_keys(dict, キー, 値) "
+                    "で不足キーの補充、group_keys_by_type(dict) "
+                    "で型ごとのキー集め、increment_values"
+                    "(dict, 足す数) で数値への加算、"
+                    "value_length_counts / total_value_length / "
+                    "longest_value_key / shortest_value_key"
+                    "(dict) で値の長さの集計ができます。"
+                    "元の辞書は変わりません。"
+                )
+                print(
                     "count_lines / count_words(文字列) で行数・"
                     "単語数、find_last_text(文字列, 部分) で最後の"
                     "出現位置、replace_times(文字列, 探す, 置き換え, "
