@@ -2813,3 +2813,25 @@
   `effective_number_of_species(list)`：割合の散らばり
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🎲 Phase 144: 乱数の拡充 11
+
+- ✅ `random_lindley(率)` /
+  `random_pert(下限, 最頻値, 上限)` /
+  `random_trapezoidal(下限, 左の最頻値, 右の最頻値, 上限)`：
+  リンドレー分布・PERT 分布・台形分布
+- ✅ `random_benford()` /
+  `random_discrete_weibull(残る割合, 形)` /
+  `random_discrete_laplace(確率)`：
+  先頭の数字と整数の分布
+- ✅ `random_folded_normal(平均, 標準偏差)` /
+  `random_truncated_laplace(位置, 尺度, 下限, 上限)`：
+  折り返し正規分布と範囲だけに出るラプラス分布
+- ✅ `random_shuffle_even(list)` /
+  `random_shuffle_odd(list)` /
+  `random_shuffle_pairs(list)` /
+  `random_permute_blocks(list, 大きさ)`：
+  位置・組・塊ごとの並び替え
+- ✅ `random_tournament(list)`：勝ち残りの抽選
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
