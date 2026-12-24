@@ -1802,3 +1802,28 @@
   現れた順に取り出す
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔎 Phase 97: 正規表現の拡充 6
+
+- ✅ `pattern_has_at_least(文字列, パターン, 件数)` /
+  `pattern_has_at_most(文字列, パターン, 件数)` /
+  `pattern_has_exactly(文字列, パターン, 件数)`：一致の
+  件数の判定（件数は 0 以上）
+- ✅ `pattern_sort_matches(文字列, パターン)` /
+  `pattern_reverse_matches(文字列, パターン)`：一致の
+  文字コード順の並び替えと、現れた順の逆順
+- ✅ `pattern_matches_min_length(文字列, パターン, 長さ)` /
+  `pattern_matches_max_length(文字列, パターン, 長さ)`：
+  長さが指定以上・以下の一致の抽出（両端を含む）
+- ✅ `pattern_gaps(文字列, パターン)` /
+  `pattern_gap_lengths(文字列, パターン)`：一致と一致の
+  間の部分とその長さ（外側は含めない）
+- ✅ `pattern_before_last(文字列, パターン)` /
+  `pattern_after_last(文字列, パターン)`：最後の一致の
+  前・後ろ（一致が無ければ前は全体、後ろは空）
+- ✅ `pattern_named_group_all(文字列, パターン, 名前)`：
+  全ての一致の名前付きグループ（無い名前はエラー）
+- ✅ `pattern_remove_lines_matching(文字列, パターン)`：
+  一致する行の取り除き（分け方は `split_lines` と同じ）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
