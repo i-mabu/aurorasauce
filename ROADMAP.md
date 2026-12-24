@@ -2021,3 +2021,25 @@
   四半期の初めと終わり
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📁 Phase 106: ファイルとパスの拡充 8
+
+- ✅ `is_older_file(パス, パス)` /
+  `is_smaller_file(パス, パス)`：古い・小さい
+  ファイルかの比較
+- ✅ `has_same_name(パス, パス)` /
+  `is_path_ancestor(パス, パス)`：名前の一致と
+  祖先関係の判定
+- ✅ `path_part(パス, 位置)` /
+  `drop_first_path_part(パス)` /
+  `drop_last_path_part(パス)` /
+  `reverse_path_parts(パス)` /
+  `take_path_parts(パス, 個数)`：部分の取り出しと
+  先頭・末尾の取り除き、逆順、先頭からの抽出
+- ✅ `list_empty_files([フォルダ])` /
+  `count_empty_files([フォルダ])` /
+  `average_file_size([フォルダ])` /
+  `extension_total_sizes([フォルダ])`：空ファイルの
+  一覧と件数、直下の大きさの平均と拡張子別の合計
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
