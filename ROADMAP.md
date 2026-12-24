@@ -2168,3 +2168,27 @@
   比とパーミルの変換、パーミルから分数への変換
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧺 Phase 113: リストの拡充 9
+
+- ✅ `take_at_indices(list, 位置)` /
+  `drop_at_indices(list, 位置)` /
+  `replace_at_indices(list, 位置, 値)`：
+  位置の並びでの抽出・取り除き・置き換え
+  （抽出は書いた順で重なりもその回数だけ）
+- ✅ `move_element(list, 位置, 位置)` /
+  `remove_values(list, 値)` /
+  `keep_values(list, 値)`：要素の移動と、
+  値の並びでの取り除き・残し
+- ✅ `count_runs(list)` /
+  `longest_run_length(list)` /
+  `shortest_run_length(list)`：
+  連続した同じ値の件数と最長・最短
+- ✅ `most_common_values(list)` /
+  `least_common_values(list)`：
+  最も多い・少ない個数の値（同点も全部）
+- ✅ `zip_longest_lists(list, list, 値)` /
+  `transpose_padded(list, 値)`：
+  長さの違うリストの対応付けと埋めた転置
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
