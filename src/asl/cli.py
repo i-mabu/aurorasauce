@@ -1074,6 +1074,17 @@ def run_repl(
                     "is_isogram で判定ができます。"
                 )
                 print(
+                    "find_any / find_last_any / count_any(文字列, "
+                    "候補) で候補の検索、replace_any(文字列, 候補, "
+                    "置き換え) / remove_any / split_any で候補による"
+                    "置き換え・取り除き・分割、trim_chars / "
+                    "trim_left_chars / trim_right_chars(文字列, 文字) "
+                    "で指定した文字の取り除き、"
+                    "hiragana_to_katakana / katakana_to_hiragana で"
+                    "かなの変換、is_hiragana / is_katakana で判定が"
+                    "できます。"
+                )
+                print(
                     "is_valid_date / is_valid_datetime(文字列) で"
                     "日付・日時の形の判定、is_before / is_after / "
                     "is_same_day で前後と同日の判定、"

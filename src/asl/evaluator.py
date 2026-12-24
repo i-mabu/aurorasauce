@@ -398,6 +398,22 @@ _BUILTIN_ARITY = {
     "unique_lines": 1,
     "is_pangram": 1,
     "is_isogram": 1,
+    # 🔤 文字列の拡充 9（Phase 104）。候補リストによる検索・
+    # 置き換え・分割、指定した文字の取り除き、ひらがなと
+    # カタカナの変換と判定。
+    "find_any": 2,
+    "find_last_any": 2,
+    "count_any": 2,
+    "replace_any": 3,
+    "remove_any": 2,
+    "split_any": 2,
+    "trim_chars": 2,
+    "trim_left_chars": 2,
+    "trim_right_chars": 2,
+    "hiragana_to_katakana": 1,
+    "katakana_to_hiragana": 1,
+    "is_hiragana": 1,
+    "is_katakana": 1,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -4023,6 +4039,124 @@ class Evaluator:
                 char.lower() for char in text if char.isalpha()
             ]
             return len(letters) == len(set(letters))
+        if name in (
+            "find_any",
+            "find_last_any",
+            "count_any",
+            "replace_any",
+            "remove_any",
+            "split_any",
+        ):
+            candidates = self._require_candidates(
+                values[1], line, name
+            )
+            # 🔤 候補は重複を取り除き、左から重ならないように
+            # 探す。同じ位置では一番長い候補を優先する。
+            # 候補が空のリストなら、見つからず・0 回で、
+            # 置き換えと取り除きはそのまま、分割は全体が
+            # 1 つの要素になる。
+            matches = self._find_any_matches(text, candidates)
+            if name == "find_any":
+                return matches[0][0] if matches else -1
+            if name == "find_last_any":
+                # 🔤 最後の出現は開始位置が一番後ろのもの。
+                # 重なる出現も開始位置の候補にする。
+                positions = [
+                    index
+                    for index in range(len(text))
+                    if any(
+                        text.startswith(candidate, index)
+                        for candidate in candidates
+                    )
+                ]
+                return positions[-1] if positions else -1
+            if name == "count_any":
+                return len(matches)
+            if name == "split_any":
+                # 🔤 区切りの前後に空の要素ができてもそのまま
+                # 残す（split と同じ流儀）。
+                parts: list[str] = []
+                start = 0
+                for index, candidate in matches:
+                    parts.append(text[start:index])
+                    start = index + len(candidate)
+                parts.append(text[start:])
+                return parts
+            replacement = ""
+            if name == "replace_any":
+                replacement = self._require_string(
+                    values[2], line, name
+                )
+            result_parts: list[str] = []
+            result_length = 0
+            start = 0
+            for index, candidate in matches:
+                result_parts.append(text[start:index])
+                result_parts.append(replacement)
+                result_length += index - start + len(replacement)
+                start = index + len(candidate)
+            result_parts.append(text[start:])
+            result_length += len(text) - start
+            if result_length > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            return "".join(result_parts)
+        if name in (
+            "trim_chars",
+            "trim_left_chars",
+            "trim_right_chars",
+        ):
+            chars = self._require_string(values[1], line, name)
+            # 🔤 指定した文字のどれかである間だけ、先頭・末尾
+            # から取り除く。空の文字列なら何も取り除かない。
+            if not chars:
+                return text
+            if name == "trim_chars":
+                return text.strip(chars)
+            if name == "trim_left_chars":
+                return text.lstrip(chars)
+            return text.rstrip(chars)
+        if name in (
+            "hiragana_to_katakana",
+            "katakana_to_hiragana",
+        ):
+            # 🔤 ひらがなとカタカナの対応する文字だけを変換
+            # し、長音符・漢字・英字などはそのまま残す。
+            result = []
+            for char in text:
+                code = ord(char)
+                if name == "hiragana_to_katakana" and (
+                    0x3041 <= code <= 0x3096
+                    or 0x309D <= code <= 0x309F
+                ):
+                    result.append(chr(code + 0x60))
+                elif name == "katakana_to_hiragana" and (
+                    0x30A1 <= code <= 0x30FA
+                    or 0x30FD <= code <= 0x30FF
+                ):
+                    result.append(chr(code - 0x60))
+                else:
+                    result.append(char)
+            return "".join(result)
+        if name in ("is_hiragana", "is_katakana"):
+            # 🔤 全ての文字がひらがな・カタカナだけか。長音符
+            # と中黒はどちらの文字でもないものとして扱い、
+            # 空の文字列は false（is_digits などと同じ流儀）。
+            if not text:
+                return False
+            if name == "is_hiragana":
+                return all(
+                    0x3041 <= ord(char) <= 0x3096
+                    or 0x309D <= ord(char) <= 0x309F
+                    for char in text
+                )
+            return all(
+                0x30A1 <= ord(char) <= 0x30FA
+                or 0x30FD <= ord(char) <= 0x30FF
+                for char in text
+            )
         if name == "is_alphanumeric":
             # 🔤 文字（仮名・漢字・アルファベットなど）と十進
             # 数字だけか。空の文字列は false（is_digits /
@@ -19817,6 +19951,46 @@ class Evaluator:
             if current:
                 wrapped.append(current)
         return wrapped
+
+    @staticmethod
+    def _require_candidates(
+        value: object, line: int, name: str
+    ) -> list[str]:
+        # 🔤 候補は空でない文字列のリスト。重複は最初に
+        # 現れたものだけを残す。
+        parts = Evaluator._require_list(value, line, name)
+        candidates: list[str] = []
+        for part in parts:
+            if not isinstance(part, str) or not part:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の候補は空でない"
+                    "文字列のリストで書いてください"
+                )
+            if part not in candidates:
+                candidates.append(part)
+        return candidates
+
+    @staticmethod
+    def _find_any_matches(
+        text: str, candidates: list[str]
+    ) -> list[tuple[int, str]]:
+        # 🔤 左から重ならないように探し、同じ位置では
+        # 一番長い候補を優先する。
+        matches: list[tuple[int, str]] = []
+        index = 0
+        while index < len(text):
+            matched = [
+                candidate
+                for candidate in candidates
+                if text.startswith(candidate, index)
+            ]
+            if not matched:
+                index += 1
+                continue
+            candidate = max(matched, key=len)
+            matches.append((index, candidate))
+            index += len(candidate)
+        return matches
 
     @staticmethod
     def _require_number(

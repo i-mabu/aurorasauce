@@ -1763,6 +1763,23 @@ EXPECTED = {
         "AURORA: 3.5355339059327378\n"
         "AURORA: ありません\n"
     ),
+    "kana.asl": (
+        "AURORA: 2\n"
+        "AURORA: 5\n"
+        "AURORA: 2\n"
+        "AURORA: 卵・牛乳・砂糖\n"
+        "AURORA: 卵牛乳\n"
+        'AURORA: ["卵", "牛乳", "砂糖"]\n'
+        "AURORA: 卵焼き\n"
+        "AURORA: 卵焼き  \n"
+        "AURORA: 卵焼き\n"
+        "AURORA: タマゴヤキ\n"
+        "AURORA: たまごやき\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 候補が空です\n"
+    ),
 }
 
 
