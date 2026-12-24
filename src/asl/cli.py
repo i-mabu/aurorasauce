@@ -589,6 +589,24 @@ def run_repl(
                     "合計が分かります。"
                 )
                 print(
+                    "pattern_first_half_matches / "
+                    "pattern_second_half_matches / "
+                    "pattern_even_index_matches / "
+                    "pattern_odd_index_matches / "
+                    "pattern_matches_longer_than / "
+                    "pattern_matches_shorter_than で前半・後半・"
+                    "偶数位置・奇数位置・長さより長い／短い一致の"
+                    "抽出、pattern_upper_each_match / "
+                    "pattern_lower_each_match で一致ごとの大文字化・"
+                    "小文字化、"
+                    "pattern_sort_matches_by_length_desc で長さの"
+                    "降順の並び替え、pattern_match_length_range "
+                    "で長さの幅、pattern_longest_gap_length / "
+                    "pattern_shortest_gap_length / "
+                    "pattern_average_gap_length で間の部分の長さの"
+                    "最大・最小・平均が分かります。"
+                )
+                print(
                     "hash_sha256(文字列) / hash_sha512(文字列) で"
                     "ハッシュ、encode_base64 / decode_base64、"
                     "encode_hex / decode_hex、encode_url / "

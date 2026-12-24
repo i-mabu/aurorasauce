@@ -1865,6 +1865,23 @@ _BUILTIN_ARITY = {
     "pattern_max_match_length": (2, 3),
     "pattern_min_match_length": (2, 3),
     "pattern_total_gap_length": (2, 3),
+    # 🔎 正規表現の拡充 10（Phase 141）。前半・後半・偶数位置・
+    # 奇数位置・長さより長い／短い一致の抽出、一致ごとの
+    # 大文字化・小文字化と長さの降順の並び替え、長さの幅、
+    # 間の部分の長さの最大・最小・平均。指定は最後の引数に書く。
+    "pattern_first_half_matches": (2, 3),
+    "pattern_second_half_matches": (2, 3),
+    "pattern_even_index_matches": (2, 3),
+    "pattern_odd_index_matches": (2, 3),
+    "pattern_matches_longer_than": (3, 4),
+    "pattern_matches_shorter_than": (3, 4),
+    "pattern_upper_each_match": (2, 3),
+    "pattern_lower_each_match": (2, 3),
+    "pattern_sort_matches_by_length_desc": (2, 3),
+    "pattern_match_length_range": (2, 3),
+    "pattern_longest_gap_length": (2, 3),
+    "pattern_shortest_gap_length": (2, 3),
+    "pattern_average_gap_length": (2, 3),
     # 🔐 ハッシュと符号化（Phase 28）。文字列を UTF-8 として扱う。
     "hash_sha256": 1,
     "hash_sha512": 1,
@@ -2827,6 +2844,19 @@ _PATTERN_BUILTINS = frozenset(
         "pattern_max_match_length",
         "pattern_min_match_length",
         "pattern_total_gap_length",
+        "pattern_first_half_matches",
+        "pattern_second_half_matches",
+        "pattern_even_index_matches",
+        "pattern_odd_index_matches",
+        "pattern_matches_longer_than",
+        "pattern_matches_shorter_than",
+        "pattern_upper_each_match",
+        "pattern_lower_each_match",
+        "pattern_sort_matches_by_length_desc",
+        "pattern_match_length_range",
+        "pattern_longest_gap_length",
+        "pattern_shortest_gap_length",
+        "pattern_average_gap_length",
     }
 )
 
@@ -15883,6 +15913,14 @@ class Evaluator:
                     "短い側の長さ以上で書いてください"
                 )
             flag_values = values[4:]
+        elif name in (
+            "pattern_matches_longer_than",
+            "pattern_matches_shorter_than",
+        ):
+            # 🔎 比べる長さは 0 以上の整数。同じ長さの一致は
+            # どちらにも含めない。
+            limit = self._pattern_limit(name, values[2], "長さ", 0, line)
+            flag_values = values[3:]
         elif name == "pattern_wrap_nth_match":
             # 🔎 囲むのは n 番目（1 始まり）の一致だけ。前後に
             # 付ける文字列はどちらも文字列で書く（空でもよい）。
@@ -16728,6 +16766,102 @@ class Evaluator:
                 + right
                 + text[found.end() :]
             )
+        if name in (
+            "pattern_first_half_matches",
+            "pattern_second_half_matches",
+            "pattern_even_index_matches",
+            "pattern_odd_index_matches",
+            "pattern_matches_longer_than",
+            "pattern_matches_shorter_than",
+            "pattern_upper_each_match",
+            "pattern_lower_each_match",
+            "pattern_sort_matches_by_length_desc",
+            "pattern_match_length_range",
+            "pattern_longest_gap_length",
+            "pattern_shortest_gap_length",
+            "pattern_average_gap_length",
+        ):
+            # 🔎 前半・後半は奇数件では真ん中の一致を前半に入れ、
+            # 偶数・奇数位置は 0 始まりで数える。長さより長い／
+            # 短いは同じ長さを含めない。一致ごとの大文字化・
+            # 小文字化はその場で変え、長さの降順は同じ長さでは
+            # 現れた順を保つ。長さの幅は一致が無ければ -1（1 件
+            # だけなら 0）。間の部分は最初と最後の外側を含めず、
+            # 最大・最小は一致が 1 件以下なら -1、平均は 0.0。
+            found_matches = list(pattern.finditer(text))
+            if len(found_matches) > _PATTERN_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_PATTERN_RESULT_LIMIT} 件までです"
+                )
+            matches = [found.group() for found in found_matches]
+            if name in (
+                "pattern_first_half_matches",
+                "pattern_second_half_matches",
+            ):
+                middle = (len(matches) + 1) // 2
+                if name == "pattern_first_half_matches":
+                    return matches[:middle]
+                return matches[middle:]
+            if name == "pattern_even_index_matches":
+                return matches[::2]
+            if name == "pattern_odd_index_matches":
+                return matches[1::2]
+            if name in (
+                "pattern_matches_longer_than",
+                "pattern_matches_shorter_than",
+            ):
+                assert limit is not None
+                if name == "pattern_matches_longer_than":
+                    return [
+                        match for match in matches if len(match) > limit
+                    ]
+                return [
+                    match for match in matches if len(match) < limit
+                ]
+            if name == "pattern_sort_matches_by_length_desc":
+                return sorted(matches, key=len, reverse=True)
+            if name == "pattern_match_length_range":
+                if not matches:
+                    return -1
+                lengths = [len(match) for match in matches]
+                return max(lengths) - min(lengths)
+            if name in (
+                "pattern_longest_gap_length",
+                "pattern_shortest_gap_length",
+                "pattern_average_gap_length",
+            ):
+                gaps = [
+                    found_matches[index].start()
+                    - found_matches[index - 1].end()
+                    for index in range(1, len(found_matches))
+                ]
+                if not gaps:
+                    if name == "pattern_average_gap_length":
+                        return 0.0
+                    return -1
+                if name == "pattern_longest_gap_length":
+                    return max(gaps)
+                if name == "pattern_shortest_gap_length":
+                    return min(gaps)
+                return self._sum_statistic(gaps) / len(gaps)
+            result = []
+            last = 0
+            for found in found_matches:
+                result.append(text[last : found.start()])
+                if name == "pattern_upper_each_match":
+                    result.append(found.group().upper())
+                else:
+                    result.append(found.group().lower())
+                last = found.end()
+            result.append(text[last:])
+            converted = "".join(result)
+            if len(converted) > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            return converted
         if name == "pattern_named_groups":
             # 🔎 最初の一致の名前付きグループを辞書で返す。一致
             # しなければ空の辞書、一致しなかったグループは空の

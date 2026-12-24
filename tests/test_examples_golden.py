@@ -2025,6 +2025,22 @@ EXPECTED = {
         'AURORA: 2\n'
         'AURORA: 見出しが違います\n'
     ),
+    "sieving.asl": (
+        'AURORA: ["a1", "bb22", "ccc333"]\n'
+        'AURORA: ["dddd4444", "eeeee55555"]\n'
+        'AURORA: ["a1", "ccc333", "eeeee55555"]\n'
+        'AURORA: ["bb22", "dddd4444"]\n'
+        'AURORA: ["dddd4444", "eeeee55555"]\n'
+        'AURORA: ["a1", "bb22"]\n'
+        "AURORA: EGG 12 MILK 3\n"
+        "AURORA: egg 12 milk 3\n"
+        'AURORA: ["eeeee55555", "dddd4444", "ccc333", "bb22", "a1"]\n'
+        "AURORA: 8\n"
+        "AURORA: 4\n"
+        "AURORA: 2\n"
+        "AURORA: 3.0\n"
+        "AURORA: 長さは 0 以上です\n"
+    ),
     "centuries.asl": (
         "AURORA: true\n"
         "AURORA: true\n"
