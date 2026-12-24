@@ -1394,6 +1394,22 @@ def run_repl(
                     "元のリストは変わりません。"
                 )
                 print(
+                    "first_third / middle_third / last_third"
+                    "(list) で 3 等分、drop_smallest / "
+                    "drop_largest(list, 個数) で小さい・大きい"
+                    "要素の取り除き、keep_smallest / "
+                    "keep_largest(list, 個数) でその保持、"
+                    "adjacent_absolute_differences(list) で"
+                    "隣り合う数値の絶対差、count_above_value / "
+                    "count_below_value(list, 境界) で境界より"
+                    "上・下の件数、indices_between / "
+                    "elements_between(list, 下限, 上限) で"
+                    "範囲内の位置と要素、reverse_sort_range"
+                    "(list, 開始, 終了) で範囲の降順の"
+                    "並び替えができます。"
+                    "元のリストは変わりません。"
+                )
+                print(
                     "map_values(dict, \"text\") で値の変換、"
                     "filter_type / keep_value / drop_value で"
                     "絞り込み、invert_dict(dict) でキーと値の"

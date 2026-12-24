@@ -1800,6 +1800,22 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: Base91 の形ではありません\n"
     ),
+    "thirding.asl": (
+        "AURORA: [1, 2, 3]\n"
+        "AURORA: [4, 5]\n"
+        "AURORA: [6, 7]\n"
+        "AURORA: [3, 4, 5]\n"
+        "AURORA: [3, 1, 1]\n"
+        "AURORA: [1, 1, 3]\n"
+        "AURORA: [5, 4, 3]\n"
+        "AURORA: [4, 3, 0]\n"
+        "AURORA: 2\n"
+        "AURORA: 2\n"
+        "AURORA: [2, 3, 4]\n"
+        "AURORA: [3, 2, 4]\n"
+        "AURORA: [9, 3, 2, 1, 8]\n"
+        "AURORA: 個数が多すぎます\n"
+    ),
     "stacking.asl": (
         "AURORA: true\n"
         "AURORA: false\n"
