@@ -2940,3 +2940,26 @@
   世紀の営業日と週末の日数・曜日の数
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📁 Phase 150: ファイルとパスの拡充 13
+
+- ✅ `first_third_path_parts(パス)` /
+  `middle_third_path_parts(パス)` /
+  `last_third_path_parts(パス)`：
+  3 等分した前・真ん中・後ろの部分
+- ✅ `drop_shortest_path_parts(パス, 個数)` /
+  `drop_longest_path_parts(パス, 個数)` /
+  `keep_shortest_path_parts(パス, 個数)` /
+  `keep_longest_path_parts(パス, 個数)`：
+  短い・長い部分の取り除きと保持
+- ✅ `adjacent_path_part_length_differences(パス)` /
+  `reverse_sort_range_path_parts(パス, 開始位置, 終了位置)`：
+  隣り合う部分の長さの差と範囲の降順
+- ✅ `count_path_parts_longer_than(パス, 境界)` /
+  `count_path_parts_shorter_than(パス, 境界)`：
+  境界より長い・短い部分の件数
+- ✅ `list_files_between_sizes(フォルダ, 下限, 上限)` /
+  `count_files_between_sizes(フォルダ, 下限, 上限)`：
+  大きさの範囲内のファイルの一覧と件数
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
