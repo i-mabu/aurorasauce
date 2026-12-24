@@ -4125,6 +4125,13 @@ class Evaluator:
                 f"line {line}: ファイルの取り込みが循環しています"
                 f"（{chain}）"
             )
+        if resolved.is_dir():
+            # 📚 Windows ではディレクトリの読み込みが
+            # PermissionError になるため、先に判定する。
+            raise AslRuntimeError(
+                f"line {line}: 取り込めません"
+                f"（ディレクトリです）: {statement.path}"
+            )
         try:
             # 📚 BOM 付き（Windows のメモ帳など）でも読めるよう
             # utf-8-sig で開く（BOM が無ければ通常の UTF-8）。
@@ -23880,7 +23887,11 @@ class Evaluator:
         # OS の説明を添える。パスは書かれた形のまま示す。
         if isinstance(error, FileNotFoundError):
             return f"ファイルが見つかりません: {path_text}"
-        if isinstance(error, IsADirectoryError):
+        if isinstance(error, IsADirectoryError) or Path(
+            path_text
+        ).is_dir():
+            # 📁 Windows ではディレクトリへの読み書きが
+            # PermissionError になるため、実体でも判定する。
             return f"ファイル{action}（ディレクトリです）: {path_text}"
         if isinstance(error, NotADirectoryError):
             return (

@@ -57,10 +57,10 @@ def _emit_ci_annotation(title: str, output: str) -> None:
         return
     lines = output.splitlines()
     failures = [
-        line for line in lines
+        line.split(" - ")[0] for line in lines
         if line.startswith(("FAILED", "ERROR"))
     ]
-    tail = "\n".join(failures + lines[-20:])
+    tail = "\n".join(failures[:80] + lines[-5:])
     escaped = (
         tail.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
     )
