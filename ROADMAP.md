@@ -2680,3 +2680,22 @@
   `sign_values(dict)`：値の 2 乗・平方根・符号への変換
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔤 Phase 137: 文字列の拡充 12
+
+- ✅ `first_half_chars(文字列)` / `second_half_chars(文字列)` /
+  `even_index_chars(文字列)` / `odd_index_chars(文字列)`：
+  前半・後半と偶数・奇数位置の文字の抽出
+- ✅ `even_index_words(文字列)` / `odd_index_words(文字列)`：
+  偶数・奇数位置の単語の抽出
+- ✅ `remove_shortest_word(文字列)` /
+  `remove_longest_word(文字列)`：最短・最長単語の取り除き
+- ✅ `sort_range_chars(文字列, 開始位置, 終了位置)` /
+  `rotate_range_chars(文字列, 開始位置, 終了位置, ずらす数)`：
+  範囲の並び替えと回転
+- ✅ `words_between_lengths(文字列, 下限, 上限)` /
+  `count_words_between(文字列, 下限, 上限)`：
+  長さ範囲内の単語と件数
+- ✅ `count_distinct_chars(文字列)`：文字の種類数
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
