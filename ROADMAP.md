@@ -2835,3 +2835,25 @@
 - ✅ `random_tournament(list)`：勝ち残りの抽選
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔢 Phase 145: 整数と割合の拡充 10
+
+- ✅ `is_tridecagonal_number(整数)` /
+  `is_tetradecagonal_number(整数)` /
+  `is_smith_number(整数)`：
+  十三角数・十四角数・スミス数の判定
+- ✅ `tridecagonal_number(整数)` /
+  `tetradecagonal_number(整数)` /
+  `hexagonal_pyramidal_number(整数)`：
+  十三角数・十四角数・六角錐数
+- ✅ `tribonacci_number(整数)` /
+  `padovan_number(整数)`：
+  トリボナッチ数・パドヴァン数
+- ✅ `ratio_to_parts_per_billion(比)` /
+  `parts_per_billion_to_ratio(ppb)` /
+  `percent_to_parts_per_billion(割合)` /
+  `parts_per_billion_to_percent(ppb)` /
+  `fraction_to_parts_per_billion(分子, 分母)`：
+  比・割合・分数と ppb の変換
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

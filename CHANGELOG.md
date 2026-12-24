@@ -8,6 +8,17 @@
 
 - 📈 統計まわりの小数の合計を `math.fsum` で求めるようにし、Python 3.11 と 3.12 以降で末尾の桁がずれないようにした（組み込みの `sum` は 3.12 から補償付き加算のため。整数だけの合計は整数のまま）。これにより Python 3.11 の CI でサンプル `examples/grading.asl` / `examples/assessing.asl` のゴールデンテストなどが失敗していた問題を解消
 
+## v2.42.0（2026-12-24）
+
+### 追加
+
+- 🔢 整数と割合の拡充 10（Phase 145）：判定は `is_tridecagonal_number(整数)` で十三角数か（0 と 1 も `true`、負の数は `false`）、`is_tetradecagonal_number(整数)` で十四角数か（0 と 1 も `true`、負の数は `false`）、`is_smith_number(整数)` で各桁の和が重複も数えた素因数の各桁の和と等しい合成数であるスミス数か（4、22、27、58 は `true`、6、7 は `false`。4 未満は `false`、1000000000000 以下）が分かります。数列は `tridecagonal_number(整数)` で十三角数（0 番目は 0）、`tetradecagonal_number(整数)` で十四角数（0 番目は 0）、`hexagonal_pyramidal_number(整数)` で六角数を積み重ねた六角錐数（0 番目は 0）が求められます（いずれも 0 から 1000000 まで）。`tribonacci_number(整数)` で前の 3 つの値を足して進むトリボナッチ数（0 番目と 1 番目は 0、2 番目は 1）、`padovan_number(整数)` で 2 つ前と 3 つ前の値を足して進むパドヴァン数（0 番目から 2 番目までは 1）が求められます（いずれも 0 から 10000 まで）。割合は `ratio_to_parts_per_billion(比)` / `parts_per_billion_to_ratio(ppb)` で比と ppb（10 億分の 1 単位。比 0.000000125 は 125 ppb）、`percent_to_parts_per_billion(割合)` / `parts_per_billion_to_percent(ppb)` で割合と ppb（0.0000125% は 125 ppb）を変換でき、`fraction_to_parts_per_billion(分子, 分母)` で分数を ppb へ直せます（1/8000000 は 125 ppb。分母に 0 は渡せない）。整数まわりは整数値の小数も受け付け、割合まわりは有限の数値だけを扱います。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#145）
+- 🧪 サンプル `examples/stacking.asl` を追加
+
+### 変更
+
+- 🔢 バージョンを `2.41.0` から `2.42.0` に更新（`asl --version` の表示も `asl 2.42.0` になる）
+
 ## v2.41.0（2026-12-24）
 
 ### 追加
