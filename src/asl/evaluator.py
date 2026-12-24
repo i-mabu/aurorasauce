@@ -1152,6 +1152,22 @@ _BUILTIN_ARITY = {
     "markdown_table_column": 2,
     "transpose_csv": (1, 2),
     "reverse_csv_rows": (1, 2),
+    # 🧾 データ形式の拡充 6（Phase 96）。形式同士の変換、
+    # キーと値の行と JSON Lines の整形、表の転置と逆順、
+    # 行数とセクション名の集計。CSV の区切り文字は省略できる。
+    "ini_to_toml": 1,
+    "toml_to_ini": 1,
+    "query_string_to_key_values": 1,
+    "key_values_to_query_string": 1,
+    "format_key_values": 1,
+    "format_json_lines": 1,
+    "sort_json_lines": 1,
+    "transpose_markdown_table": 1,
+    "reverse_markdown_table_rows": 1,
+    "reverse_csv_columns": (1, 2),
+    "count_csv_rows": (1, 2),
+    "count_markdown_table_rows": 1,
+    "ini_sections": 1,
     # 📊 CSV の読み書き（Phase 26）。行のリストと、見出し行を
     # 使う辞書のリスト（records）の 2 形式。Phase 41 で区切り
     # 文字を 2 番目の引数で指定できるようにした（省略時は
@@ -2814,6 +2830,19 @@ class Evaluator:
             "markdown_table_column",
             "transpose_csv",
             "reverse_csv_rows",
+            "ini_to_toml",
+            "toml_to_ini",
+            "query_string_to_key_values",
+            "key_values_to_query_string",
+            "format_key_values",
+            "format_json_lines",
+            "sort_json_lines",
+            "transpose_markdown_table",
+            "reverse_markdown_table_rows",
+            "reverse_csv_columns",
+            "count_csv_rows",
+            "count_markdown_table_rows",
+            "ini_sections",
         ):
             return self._data_format_builtin(name, values, line)
         if name in _PATTERN_BUILTINS:
@@ -9105,6 +9134,98 @@ class Evaluator:
         # 🧾 Phase 85 では TOML・クエリ文字列・Markdown 表と JSON
         # の変換、TOML と Markdown 表の整形と並び替え、Markdown
         # 表の列の取り出し、CSV の転置と行の逆順を足した。
+        # 🧾 Phase 96 では形式同士の変換、キーと値の行と
+        # JSON Lines の整形、表の転置と逆順、行数と
+        # セクション名の集計を足した。
+        if name == "ini_to_toml":
+            text = self._require_string(values[0], line, name)
+            return self._to_toml(self._parse_ini(text, line), line)
+        if name == "toml_to_ini":
+            text = self._require_string(values[0], line, name)
+            parsed_toml = self._parse_toml(text, line)
+            for section, entries in parsed_toml.items():
+                if not isinstance(entries, dict):
+                    raise AslRuntimeError(
+                        f"line {line}: toml_to_ini の '{section}' は"
+                        "表（辞書）で書いてください"
+                    )
+                for key, value in entries.items():
+                    if isinstance(value, (list, dict)):
+                        raise AslRuntimeError(
+                            f"line {line}: toml_to_ini の"
+                            f"セクション '{section}' のキー '{key}' の"
+                            "値は文字列か数値か真偽値だけです"
+                        )
+            return self._to_ini(parsed_toml, line)
+        if name == "query_string_to_key_values":
+            text = self._require_string(values[0], line, name)
+            parsed_qs = self._parse_query_string(text, line)
+            for key, value in parsed_qs.items():
+                if value != value.strip():
+                    raise AslRuntimeError(
+                        f"line {line}: query_string_to_key_values の"
+                        f"キー '{key}' の値の前後に空白は"
+                        "入れられません"
+                    )
+            return self._to_key_values(parsed_qs, line)
+        if name == "key_values_to_query_string":
+            text = self._require_string(values[0], line, name)
+            return self._to_query_string(
+                self._parse_key_values(text, line), line
+            )
+        if name == "format_key_values":
+            text = self._require_string(values[0], line, name)
+            return self._to_key_values(
+                self._parse_key_values(text, line), line
+            )
+        if name in ("format_json_lines", "sort_json_lines"):
+            text = self._require_string(values[0], line, name)
+            items = self._parse_json_lines_text(text, line)
+            lines = [self._dump_json(item, line) for item in items]
+            if name == "sort_json_lines":
+                lines.sort()
+            return self._check_data_text_result(
+                "".join(f"{item}\n" for item in lines), line, name
+            )
+        if name in (
+            "transpose_markdown_table",
+            "reverse_markdown_table_rows",
+            "count_markdown_table_rows",
+        ):
+            text = self._require_string(values[0], line, name)
+            table_rows = self._parse_markdown_table(text, line)
+            if name == "count_markdown_table_rows":
+                return len(table_rows) - 1
+            if name == "transpose_markdown_table":
+                table_rows = [
+                    list(column) for column in zip(*table_rows)
+                ]
+            else:
+                table_rows = [
+                    table_rows[0],
+                    *reversed(table_rows[1:]),
+                ]
+            return self._to_markdown_table(table_rows, line, name=name)
+        if name in ("reverse_csv_columns", "count_csv_rows"):
+            delimiter = self._csv_delimiter(name, values, line)
+            text = self._require_string(values[0], line, name)
+            parsed_rows = [
+                row
+                for row, _ in self._parse_csv_rows(
+                    text, line, delimiter
+                )
+            ]
+            if name == "count_csv_rows":
+                return max(len(parsed_rows) - 1, 0)
+            if not parsed_rows:
+                return ""
+            return self._csv_text(
+                [list(reversed(row)) for row in parsed_rows],
+                delimiter,
+            )
+        if name == "ini_sections":
+            text = self._require_string(values[0], line, name)
+            return list(self._parse_ini(text, line).keys())
         if name in ("toml_to_json", "query_string_to_json"):
             text = self._require_string(values[0], line, name)
             indent = self._json_indent(name, values, line)

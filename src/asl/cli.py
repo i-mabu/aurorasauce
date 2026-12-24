@@ -333,6 +333,18 @@ def run_repl(
                     "reverse_csv_rows で行の逆順ができます。"
                 )
                 print(
+                    "ini_to_toml / toml_to_ini で INI と TOML、"
+                    "query_string_to_key_values / "
+                    "key_values_to_query_string でクエリ文字列と"
+                    "キーと値の行の変換、format_key_values / "
+                    "format_json_lines / sort_json_lines で整形と"
+                    "並び替え、transpose_markdown_table / "
+                    "reverse_markdown_table_rows / "
+                    "reverse_csv_columns で表の転置と逆順、"
+                    "count_csv_rows / count_markdown_table_rows / "
+                    "ini_sections で集計ができます。"
+                )
+                print(
                     "pattern_matches(文字列, パターン) で正規表現の"
                     "一致確認、pattern_find / pattern_find_all / "
                     "pattern_groups で取り出し、pattern_replace で"
