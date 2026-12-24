@@ -1406,6 +1406,24 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: 空のリストでは求められません\n"
     ),
+    "grading.asl": (
+        "AURORA: [6, 8, 7, 9, 8, 10]\n"
+        "AURORA: [2, 6, 24]\n"
+        "AURORA: [6, 8, 8, 9, 9, 10]\n"
+        "AURORA: [6, 6, 6, 6, 6, 6]\n"
+        "AURORA: [2, -1, 2, -1, 2]\n"
+        "AURORA: 0.2708333333333333\n"
+        "AURORA: [[1, 0.2], [2, 0.6], [3, 0.2]]\n"
+        "AURORA: 188\n"
+        "AURORA: 4.242640687119285\n"
+        "AURORA: 6\n"
+        "AURORA: 0.9839695816006758\n"
+        "AURORA: 1.9183673469387756\n"
+        "AURORA: 1.385051387833237\n"
+        "AURORA: 2.0\n"
+        "AURORA: [6, 8, 7, 9, 8, 10]\n"
+        "AURORA: 向きは決められません\n"
+    ),
     "validating.asl": (
         "AURORA: 56\n"
         "AURORA: 96\n"

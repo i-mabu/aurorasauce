@@ -1319,6 +1319,22 @@ _BUILTIN_ARITY = {
     "cliffs_delta": 2,
     "hedges_g": 2,
     "linear_predict": 3,
+    # 📈 統計の拡充 6（Phase 88）。累積・差分・下位の割合・
+    # 相対度数・2 つのリストの距離と向き・重み付き分散・
+    # 対照群の標準偏差で割る効果量。
+    "cumulative_product": 1,
+    "cumulative_maximum": 1,
+    "cumulative_minimum": 1,
+    "successive_differences": 1,
+    "bottom_share": 2,
+    "relative_frequencies": 1,
+    "dot_product": 2,
+    "euclidean_distance": 2,
+    "manhattan_distance": 2,
+    "cosine_similarity": 2,
+    "weighted_variance": 2,
+    "weighted_standard_deviation": 2,
+    "glass_delta": 2,
     "args": 0,
     "env": (1, 2),
     "has_env": 1,
@@ -1425,6 +1441,19 @@ _STATISTICS_BUILTINS = frozenset(
         "cliffs_delta",
         "hedges_g",
         "linear_predict",
+        "cumulative_product",
+        "cumulative_maximum",
+        "cumulative_minimum",
+        "successive_differences",
+        "bottom_share",
+        "relative_frequencies",
+        "dot_product",
+        "euclidean_distance",
+        "manhattan_distance",
+        "cosine_similarity",
+        "weighted_variance",
+        "weighted_standard_deviation",
+        "glass_delta",
     }
 )
 
@@ -4100,6 +4129,56 @@ class Evaluator:
                     f"line {line}: 計算結果が大きすぎます"
                 ) from None
         if name in (
+            "cumulative_product",
+            "cumulative_maximum",
+            "cumulative_minimum",
+            "successive_differences",
+            "relative_frequencies",
+        ):
+            try:
+                if name == "successive_differences":
+                    # 📈 隣り合う値の差（後ろ - 前）を順に返す。
+                    # 要素が 1 個なら空のリスト。
+                    return [
+                        self._finite_statistic(
+                            target[position + 1]
+                            - target[position],
+                            line,
+                        )
+                        for position in range(len(target) - 1)
+                    ]
+                if name == "relative_frequencies":
+                    # 📈 値ごとの割合を、値の小さい順に
+                    # [値, 割合] の組のリストで返す。割合の
+                    # 合計は 1。1 と 1.0 は同じ値として数える。
+                    counts: dict[int | float, int] = {}
+                    for item in target:
+                        counts[item] = counts.get(item, 0) + 1
+                    return [
+                        [value, counts[value] / len(target)]
+                        for value in sorted(counts)
+                    ]
+                # 📈 先頭からその位置までの積・最大・最小を
+                # 順に返す。最後の値は全体の積・最大・最小。
+                result = []
+                current = target[0]
+                for item in target:
+                    if name == "cumulative_product":
+                        if result:
+                            current = current * item
+                    elif name == "cumulative_maximum":
+                        current = max(current, item)
+                    else:
+                        current = min(current, item)
+                    result.append(
+                        self._finite_statistic(current, line)
+                    )
+                return result
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in (
             "five_number_summary",
             "quartile_deviation",
             "bowley_skewness",
@@ -4165,6 +4244,7 @@ class Evaluator:
             "herfindahl_index",
             "simpson_diversity",
             "top_share",
+            "bottom_share",
         ):
             if any(item < 0 for item in target):
                 raise AslRuntimeError(
@@ -4178,19 +4258,25 @@ class Evaluator:
                         f"line {line}: {name} の合計は"
                         "正の数値にしてください"
                     )
-                if name == "top_share":
+                if name in ("top_share", "bottom_share"):
                     count = self._require_integer(
                         values[1], line, name, "個数"
                     )
                     if count < 1 or count > len(target):
                         raise AslRuntimeError(
-                            f"line {line}: top_share の個数は "
+                            f"line {line}: {name} の個数は "
                             "1 以上で要素数以下にしてください"
                         )
-                    # 📈 大きい方から数えた上位の合計が全体に
-                    # 占める割合。全部数えれば 1。
+                    # 📈 大きい方から数えた上位（top_share）と
+                    # 小さい方から数えた下位（bottom_share）の
+                    # 合計が全体に占める割合。全部数えれば 1。
+                    part = (
+                        ordered[-count:]
+                        if name == "top_share"
+                        else ordered[:count]
+                    )
                     return self._finite_statistic(
-                        sum(ordered[-count:]) / total, line
+                        sum(part) / total, line
                     )
                 # 📈 割合の 2 乗の合計が集中度（1 つに集まれば
                 # 1、均等なら要素数の逆数）。1 から引いたものが
@@ -4227,6 +4313,11 @@ class Evaluator:
             "pooled_standard_deviation",
             "cohens_d",
             "hedges_g",
+            "dot_product",
+            "euclidean_distance",
+            "manhattan_distance",
+            "cosine_similarity",
+            "glass_delta",
         ):
             return self._paired_statistics(
                 name, target, values[1], line
@@ -4524,7 +4615,11 @@ class Evaluator:
             return self._finite_statistic(
                 sum(kept) / len(kept), line
             )
-        if name == "weighted_mean":
+        if name in (
+            "weighted_mean",
+            "weighted_variance",
+            "weighted_standard_deviation",
+        ):
             weights = self._require_numeric_list(
                 values[1], line, name
             )
@@ -4545,15 +4640,37 @@ class Evaluator:
                     "正の数値にしてください"
                 )
             try:
-                return self._finite_statistic(
+                weighted_mean = (
                     sum(
                         item * weight
                         for item, weight in zip(
                             target, weights, strict=True
                         )
                     )
-                    / total_weight,
-                    line,
+                    / total_weight
+                )
+                if name == "weighted_mean":
+                    return self._finite_statistic(
+                        weighted_mean, line
+                    )
+                # 📈 重み付き平均からのずれの 2 乗を重みで
+                # 平均した母集団の分散と、その平方根。
+                # 重みが全部同じなら variance と一致する。
+                weighted_variance = (
+                    sum(
+                        weight * (item - weighted_mean) ** 2
+                        for item, weight in zip(
+                            target, weights, strict=True
+                        )
+                    )
+                    / total_weight
+                )
+                if name == "weighted_variance":
+                    return self._finite_statistic(
+                        weighted_variance, line
+                    )
+                return self._finite_statistic(
+                    math.sqrt(weighted_variance), line
                 )
             except OverflowError:
                 raise AslRuntimeError(
@@ -4794,10 +4911,21 @@ class Evaluator:
             return self._pooled_statistics(
                 name, target, other, line
             )
+        if name == "glass_delta":
+            return self._glass_delta(target, other, line)
         if len(target) != len(other):
             raise AslRuntimeError(
                 f"line {line}: {name} の 2 つのリストは"
                 "同じ長さにしてください"
+            )
+        if name in (
+            "dot_product",
+            "euclidean_distance",
+            "manhattan_distance",
+            "cosine_similarity",
+        ):
+            return self._vector_statistics(
+                name, target, other, line
             )
         if name == "sample_covariance" and len(target) < 2:
             raise AslRuntimeError(
@@ -5050,6 +5178,122 @@ class Evaluator:
         if name == "mann_whitney_u":
             return greater + equal / 2
         return (greater - less) / (len(target) * len(other))
+
+    def _vector_statistics(
+        self,
+        name: str,
+        target: list[int | float],
+        other: list[int | float],
+        line: int,
+    ) -> int | float:
+        # 📈 位置ごとに対応付けた 2 つのリストの内積・距離・
+        # 向きの近さ。cosine_similarity は -1 から 1 の範囲で、
+        # どちらかが全部 0 なら向きを決められない。
+        try:
+            if name == "dot_product":
+                return self._finite_statistic(
+                    sum(
+                        item * pair
+                        for item, pair in zip(
+                            target, other, strict=True
+                        )
+                    ),
+                    line,
+                )
+            if name == "manhattan_distance":
+                return self._finite_statistic(
+                    sum(
+                        abs(item - pair)
+                        for item, pair in zip(
+                            target, other, strict=True
+                        )
+                    ),
+                    line,
+                )
+            if name == "euclidean_distance":
+                return self._finite_statistic(
+                    math.sqrt(
+                        sum(
+                            (item - pair) ** 2
+                            for item, pair in zip(
+                                target, other, strict=True
+                            )
+                        )
+                    ),
+                    line,
+                )
+            target_length = math.sqrt(
+                sum(item * item for item in target)
+            )
+            other_length = math.sqrt(
+                sum(item * item for item in other)
+            )
+            if target_length == 0 or other_length == 0:
+                raise AslRuntimeError(
+                    f"line {line}: 全部 0 のリストを含む"
+                    "cosine_similarity は求められません"
+                )
+            result = (
+                sum(
+                    item * pair
+                    for item, pair in zip(
+                        target, other, strict=True
+                    )
+                )
+                / target_length
+                / other_length
+            )
+            # 📈 丸め誤差で範囲をわずかに超えたら端へ寄せる。
+            return max(
+                -1.0,
+                min(1.0, self._finite_statistic(result, line)),
+            )
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
+
+    def _glass_delta(
+        self,
+        target: list[int | float],
+        other: list[int | float],
+        line: int,
+    ) -> int | float:
+        # 📈 平均の差を 2 つ目（対照群）の標本標準偏差で
+        # 割った効果量。正なら 1 つ目の平均が大きい。
+        # 長さは違っていてもよいが、対照群はばらつきを
+        # 決めるため 2 個以上が必要。
+        if len(other) < 2:
+            raise AslRuntimeError(
+                f"line {line}: glass_delta の 2 つ目の"
+                "リストには 2 個以上の数値が必要です"
+            )
+        try:
+            mean = sum(target) / len(target)
+            other_mean = sum(other) / len(other)
+            deviation = math.sqrt(
+                sum(
+                    (item - other_mean) ** 2 for item in other
+                )
+                / (len(other) - 1)
+            )
+            if deviation == 0:
+                # 📈 対照群が一定の値だけなら、平均が同じ
+                # ときは差が無いので 0、違うときは割る数が
+                # 無く求められない。
+                if mean == other_mean:
+                    return 0.0
+                raise AslRuntimeError(
+                    f"line {line}: ばらつきの無い対照群との"
+                    "glass_delta は求められません"
+                )
+            return self._finite_statistic(
+                (mean - other_mean) / deviation, line
+            )
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
 
     def _linear_predict(
         self,

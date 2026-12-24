@@ -631,6 +631,21 @@ def run_repl(
                     "回帰直線による予測が求められます。"
                 )
                 print(
+                    "cumulative_product / cumulative_maximum / "
+                    "cumulative_minimum(list) で累積の積・最大・"
+                    "最小、successive_differences(list) で隣り合う"
+                    "値の差、bottom_share(list, 個数) で下位の"
+                    "割合、relative_frequencies(list) で値ごとの"
+                    "割合、dot_product(list, list) で内積、"
+                    "euclidean_distance / manhattan_distance"
+                    "(list, list) で距離、cosine_similarity"
+                    "(list, list) で向きの近さ、weighted_variance / "
+                    "weighted_standard_deviation(list, 重み) で"
+                    "重み付き分散と標準偏差、glass_delta"
+                    "(list, list) で対照群の標準偏差で割る効果量が"
+                    "求められます。"
+                )
+                print(
                     "divide_trunc(a, b) で 0 の側へ切り捨てる除算、"
                     "sign(数値) で符号、clamp(値, 下限, 上限) で"
                     "範囲への収め、between(値, 下限, 上限) で"
