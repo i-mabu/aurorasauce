@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 修正
+
+- 📈 `weighted_mean` / `weighted_variance` / `weighted_standard_deviation` の小数の合計を `math.fsum` で求めるようにし、Python 3.11 と 3.12 以降で末尾の桁がずれないようにした（組み込みの `sum` は 3.12 から補償付き加算のため）。これにより Python 3.11 の CI でサンプル `examples/grading.asl` のゴールデンテストが失敗していた問題を解消
+
 ## v2.29.0（2026-12-24）
 
 ### 追加

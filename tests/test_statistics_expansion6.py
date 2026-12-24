@@ -153,12 +153,18 @@ def test_weighted_variance(capsys):
         " say weighted_variance([1, 2, 3], [1, 1, 1]);"
         " say variance([1, 2, 3]);"
         " say weighted_variance([5, 5], [1, 3]);"
-        " say weighted_variance([1, 2], [1, 0]);",
+        " say weighted_variance([1, 2], [1, 0]);"
+        " say weighted_variance("
+        "[6, 8, 7, 9, 8, 10], [1, 1, 1, 1, 1, 2]);"
+        " say weighted_standard_deviation("
+        "[6, 8, 7, 9, 8, 10], [1, 1, 1, 1, 1, 2]);",
         capsys,
     )
 
     # 💡 重みが全部同じなら variance と一致する。
-    # 重み 0 の値は数えない。
+    # 重み 0 の値は数えない。末尾の 2 件は小数の合計の
+    # 求め方で末尾の桁が変わる値で、Python の版に
+    # よらず同じ表示になることを確かめる。
     assert out == (
         "AURORA: 0.6875\n"
         "AURORA: 0.82915619758885\n"
@@ -166,6 +172,8 @@ def test_weighted_variance(capsys):
         "AURORA: 0.6666666666666666\n"
         "AURORA: 0.0\n"
         "AURORA: 0.0\n"
+        "AURORA: 1.9183673469387756\n"
+        "AURORA: 1.385051387833237\n"
     )
 
 

@@ -7342,8 +7342,12 @@ class Evaluator:
                         return item
                 raise AssertionError("到達しない")
             try:
+                # 📈 小数の合計は math.fsum で求める。組み込みの
+                # sum は Python 3.12 から補償付き加算になり、
+                # 3.11 と末尾の桁がずれるため、版によらず
+                # 同じ結果になる形へそろえる。
                 weighted_mean = (
-                    sum(
+                    math.fsum(
                         item * weight
                         for item, weight in zip(
                             target, weights, strict=True
@@ -7359,7 +7363,7 @@ class Evaluator:
                 # 平均した母集団の分散と、その平方根。
                 # 重みが全部同じなら variance と一致する。
                 weighted_variance = (
-                    sum(
+                    math.fsum(
                         weight * (item - weighted_mean) ** 2
                         for item, weight in zip(
                             target, weights, strict=True
