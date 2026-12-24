@@ -922,6 +922,33 @@
   （`try` / `rescue` で受け止められる）。対話モード
   でも同じ。同名のレシピを定義した場合はそちらが
   優先される。予約語ではない
+- 組み込みレシピ `csv_to_json_lines(文字列[, 区切り])` /
+  `json_lines_to_csv(文字列[, 区切り])` /
+  `markdown_table_to_json_lines(文字列)` /
+  `json_lines_to_markdown_table(文字列)` /
+  `ini_to_csv(文字列[, 区切り])` /
+  `csv_to_ini(文字列[, 区切り])` /
+  `reverse_json_lines(文字列)` /
+  `reverse_key_values(文字列)` /
+  `reverse_query_string(文字列)` /
+  `count_json_lines(文字列)` /
+  `count_ini_keys(文字列)` /
+  `ini_key_counts(文字列)` /
+  `toml_keys(文字列)`：データ形式の拡充 7。
+  変換は既存の読み書きの決まりをそのまま使い、
+  表からは見出し行を使う辞書の JSON Lines にして
+  値は文字列のままにする。JSON Lines から表は
+  辞書だけか行のリストだけを受け付け、空の入力は
+  空の文字列。INI と CSV は見出し
+  `section,key,value` で行き来し、キーが無い
+  セクションはキーと値が空の行として残す。
+  重なったキー、使えない名前、値の前後の空白は
+  知らせる。逆順は件・組の順だけを変え、
+  集計は空行を数えない。形の違う入力や引数の
+  個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モード
+  でも同じ。同名のレシピを定義した場合はそちらが
+  優先される。予約語ではない
 - 組み込みレシピ `is_triangular_number(整数)` /
   `triangular_number(整数)` /
   `combinations(全体, 選ぶ個数)` /

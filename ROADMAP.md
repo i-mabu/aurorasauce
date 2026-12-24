@@ -2043,3 +2043,26 @@
   一覧と件数、直下の大きさの平均と拡張子別の合計
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧾 Phase 107: データ形式の拡充 7
+
+- ✅ `csv_to_json_lines(文字列[, 区切り])` /
+  `json_lines_to_csv(文字列[, 区切り])` /
+  `markdown_table_to_json_lines(文字列)` /
+  `json_lines_to_markdown_table(文字列)`：表と
+  JSON Lines の変換（表からは見出し行を使う辞書に
+  なり値は文字列のまま。JSON Lines からは辞書だけか
+  行のリストだけを受け付け、空の入力は空の文字列）
+- ✅ `ini_to_csv(文字列[, 区切り])` /
+  `csv_to_ini(文字列[, 区切り])`：INI と CSV の変換
+  （見出しは `section,key,value`。キーが無い
+  セクションはキーと値が空の行として残る）
+- ✅ `reverse_json_lines(文字列)` /
+  `reverse_key_values(文字列)` /
+  `reverse_query_string(文字列)`：件・組の逆順
+- ✅ `count_json_lines(文字列)` /
+  `count_ini_keys(文字列)` /
+  `ini_key_counts(文字列)` /
+  `toml_keys(文字列)`：件数の集計と一番上のキー
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

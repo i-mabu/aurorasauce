@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## v2.4.0（2026-12-24）
+
+### 追加
+
+- 🧾 データ形式の拡充 7（Phase 107）：変換は `csv_to_json_lines(文字列[, 区切り])` / `json_lines_to_csv(文字列[, 区切り])` で CSV と JSON Lines、`markdown_table_to_json_lines(文字列)` / `json_lines_to_markdown_table(文字列)` で Markdown 表と JSON Lines を行き来できます（表からは見出し行を使う辞書のJSON Lines になり、値は文字列のまま。JSON Lines から表は辞書だけか行のリストだけの要素を受け付け、空の入力は空の文字列。見出しだけの表も空の文字列）。`ini_to_csv(文字列[, 区切り])` / `csv_to_ini(文字列[, 区切り])` で INI と CSV を変換できます（CSV の見出しは `section,key,value` で、キーが無いセクションはキーと値が空の行として残る。重なったキー、使えないセクション名・キー、値の前後の空白はエラー。見出しだけの CSV は空の文字列）。整形は `reverse_json_lines(文字列)` で JSON Lines の件の逆順、`reverse_key_values(文字列)` でキーと値の行の組の逆順（コメントと空行は取り除く）、`reverse_query_string(文字列)` でクエリ文字列の組の逆順ができます。集計は `count_json_lines(文字列)` で JSON Lines の件数（空行は数えず、空の文字列は 0）、`count_ini_keys(文字列)` で INI のキーの総数、`ini_key_counts(文字列)` でセクションごとのキー数の辞書（キーが無いセクションは 0、空の INI は空の辞書）、`toml_keys(文字列)` で TOML の一番上のキーを現れた順に取り出せます。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#107）
+- 🧪 サンプル `examples/registering.asl` を追加
+
+### 変更
+
+- 🔢 バージョンを `2.3.0` から `2.4.0` に更新（`asl --version` の表示も `asl 2.4.0` になる）
+
 ## v2.3.0（2026-12-24）
 
 ### 追加

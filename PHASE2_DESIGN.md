@@ -3954,3 +3954,34 @@ say take_path_parts("journal/2026/memo.txt", 2);
   `:help` にも説明を出す。同名のレシピを定義した
   場合はそちらが優先され、予約語ではない
 - サンプルは `examples/cubby.asl`
+
+## 🧾 Phase 107：データ形式の拡充 7（実装済み、#107）
+
+```asl
+say csv_to_json_lines(csv);
+say ini_to_csv(ini);
+say reverse_json_lines(lines);
+say count_json_lines(lines);
+```
+
+- 変換・整形・集計まわりの 13 件
+- 変換は CSV・Markdown 表と JSON Lines
+  （表からは見出し行を使う辞書になり値は文字列の
+  まま。JSON Lines からは辞書だけか行のリストだけを
+  受け付け、空の入力は空の文字列。CSV の区切り
+  文字は省略できる）、INI と CSV
+  （見出しは `section,key,value` で、キーが無い
+  セクションはキーと値が空の行として残る。
+  重なったキー、使えない名前、値の前後の空白は
+  エラー）
+- 整形は JSON Lines の件、キーと値の行と
+  クエリ文字列の組の逆順
+- 集計は JSON Lines の件数（空行は数えない）、
+  INI のキーの総数とセクションごとのキー数、
+  TOML の一番上のキーを現れた順に取り出す
+- 形の違う入力や引数の個数違いは行番号付きの日本語
+  実行エラーで、`try` / `rescue` で受け止められる。
+  対話モードでも同じで、`:help` にも説明を出す。
+  同名のレシピを定義した場合はそちらが優先され、
+  予約語ではない
+- サンプルは `examples/registering.asl`
