@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -1316,6 +1316,38 @@
   実行エラー（`try` / `rescue` で受け止められる）。
   対話モードでも同じ。同名のレシピを定義した場合は
   そちらが優先される。予約語ではない
+- 組み込みレシピ `cumulative_product(list)` /
+  `cumulative_maximum(list)` / `cumulative_minimum(list)` /
+  `successive_differences(list)` /
+  `bottom_share(list, 個数)` / `relative_frequencies(list)` /
+  `dot_product(list, list)` /
+  `euclidean_distance(list, list)` /
+  `manhattan_distance(list, list)` /
+  `cosine_similarity(list, list)` /
+  `weighted_variance(list, 重み)` /
+  `weighted_standard_deviation(list, 重み)` /
+  `glass_delta(list, list)`：統計の拡充 6。
+  累積は先頭からその位置までの積・最大・最小で、
+  最後は全体の積・最大・最小。差分は隣り合う値の
+  後ろから前を引いたもので、要素が 1 個なら空の
+  リスト。下位の割合は 0 以上の数値だけが対象で、
+  個数は 1 以上で要素数以下、全部数えれば 1。
+  相対度数は値の小さい順の [値, 割合] の組の
+  リストで、割合の合計は 1（1 と 1.0 は同じ値）。
+  内積・距離・向きの近さは同じ長さのリスト同士で、
+  向きの近さは -1 から 1、全部 0 のリストを含むと
+  知らせる。重み付き分散は母集団の分散で、重みは
+  0 以上の数値・合計は正・値と同じ長さ（重みが全部
+  同じなら variance と一致）。glass_delta は平均の
+  差を対照群の標本標準偏差で割る効果量で、長さは
+  違っていてもよく、対照群は 2 個以上が必要
+  （ばらつきが無く平均も違えば知らせ、平均が同じ
+  なら 0）。対象は数値だけの空でないリストで、
+  元のリストは変えない。形の違う入力や引数の
+  個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。対話モードでも
+  同じ。同名のレシピを定義した場合はそちらが優先される。
+  予約語ではない
 - 組み込みレシピ `hmac_sha224(文字列, 鍵)` /
   `hmac_sha384(文字列, 鍵)` / `hmac_sha3_256(文字列, 鍵)` /
   `hmac_sha3_512(文字列, 鍵)` /

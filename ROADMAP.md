@@ -1539,3 +1539,31 @@
   元の形と一致しない形は受け付けない）
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📈 Phase 88: 統計の拡充 6
+
+- ✅ `cumulative_product(list)` / `cumulative_maximum(list)` /
+  `cumulative_minimum(list)`：先頭からその位置までの
+  積・最大・最小（最後は全体の積・最大・最小）
+- ✅ `successive_differences(list)`：隣り合う値の差
+  （後ろから前を引く。要素が 1 個なら空のリスト）
+- ✅ `bottom_share(list, 個数)`：下位の合計が全体に
+  占める割合（0 以上の数値だけ。個数は 1 以上で
+  要素数以下）
+- ✅ `relative_frequencies(list)`：値ごとの割合を
+  値の小さい順の [値, 割合] の組で返す（合計は 1）
+- ✅ `dot_product(list, list)` /
+  `euclidean_distance(list, list)` /
+  `manhattan_distance(list, list)` /
+  `cosine_similarity(list, list)`：内積・距離・向きの
+  近さ（同じ長さが必要。向きの近さは -1 から 1 で、
+  全部 0 のリストを含むとエラー）
+- ✅ `weighted_variance(list, 重み)` /
+  `weighted_standard_deviation(list, 重み)`：
+  重み付きの母集団の分散と標準偏差（重みは 0 以上・
+  合計は正・値と同じ長さ）
+- ✅ `glass_delta(list, list)`：平均の差を対照群の
+  標本標準偏差で割る効果量（長さは違っていてもよく、
+  対照群は 2 個以上が必要）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
