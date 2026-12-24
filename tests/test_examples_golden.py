@@ -2041,6 +2041,25 @@ EXPECTED = {
         "AURORA: 3.0\n"
         "AURORA: 長さは 0 以上です\n"
     ),
+    "wrapping.asl": (
+        "AURORA: 0eead800a7bb14ae70100898ede930c3\n"
+        "AURORA: 2e662cb0e1d3c5747a35a3278aee68f5cf2f6c78\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 4182965735\n"
+        "AURORA: 3793854125\n"
+        "AURORA: 224353407\n"
+        "AURORA: true\n"
+        "AURORA: 4NaxjMa3m\n"
+        "AURORA: foobar\n"
+        "AURORA: true\n"
+        "AURORA: 666f6f626172\n"
+        "AURORA: 4NaxjMa3m\n"
+        "AURORA: +U3UwaHJbTnM-\n"
+        "AURORA: 卵と牛乳\n"
+        "AURORA: true\n"
+        "AURORA: UTF-7 の形ではありません\n"
+    ),
     "centuries.asl": (
         "AURORA: true\n"
         "AURORA: true\n"

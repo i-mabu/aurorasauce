@@ -715,6 +715,16 @@ def run_repl(
                     "できます。"
                 )
                 print(
+                    "hmac_md5 / hmac_sha1 で古い方式の"
+                    "鍵付きハッシュ（改ざん防止には使えない）、"
+                    "checksum_jenkins_32 / checksum_bkdr / "
+                    "checksum_crc32c で別のチェックサム、"
+                    "encode_xx / decode_xx / is_valid_xx で "
+                    "xxencode、encode_utf7 / decode_utf7 / "
+                    "is_valid_utf7 で UTF-7、xx_to_hex / "
+                    "hex_to_xx で形の変換ができます。"
+                )
+                print(
                     "random_decimal() で 0 以上 1 未満の小数、"
                     "random_decimal_between(下限, 上限) で範囲の小数、"
                     "random_choice(list) で 1 つ選択、"
