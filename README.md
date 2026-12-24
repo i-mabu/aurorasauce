@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v2.24.0 |
+| バージョン | v2.25.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -777,6 +777,8 @@
 - `asl run examples/captioning.asl` による実行例
 - 📅 日付と時刻の拡充 10（Phase 127）：判定は `is_first_day_of_fiscal_year(日付)` / `is_last_day_of_fiscal_year(日付)` で年度（4 月始まり・翌年 3 月終わり）の初め・終わりか、`is_first_day_of_fiscal_half_year(日付)` / `is_last_day_of_fiscal_half_year(日付)` で年度の半期（4〜9 月・10〜翌年 3 月）の初め・終わりかが分かります（時刻は見ない）。計算は `add_centuries(日付, 足す数)` で世紀（100 年）の加減（足した先にその日が無ければ月末へ寄せ、うるう日はうるう年でない年では 2 月末日。日時入力は時刻を保つ。日付の範囲を超える場合はエラー）、`centuries_between(日付, 日付)` でまるごとの世紀の差（日付部分だけを見て、まるごとでない分は 0 の側へ切り捨てる）が求められます。集計は `days_in_fiscal_half_year(日付)` / `days_remaining_in_fiscal_half_year(日付)` で年度の半期の日数と終わりまでの残り日数（その日自身は数えず、終わりの日は 0）、`business_days_in_fiscal_half_year(日付)` / `weekend_days_in_fiscal_half_year(日付)` でその営業日と週末の日数（祝日は見ない）、`weekday_count_in_fiscal_quarter(日付, 曜日番号)` / `weekday_count_in_fiscal_half_year(日付, 曜日番号)` で年度の四半期・半期のその曜日の数（曜日番号は月曜が 1・日曜が 7）が分かります。変換は `fiscal_half_year(日付)` で年度の半期の番号（4〜9 月が 1、10〜翌年 3 月が 2）が得られます。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/centuries.asl` による実行例
+- 📁 ファイルとパスの拡充 10（Phase 128）：判定は `is_path_child(パス, 親パス)` で 1 つ目が 2 つ目の直下の子か、`is_path_parent(パス, 子パス)` で 1 つ目が 2 つ目の直接の親か、`is_same_path_depth(パス, パス)` でルートを除く部分の数が同じかが分かります（実在は確かめず `.` や `..` を整理して比べ、大文字・小文字は区別する。絶対パスと相対パスは子・親にならず、`.` は `memo.txt` の親、ルートは `/memo.txt` の親）。抽出は `first_path_part(パス)` / `last_path_part(パス)` で最初・最後の部分、`center_path_parts(パス)` で中央の部分のリストが得られます（奇数個なら真ん中の 1 個、偶数個なら真ん中の 2 個。部分が無ければエラー）。変換は `duplicate_path_part(パス, 位置)` で指定した位置の部分の直後への複製、`rotate_path_parts(パス, ずらす数)` で部分の左回転（負の数は右回転で、部分の数で割った余りだけずらす。部分が無ければそのまま）、`sort_path_parts(パス)` で文字コード順の並び替え、`unique_path_parts(パス)` で重複した部分の取り除きができます（最初に現れた順を保ち、絶対パスはルートを保つ）。集計は `list_larger_files(フォルダ, 大きさ)` / `count_larger_files(フォルダ, 大きさ)` で直下の通常ファイルのうち指定した大きさより大きいものの名前の一覧と件数（大きさは 0 以上で、同じ大きさのものは含めない）、`extension_average_sizes([フォルダ])` で拡張子別の平均の大きさの辞書が得られます（拡張子が無いものは空の文字列のキーにまとめ、ファイルが無ければ空の辞書。隠しファイルも含み、リンクと入れ子は数えない。引数なしは作業フォルダ）。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/pathway.asl` による実行例
 - `asl run examples/sampling.asl` による実行例
 - `asl run examples/gauging.asl` による実行例
 - `asl run examples/identifying.asl` による実行例

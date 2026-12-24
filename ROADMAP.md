@@ -2493,3 +2493,23 @@
   年度の四半期と半期の曜日の数と、年度の半期の番号
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📁 Phase 128: ファイルとパスの拡充 10
+
+- ✅ `is_path_child(パス, 親パス)` /
+  `is_path_parent(パス, 子パス)` /
+  `is_same_path_depth(パス, パス)`：
+  直下の子・直接の親・深さの一致の判定
+- ✅ `first_path_part(パス)` / `last_path_part(パス)` /
+  `center_path_parts(パス)`：
+  最初・最後・中央の部分の抽出
+- ✅ `duplicate_path_part(パス, 位置)` /
+  `rotate_path_parts(パス, ずらす数)` /
+  `sort_path_parts(パス)` / `unique_path_parts(パス)`：
+  部分の複製・回転・並び替え・重複取り除き
+- ✅ `list_larger_files(フォルダ, 大きさ)` /
+  `count_larger_files(フォルダ, 大きさ)` /
+  `extension_average_sizes([フォルダ])`：
+  指定より大きいファイルの一覧と件数、拡張子別の平均
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
