@@ -2857,3 +2857,23 @@
   比・割合・分数と ppb の変換
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧺 Phase 146: リストの拡充 12
+
+- ✅ `first_third(list)` / `middle_third(list)` /
+  `last_third(list)`：3 等分の抽出
+- ✅ `drop_smallest(list, 個数)` /
+  `drop_largest(list, 個数)` /
+  `keep_smallest(list, 個数)` /
+  `keep_largest(list, 個数)`：
+  小さい・大きい要素の取り除きと保持
+- ✅ `adjacent_absolute_differences(list)` /
+  `reverse_sort_range(list, 開始位置, 終了位置)`：
+  隣り合う絶対差と範囲の降順の並び替え
+- ✅ `count_above_value(list, 境界)` /
+  `count_below_value(list, 境界)` /
+  `indices_between(list, 下限, 上限)` /
+  `elements_between(list, 下限, 上限)`：
+  境界より上・下の件数と範囲内の位置・要素
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
