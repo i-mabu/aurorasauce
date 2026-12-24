@@ -811,6 +811,20 @@ _BUILTIN_ARITY = {
     "random_insert": 2,
     "random_remove": 1,
     "random_groups": 2,
+    # 🎲 乱数の拡充 7（Phase 100）。分布・抽出・並び替え。
+    "random_kumaraswamy": 2,
+    "random_arcsine": 2,
+    "random_wigner_semicircle": 1,
+    "random_yule_simon": 1,
+    "random_borel": 1,
+    "random_beta_binomial": 3,
+    "random_zero_inflated_poisson": 2,
+    "random_truncated_normal": 4,
+    "random_window": 2,
+    "random_chunks": 2,
+    "random_replace": 2,
+    "random_duplicate": 1,
+    "random_shuffle_segment": 1,
     "today": 0,
     "now": 0,
     "date": 3,
@@ -2145,6 +2159,19 @@ _RANDOM_BUILTINS = frozenset(
         "random_insert",
         "random_remove",
         "random_groups",
+        "random_kumaraswamy",
+        "random_arcsine",
+        "random_wigner_semicircle",
+        "random_yule_simon",
+        "random_borel",
+        "random_beta_binomial",
+        "random_zero_inflated_poisson",
+        "random_truncated_normal",
+        "random_window",
+        "random_chunks",
+        "random_replace",
+        "random_duplicate",
+        "random_shuffle_segment",
     }
 )
 
@@ -16072,6 +16099,14 @@ class Evaluator:
             "random_levy",
             "random_log_series",
             "random_zipf",
+            "random_kumaraswamy",
+            "random_arcsine",
+            "random_wigner_semicircle",
+            "random_yule_simon",
+            "random_borel",
+            "random_beta_binomial",
+            "random_zero_inflated_poisson",
+            "random_truncated_normal",
         ):
             return self._random_distribution_builtin(name, values, line)
         if name == "random_order":
@@ -16316,6 +16351,83 @@ class Evaluator:
             for item in items:
                 result[self._random_below(groups)].append(item)
             return result
+        if name == "random_window":
+            size = self._require_integer(
+                values[1], line, name, "大きさ"
+            )
+            if size < 0 or size > len(items):
+                raise AslRuntimeError(
+                    f"line {line}: random_window の大きさは 0 から "
+                    f"{len(items)} までで書いてください"
+                )
+            # 🎲 連続した部分を 1 か所選び、その写しを返す。
+            # 大きさ 0 でも開始位置の抽選で生成器は進める。
+            start = self._random_below(len(items) - size + 1)
+            return items[start : start + size]
+        if name == "random_chunks":
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            if count < 1 or count > 10000:
+                raise AslRuntimeError(
+                    f"line {line}: random_chunks の個数は "
+                    "1 から 10000 までで書いてください"
+                )
+            # 🎲 切る位置を重複ありで選び、並び替えてから
+            # 順序を保ったまま切り分ける。同じ位置が重なれば
+            # 空のかたまりもできる。元のリストは変えない。
+            cuts = sorted(
+                self._random_below(len(items) + 1)
+                for _ in range(count - 1)
+            )
+            chunks: list[list[object]] = []
+            start = 0
+            for cut in cuts:
+                chunks.append(items[start:cut])
+                start = cut
+            chunks.append(items[start:])
+            return chunks
+        if name == "random_replace":
+            # 🎲 1 つの要素を渡した値へ置き換えた写しを返す。
+            # 空のリストでは置き換えられない。
+            if not items:
+                raise AslRuntimeError(
+                    f"line {line}: random_replace の空のリストでは"
+                    "置き換えられません"
+                )
+            replaced = list(items)
+            replaced[self._random_below(len(replaced))] = values[1]
+            return replaced
+        if name == "random_duplicate":
+            # 🎲 1 つの要素の写しを、そのすぐ後ろへ差し込む。
+            # 空のリストからは複製できない。
+            if not items:
+                raise AslRuntimeError(
+                    f"line {line}: random_duplicate の空のリスト"
+                    "からは複製できません"
+                )
+            duplicated = list(items)
+            index = self._random_below(len(duplicated))
+            duplicated.insert(index + 1, duplicated[index])
+            return duplicated
+        if name == "random_shuffle_segment":
+            # 🎲 連続した部分を 1 か所選び、その中だけを
+            # 並び替える。要素が 2 個未満なら写しを返す。
+            shuffled_segment = list(items)
+            if len(shuffled_segment) >= 2:
+                start = self._random_below(len(shuffled_segment))
+                end = start + self._random_below(
+                    len(shuffled_segment) - start
+                )
+                segment = shuffled_segment[start : end + 1]
+                for index in range(len(segment) - 1, 0, -1):
+                    chosen = self._random_below(index + 1)
+                    segment[index], segment[chosen] = (
+                        segment[chosen],
+                        segment[index],
+                    )
+                shuffled_segment[start : end + 1] = segment
+            return shuffled_segment
         if name == "random_partition":
             groups = self._require_integer(
                 values[1], line, name, "グループ数"
@@ -17360,6 +17472,222 @@ class Evaluator:
                 )
                 if self._random_unit() < accept:
                     return value
+        if name == "random_kumaraswamy":
+            alpha = self._finite_bound(values[0], line, name, "α")
+            beta = self._finite_bound(values[1], line, name, "β")
+            if alpha <= 0 or beta <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の α と β は"
+                    "正の数値で書いてください"
+                )
+            # 🎲 0 以上 1 未満で、ベータ分布に似た形。
+            # 逆関数が閉じた形で書けるので 1 手で作れる。
+            return (
+                1.0
+                - (1.0 - self._random_unit()) ** (1.0 / beta)
+            ) ** (1.0 / alpha)
+        if name == "random_arcsine":
+            low = self._finite_bound(values[0], line, name, "下限")
+            high = self._finite_bound(values[1], line, name, "上限")
+            if low > high:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の下限は上限以下で"
+                    "書いてください"
+                )
+            width = high - low
+            if not math.isfinite(width):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の範囲が大きすぎます"
+                )
+            # 🎲 両端に寄りやすい分布。下限と上限が同じでも
+            # 生成器は 1 手進める。
+            unit = self._random_unit()
+            if width == 0:
+                return low
+            return low + width * math.sin(
+                math.pi / 2.0 * unit
+            ) ** 2
+        if name == "random_wigner_semicircle":
+            radius = self._finite_bound(
+                values[0], line, name, "半径"
+            )
+            if radius < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の半径は "
+                    "0 以上で書いてください"
+                )
+            # 🎲 -半径 から半径 までで、中央に寄る半円の形。
+            # 半径 0 でも生成器は進める。
+            while True:
+                position = 2.0 * self._random_unit() - 1.0
+                height = self._random_unit()
+                if height**2 <= 1.0 - position**2:
+                    return radius * position
+        if name == "random_yule_simon":
+            shape = self._finite_bound(values[0], line, name, "形")
+            if shape <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の形は"
+                    "正の数値で書いてください"
+                )
+            # 🎲 1 以上の整数で、小さい値ほど出やすい。
+            # 確率の累積を順に足して、乱数が落ちた位置の
+            # 値を返す（項は前の項から作る）。
+            unit = self._random_unit()
+            term = shape / (shape + 1.0)
+            total = term
+            value = 1
+            while unit >= total:
+                value += 1
+                if value > 10000000:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果が"
+                        "大きすぎます"
+                    )
+                term *= (value - 1) / (value + shape)
+                total += term
+            return value
+        if name == "random_borel":
+            mean = self._finite_bound(values[0], line, name, "平均")
+            if mean < 0 or mean >= 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の平均は 0 以上 "
+                    "1 未満で書いてください"
+                )
+            # 🎲 1 以上の整数で、平均が大きいほど大きな値が
+            # 出やすい。平均 0 でも生成器は 1 手進める。
+            unit = self._random_unit()
+            if mean == 0:
+                return 1
+            # 🎲 確率の累積を順に足して、乱数が落ちた位置の
+            # 値を返す（項は前の項から作る）。
+            term = math.exp(-mean)
+            total = term
+            value = 1
+            while unit >= total:
+                value += 1
+                if value > 10000000:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果が"
+                        "大きすぎます"
+                    )
+                term *= (
+                    mean
+                    * math.exp(-mean)
+                    * (1.0 + 1.0 / (value - 1)) ** (value - 2)
+                    if value > 2
+                    else mean * math.exp(-mean)
+                )
+                total += term
+            return value
+        if name == "random_beta_binomial":
+            trials = self._require_integer(
+                values[0], line, name, "回数"
+            )
+            alpha = self._finite_bound(values[1], line, name, "α")
+            beta = self._finite_bound(values[2], line, name, "β")
+            if trials < 0 or trials > 1000000:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の回数は 0 から "
+                    "1000000 までで書いてください"
+                )
+            if alpha <= 0 or beta <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の α と β は"
+                    "正の数値で書いてください"
+                )
+            # 🎲 成功確率そのものをベータ分布で決めてから
+            # 二項分布で数えるので、ばらつきが大きくなる。
+            first = self._random_gamma_shape(alpha)
+            second = self._random_gamma_shape(beta)
+            if first + second <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            probability = first / (first + second)
+            return sum(
+                1
+                for _ in range(trials)
+                if self._random_unit() < probability
+            )
+        if name == "random_zero_inflated_poisson":
+            probability = self._probability(values[0], line, name)
+            average = self._finite_bound(
+                values[1], line, name, "平均"
+            )
+            if average < 0 or average > 100:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の平均は 0 から "
+                    "100 までで書いてください"
+                )
+            # 🎲 確率の分だけ余分に 0 が出るポアソン分布。
+            # 0 に決まっても平均 0 でも生成器は進める。
+            if self._random_unit() < probability:
+                return 0
+            if average == 0:
+                self._random_unit()
+                return 0
+            limit = math.exp(-average)
+            count = 0
+            product = 1.0
+            while True:
+                product *= self._random_unit()
+                if product <= limit:
+                    return count
+                count += 1
+        if name == "random_truncated_normal":
+            mean = self._finite_bound(values[0], line, name, "平均")
+            deviation = self._finite_bound(
+                values[1], line, name, "標準偏差"
+            )
+            low = self._finite_bound(values[2], line, name, "下限")
+            high = self._finite_bound(values[3], line, name, "上限")
+            if deviation <= 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の標準偏差は"
+                    "正の数値で書いてください"
+                )
+            if low >= high:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の下限は上限より"
+                    "小さい数値で書いてください"
+                )
+            # 🎲 正規分布を下限から上限の範囲だけに切り取る。
+            # 累積分布の範囲へ乱数を写し、二分法で戻す。
+            unit = self._random_unit()
+            low_z = (low - mean) / deviation
+            high_z = (high - mean) / deviation
+            if not (
+                math.isfinite(low_z) and math.isfinite(high_z)
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の範囲が大きすぎます"
+                )
+            low_cdf = 0.5 * (
+                1.0 + math.erf(low_z / math.sqrt(2.0))
+            )
+            high_cdf = 0.5 * (
+                1.0 + math.erf(high_z / math.sqrt(2.0))
+            )
+            if high_cdf <= low_cdf:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の範囲が平均から"
+                    "遠すぎます"
+                )
+            target = low_cdf + unit * (high_cdf - low_cdf)
+            lower = low_z
+            upper = high_z
+            for _ in range(100):
+                middle = (lower + upper) / 2.0
+                cdf = 0.5 * (
+                    1.0 + math.erf(middle / math.sqrt(2.0))
+                )
+                if cdf < target:
+                    lower = middle
+                else:
+                    upper = middle
+            result = mean + deviation * (lower + upper) / 2.0
+            return max(low, min(high, result))
         if name == "random_multinomial":
             trials = self._require_integer(
                 values[0], line, name, "回数"

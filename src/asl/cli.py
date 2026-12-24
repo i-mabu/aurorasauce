@@ -581,6 +581,22 @@ def run_repl(
                     "random_remove(list) で 1 つの取り除き、"
                     "random_groups(list, グループ数) で個数の"
                     "そろわないグループ分けができます。"
+                    "random_kumaraswamy(α, β) / "
+                    "random_arcsine(下限, 上限) / "
+                    "random_wigner_semicircle(半径) / "
+                    "random_truncated_normal(平均, 標準偏差, "
+                    "下限, 上限) で分布、"
+                    "random_yule_simon(形) / random_borel(平均) "
+                    "で 1 以上の整数、"
+                    "random_beta_binomial(回数, α, β) / "
+                    "random_zero_inflated_poisson(確率, 平均) "
+                    "で回数、"
+                    "random_window(list, 大きさ) で連続した部分、"
+                    "random_chunks(list, 個数) で順序を保った"
+                    "切り分け、random_replace(list, 値) で"
+                    "1 つの置き換え、random_duplicate(list) で"
+                    "1 つの複製、random_shuffle_segment(list) で"
+                    "連続した部分の並び替えができます。"
                     'seed(42) や seed("言葉") で種を固定できます。'
                 )
                 print(
