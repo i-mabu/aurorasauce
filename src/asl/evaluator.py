@@ -733,6 +733,20 @@ _BUILTIN_ARITY = {
     "random_cut": 1,
     "random_adjacent_swap": 1,
     "random_reverse_segment": 1,
+    # 🎲 乱数の拡充 6（Phase 89）。分布・抽選・並び替え。
+    "random_half_normal": 1,
+    "random_half_cauchy": 1,
+    "random_maxwell": 1,
+    "random_nakagami": 2,
+    "random_rice": 2,
+    "random_levy": 2,
+    "random_log_series": 1,
+    "random_zipf": 1,
+    "random_swap": 1,
+    "random_move": 1,
+    "random_insert": 2,
+    "random_remove": 1,
+    "random_groups": 2,
     "today": 0,
     "now": 0,
     "date": 3,
@@ -1885,6 +1899,19 @@ _RANDOM_BUILTINS = frozenset(
         "random_cut",
         "random_adjacent_swap",
         "random_reverse_segment",
+        "random_half_normal",
+        "random_half_cauchy",
+        "random_maxwell",
+        "random_nakagami",
+        "random_rice",
+        "random_levy",
+        "random_log_series",
+        "random_zipf",
+        "random_swap",
+        "random_move",
+        "random_insert",
+        "random_remove",
+        "random_groups",
     }
 )
 
@@ -14116,6 +14143,14 @@ class Evaluator:
             "random_inverse_gaussian",
             "random_bernoulli",
             "random_rademacher",
+            "random_half_normal",
+            "random_half_cauchy",
+            "random_maxwell",
+            "random_nakagami",
+            "random_rice",
+            "random_levy",
+            "random_log_series",
+            "random_zipf",
         ):
             return self._random_distribution_builtin(name, values, line)
         if name == "random_order":
@@ -14296,6 +14331,70 @@ class Evaluator:
                     reversed_items[start : end + 1]
                 )
             return reversed_items
+        if name == "random_swap":
+            # 🎲 離れた位置同士でもよい 2 か所を入れ替える。
+            # 要素が 2 個未満なら写しをそのまま返す。
+            swapped = list(items)
+            if len(swapped) >= 2:
+                first = self._random_below(len(swapped))
+                second = self._random_below(len(swapped) - 1)
+                if second >= first:
+                    second += 1
+                swapped[first], swapped[second] = (
+                    swapped[second],
+                    swapped[first],
+                )
+            return swapped
+        if name == "random_move":
+            # 🎲 1 つの要素を抜き取り、別の位置へ差し込む。
+            # 残りの要素同士の順序は保たれる。要素が 2 個
+            # 未満なら写しをそのまま返す。
+            moved = list(items)
+            if len(moved) >= 2:
+                source = self._random_below(len(moved))
+                item = moved.pop(source)
+                target = self._random_below(len(moved))
+                if target >= source:
+                    target += 1
+                moved.insert(target, item)
+            return moved
+        if name == "random_insert":
+            # 🎲 先頭から末尾までのどこかへ値を差し込む。
+            # 空のリストならその値だけのリストになる。
+            inserted = list(items)
+            inserted.insert(
+                self._random_below(len(inserted) + 1), values[1]
+            )
+            return inserted
+        if name == "random_remove":
+            # 🎲 1 つの要素を取り除いた写しを返す。空の
+            # リストからは取り除けない。
+            if not items:
+                raise AslRuntimeError(
+                    f"line {line}: random_remove の空のリストからは"
+                    "取り除けません"
+                )
+            removed = list(items)
+            removed.pop(self._random_below(len(removed)))
+            return removed
+        if name == "random_groups":
+            groups = self._require_integer(
+                values[1], line, name, "グループ数"
+            )
+            if groups < 1 or groups > 10000:
+                raise AslRuntimeError(
+                    f"line {line}: random_groups のグループ数は "
+                    "1 から 10000 までで書いてください"
+                )
+            # 🎲 要素ごとに行き先を独立に選ぶので、グループの
+            # 個数はそろわない（空のグループもあり得る）。
+            # グループの中では元の順序を保つ。
+            result: list[list[object]] = [
+                [] for _ in range(groups)
+            ]
+            for item in items:
+                result[self._random_below(groups)].append(item)
+            return result
         if name == "random_partition":
             groups = self._require_integer(
                 values[1], line, name, "グループ数"
@@ -15174,6 +15273,172 @@ class Evaluator:
         if name == "random_rademacher":
             # 🎲 -1 と 1 を同じ確率で返す。
             return -1 if self._random_unit() < 0.5 else 1
+        if name in (
+            "random_half_normal",
+            "random_half_cauchy",
+            "random_maxwell",
+        ):
+            scale = self._finite_bound(
+                values[0], line, name, "尺度"
+            )
+            if scale < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の尺度は "
+                    "0 以上で書いてください"
+                )
+            # 🎲 どれも 0 以上で、尺度 0 でも生成器は進める。
+            if name == "random_half_normal":
+                # 🎲 正規分布の絶対値。
+                result = scale * abs(
+                    self._random_standard_normal()
+                )
+            elif name == "random_half_cauchy":
+                # 🎲 まれに尺度よりずっと大きな値が出る。
+                result = scale * math.tan(
+                    math.pi / 2.0 * self._random_unit()
+                )
+            else:
+                # 🎲 3 方向の正規分布の大きさ（速さの分布）。
+                result = scale * math.sqrt(
+                    sum(
+                        self._random_standard_normal() ** 2
+                        for _ in range(3)
+                    )
+                )
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_nakagami":
+            shape = self._finite_bound(values[0], line, name, "形")
+            scale = self._finite_bound(
+                values[1], line, name, "尺度"
+            )
+            if shape <= 0 or scale < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の形は正、尺度は "
+                    "0 以上で書いてください"
+                )
+            # 🎲 2 乗するとガンマ分布になる 0 以上の分布。
+            # 尺度 0 でも生成器は進める。
+            result = scale * math.sqrt(
+                self._random_gamma_shape(shape) / shape
+            )
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_rice":
+            offset = self._finite_bound(
+                values[0], line, name, "ずれ"
+            )
+            scale = self._finite_bound(
+                values[1], line, name, "尺度"
+            )
+            if offset < 0 or scale < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} のずれと尺度は "
+                    "0 以上で書いてください"
+                )
+            # 🎲 中心がずれた 2 方向の正規分布の大きさ。
+            # ずれ 0 ならレイリー分布と同じ形になる。
+            first = offset + scale * self._random_standard_normal()
+            second = scale * self._random_standard_normal()
+            result = math.hypot(first, second)
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_levy":
+            location = self._finite_bound(
+                values[0], line, name, "位置"
+            )
+            scale = self._finite_bound(
+                values[1], line, name, "尺度"
+            )
+            if scale < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の尺度は "
+                    "0 以上で書いてください"
+                )
+            # 🎲 位置以上で、まれに大きな値が出る分布。
+            # 尺度 0 でも生成器は進める。
+            standard = self._random_standard_normal()
+            while standard == 0:
+                standard = self._random_standard_normal()
+            result = location + scale / standard**2
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が大きすぎます"
+                )
+            return result
+        if name == "random_log_series":
+            probability = self._finite_bound(
+                values[0], line, name, "確率"
+            )
+            if probability < 0 or probability >= 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の確率は 0 以上 "
+                    "1 未満で書いてください"
+                )
+            # 🎲 1 以上の整数で、確率が大きいほど大きな値が
+            # 出やすい。確率 0 でも生成器は 1 手進める。
+            unit = self._random_unit()
+            if probability == 0:
+                return 1
+            # 🎲 確率の累積を順に足して、乱数が落ちた位置の
+            # 値を返す（項は前の項から作る）。
+            factor = -1.0 / math.log1p(-probability)
+            term = factor * probability
+            total = term
+            value = 1
+            while unit >= total:
+                value += 1
+                if value > 10000000:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果が"
+                        "大きすぎます"
+                    )
+                term *= probability * (value - 1) / value
+                total += term
+            return value
+        if name == "random_zipf":
+            exponent = self._finite_bound(
+                values[0], line, name, "指数"
+            )
+            if exponent <= 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の指数は 1 より大きい"
+                    "数値で書いてください"
+                )
+            # 🎲 1 以上の整数で、小さい値ほど出やすい
+            # （順位と頻度の関係の分布）。べき分布の候補を
+            # 棄却法で選び直して作る。
+            while True:
+                candidate = (1.0 - self._random_unit()) ** (
+                    -1.0 / (exponent - 1.0)
+                )
+                if not math.isfinite(candidate) or (
+                    candidate > 1000000000000000
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果が"
+                        "大きすぎます"
+                    )
+                value = int(candidate)
+                accept = (1.0 - 2.0 ** (1.0 - exponent)) / (
+                    value
+                    * (
+                        1.0
+                        - (value / (value + 1.0))
+                        ** (exponent - 1.0)
+                    )
+                )
+                if self._random_unit() < accept:
+                    return value
         if name == "random_multinomial":
             trials = self._require_integer(
                 values[0], line, name, "回数"

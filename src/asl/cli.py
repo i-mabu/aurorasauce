@@ -519,6 +519,20 @@ def run_repl(
                     "切り分け、random_adjacent_swap(list) で隣り合う"
                     "1 組の入れ替え、random_reverse_segment(list) で"
                     "連続した部分の逆順ができます。"
+                    "random_half_normal(尺度) / "
+                    "random_half_cauchy(尺度) / "
+                    "random_maxwell(尺度) / "
+                    "random_nakagami(形, 尺度) / "
+                    "random_rice(ずれ, 尺度) / "
+                    "random_levy(位置, 尺度) で分布、"
+                    "random_log_series(確率) / "
+                    "random_zipf(指数) で 1 以上の整数、"
+                    "random_swap(list) で 2 か所の入れ替え、"
+                    "random_move(list) で 1 つの要素の移動、"
+                    "random_insert(list, 値) で差し込み、"
+                    "random_remove(list) で 1 つの取り除き、"
+                    "random_groups(list, グループ数) で個数の"
+                    "そろわないグループ分けができます。"
                     'seed(42) や seed("言葉") で種を固定できます。'
                 )
                 print(
