@@ -2353,6 +2353,22 @@ EXPECTED = {
         "AURORA: false\n"
         "AURORA: 候補が空です\n"
     ),
+    "spelling.asl": (
+        "AURORA: sug\n"
+        "AURORA: ar\n"
+        "AURORA: sgr\n"
+        "AURORA: ua\n"
+        'AURORA: ["egg", "sugar"]\n'
+        'AURORA: ["milk", "flour"]\n'
+        "AURORA: milk sugar\n"
+        "AURORA: egg milk\n"
+        "AURORA: sagur\n"
+        "AURORA: sgaur\n"
+        'AURORA: ["milk", "sugar", "flour"]\n'
+        "AURORA: 3\n"
+        "AURORA: 2\n"
+        "AURORA: 取り除ける単語はありません\n"
+    ),
 }
 
 

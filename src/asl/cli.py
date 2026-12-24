@@ -1518,6 +1518,23 @@ def run_repl(
                     "できます。"
                 )
                 print(
+                    "first_half_chars / second_half_chars で"
+                    "前半・後半の文字、even_index_chars / "
+                    "odd_index_chars で偶数・奇数位置の文字、"
+                    "even_index_words / odd_index_words で"
+                    "偶数・奇数位置の単語、"
+                    "remove_shortest_word / "
+                    "remove_longest_word で最短・最長単語の"
+                    "取り除き、sort_range_chars(文字列, "
+                    "開始位置, 終了位置) で範囲の並び替え、"
+                    "rotate_range_chars(文字列, 開始位置, "
+                    "終了位置, ずらす数) で範囲の回転、"
+                    "words_between_lengths(文字列, 下限, 上限) "
+                    "で長さ範囲内の単語、count_words_between"
+                    "でその件数、count_distinct_chars で文字の"
+                    "種類数が求められます。"
+                )
+                print(
                     "is_valid_date / is_valid_datetime(文字列) で"
                     "日付・日時の形の判定、is_before / is_after / "
                     "is_same_day で前後と同日の判定、"

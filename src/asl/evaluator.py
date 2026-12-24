@@ -447,6 +447,23 @@ _BUILTIN_ARITY = {
     "count_vowels": 1,
     "count_consonants": 1,
     "is_all_same_char": 1,
+    # 🔤 文字列の拡充 12（Phase 137）。前半・後半と偶数・
+    # 奇数位置の文字・単語、最短・最長単語の取り除き、
+    # 範囲の並び替えと回転、長さ範囲内の単語と件数、
+    # 文字の種類数。
+    "first_half_chars": 1,
+    "second_half_chars": 1,
+    "even_index_chars": 1,
+    "odd_index_chars": 1,
+    "even_index_words": 1,
+    "odd_index_words": 1,
+    "remove_shortest_word": 1,
+    "remove_longest_word": 1,
+    "sort_range_chars": 3,
+    "rotate_range_chars": 4,
+    "words_between_lengths": 3,
+    "count_words_between": 3,
+    "count_distinct_chars": 1,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -5323,6 +5340,124 @@ class Evaluator:
             # 🔤 全ての文字が同じか。1 文字は true、空の
             # 文字列は false（is_digits などと同じ流儀）。
             return bool(text) and len(set(text)) == 1
+        if name in ("first_half_chars", "second_half_chars"):
+            # 🔤 first_half と同じ流儀で、奇数個では真ん中の
+            # 文字を前半に入れる。空の文字列はどちらも空。
+            middle = (len(text) + 1) // 2
+            if name == "first_half_chars":
+                return text[:middle]
+            return text[middle:]
+        if name in ("even_index_chars", "odd_index_chars"):
+            # 🔤 位置は 0 始まり。偶数位置は先頭の文字から、
+            # 奇数位置は 2 番目の文字から 1 つおきに取る。
+            start = 0 if name == "even_index_chars" else 1
+            return text[start::2]
+        if name in ("even_index_words", "odd_index_words"):
+            # 🔤 split_words と同じ分け方の単語を、位置が
+            # 偶数・奇数のものだけ元の順のリストで返す。
+            start = 0 if name == "even_index_words" else 1
+            return text.split()[start::2]
+        if name in (
+            "remove_shortest_word",
+            "remove_longest_word",
+        ):
+            # 🔤 最も短い・長い単語を 1 個だけ取り除き、
+            # 残りを半角空白でつなぐ。同じ長さが複数ある
+            # 場合は最初に現れたものを取る。
+            words = text.split()
+            if not words:
+                raise AslRuntimeError(
+                    f"line {line}: 単語の無い文字列には {name} "
+                    "できる単語がありません"
+                )
+            if name == "remove_shortest_word":
+                index = min(
+                    range(len(words)),
+                    key=lambda i: len(words[i]),
+                )
+            else:
+                index = max(
+                    range(len(words)),
+                    key=lambda i: len(words[i]),
+                )
+            return " ".join(
+                words[:index] + words[index + 1 :]
+            )
+        if name in ("sort_range_chars", "rotate_range_chars"):
+            # 🔤 終了位置の文字は範囲に含めない
+            # （reverse_range_chars と同じ流儀）。
+            # 空の範囲は写し。
+            start = self._require_integer(
+                values[1], line, name, "開始位置"
+            )
+            end = self._require_integer(
+                values[2], line, name, "終了位置"
+            )
+            if start < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の開始位置は "
+                    "0 以上で書いてください"
+                )
+            if start > end:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の開始位置は"
+                    "終了位置以下で書いてください"
+                )
+            if end > len(text):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の終了位置 {end} は"
+                    f"範囲外です（文字は {len(text)} 個です）"
+                )
+            segment = text[start:end]
+            if name == "sort_range_chars":
+                # 🔤 範囲の中だけを文字コード順に並び替える
+                # （sort_chars と同じ順）。
+                segment = "".join(sorted(segment))
+            else:
+                # 🔤 正の数だけ左へ、負の数だけ右へ回す。
+                # 範囲の長さで割った余りだけずらす。
+                shift = self._require_integer(
+                    values[3], line, name, "ずらす数"
+                )
+                if segment:
+                    shift %= len(segment)
+                    segment = segment[shift:] + segment[:shift]
+            return text[:start] + segment + text[end:]
+        if name in (
+            "words_between_lengths",
+            "count_words_between",
+        ):
+            # 🔤 長さが下限から上限まで（両端を含む）の単語と
+            # その件数。下限・上限は 0 以上で、下限は上限
+            # 以下。並びは元の順のまま。
+            low = self._require_integer(
+                values[1], line, name, "下限"
+            )
+            high = self._require_integer(
+                values[2], line, name, "上限"
+            )
+            if low < 0 or high < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の下限と上限は "
+                    "0 以上で書いてください"
+                )
+            if low > high:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の下限は"
+                    "上限以下で書いてください"
+                )
+            words = [
+                word
+                for word in text.split()
+                if low <= len(word) <= high
+            ]
+            if name == "words_between_lengths":
+                return words
+            return len(words)
+        if name == "count_distinct_chars":
+            # 🔤 文字の種類数（count_unique_words の文字版）。
+            # 大文字小文字は区別し、空の文字列は 0。
+            return len(set(text))
         if name == "is_alphanumeric":
             # 🔤 文字（仮名・漢字・アルファベットなど）と十進
             # 数字だけか。空の文字列は false（is_digits /
