@@ -1641,3 +1641,34 @@
 - ✅ 元のリストは変えない。値の比べ方は `==` と同じ
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📖 Phase 92: 辞書の拡充 7
+
+- ✅ `keys_with_type(dict, 型)`：型の合うキー
+  （型は `type_of` と同じ日本語の名前）
+- ✅ `entry_with_value(dict, 値)` /
+  `last_entry_with_value(dict, 値)` /
+  `count_entries_with_value(dict, 値)`：値の合う
+  最初・最後の組（見つからなければ空の辞書）と件数
+- ✅ `has_duplicate_values(dict)`：値の重複の判定
+  （空の辞書は重複なし）
+- ✅ `swap_keys(dict, キー, キー)`：2 つのキーの値の
+  入れ替え（同じキーの指定は写しのまま）
+- ✅ `move_key(dict, キー, 位置)`：組の移動
+  （位置は 0 始まり、範囲外はエラー）
+- ✅ `rotate_entries(dict, 個数)`：組の回転
+  （正の数は末尾の組を先頭へ、負の数はその逆）
+- ✅ `sort_dict_by_key_length(dict[, 向き])`：キー長での
+  並び替え（省略・`"asc"` が短い順、`"desc"` が長い順。
+  同じ長さは元の順）
+- ✅ `divide_dicts(dict, dict)`：有限の数値だけの辞書同士の
+  除算（両方にあるキーだけ。0 で割るキーはエラー）
+- ✅ `filter_value_range(dict, 下限, 上限)`：値の範囲での
+  絞り込み（下限と上限は両方とも有限の数値か両方とも
+  文字列。対象は数値だけ・文字列だけの辞書、両端を含む）
+- ✅ `geometric_mean_values(dict)` /
+  `harmonic_mean_values(dict)`：幾何平均と調和平均
+  （対象は正の有限の数値だけの空でない辞書）
+- ✅ 元の辞書は変えない。値の比べ方は `==` と同じ
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
