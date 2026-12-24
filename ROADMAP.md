@@ -1952,3 +1952,26 @@
   共通なしの判定
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📖 Phase 103: 辞書の拡充 8
+
+- ✅ `keys_starting_with(dict, 接頭辞)` /
+  `keys_ending_with(dict, 接尾辞)` /
+  `keys_containing(dict, 部分)`：合うキーの検索
+  （空の文字列なら全てのキー）
+- ✅ `rename_key(dict, キー, 新しい名前)` /
+  `put_if_absent(dict, キー, 値)`：1 キーの改名と、
+  無いキーだけの追加
+- ✅ `replace_dict_value(dict, 値, 新しい値)` /
+  `drop_type(dict, 型)`：値の置き換えと型の除外
+- ✅ `sort_dict_by_value_length(dict[, 向き])`：
+  値の長さでの並び替え
+  （対象は文字列・リスト・辞書の値だけ）
+- ✅ `key_length_counts(dict)` /
+  `longest_key(dict)` / `shortest_key(dict)`：
+  キー長の件数と最長・最短のキー
+- ✅ `sum_squares_values(dict)` /
+  `root_mean_square_values(dict)`：二乗和と
+  二乗平均平方根
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

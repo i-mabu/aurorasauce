@@ -1,7 +1,7 @@
 # 🏗️ アーキテクチャと言語仕様
 
 この文書は Aurora Sauce Language の処理系の構成と、実装されている
-言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99 + Phase 100 + Phase 101 + Phase 102）の正本です。
+言語仕様（Phase 1 + Phase 2a / 2b / 2c / 2d + Phase 3 + Phase 4 + Phase 5 + Phase 6 + Phase 7 + Phase 8 + Phase 9 + Phase 10 + Phase 11 + Phase 12 + Phase 13 + Phase 14 + Phase 15 + Phase 16 + Phase 17 + Phase 18 + Phase 19 + Phase 20 + Phase 21 + Phase 22 + Phase 23 + Phase 24 + Phase 25 + Phase 26 + Phase 27 + Phase 28 + Phase 29 + Phase 30 + Phase 31 + Phase 32 + Phase 33 + Phase 34 + Phase 35 + Phase 36 + Phase 37 + Phase 38 + Phase 39 + Phase 40 + Phase 41 + Phase 42 + Phase 43 + Phase 44 + Phase 45 + Phase 46 + Phase 47 + Phase 48 + Phase 49 + Phase 50 + Phase 51 + Phase 52 + Phase 53 + Phase 54 + Phase 55 + Phase 56 + Phase 57 + Phase 58 + Phase 59 + Phase 60 + Phase 61 + Phase 62 + Phase 63 + Phase 64 + Phase 65 + Phase 66 + Phase 67 + Phase 68 + Phase 69 + Phase 70 + Phase 71 + Phase 72 + Phase 73 + Phase 74 + Phase 75 + Phase 76 + Phase 77 + Phase 78 + Phase 79 + Phase 80 + Phase 81 + Phase 82 + Phase 83 + Phase 84 + Phase 85 + Phase 86 + Phase 87 + Phase 88 + Phase 89 + Phase 90 + Phase 91 + Phase 92 + Phase 93 + Phase 94 + Phase 95 + Phase 96 + Phase 97 + Phase 98 + Phase 99 + Phase 100 + Phase 101 + Phase 102 + Phase 103）の正本です。
 仕様を変える場合は、テストとこの文書を同時に更新してください。
 設計の経緯は [PHASE2_DESIGN.md](PHASE2_DESIGN.md) にあります。
 
@@ -1603,6 +1603,38 @@
   （`try` / `rescue` で受け止められる）。対話モードでも
   同じ。同名のレシピを定義した場合はそちらが優先される。
   予約語ではない
+- 組み込みレシピ `keys_starting_with(dict, 接頭辞)` /
+  `keys_ending_with(dict, 接尾辞)` /
+  `keys_containing(dict, 部分)` /
+  `rename_key(dict, キー, 新しい名前)` /
+  `put_if_absent(dict, キー, 値)` /
+  `replace_dict_value(dict, 値, 新しい値)` /
+  `drop_type(dict, 型)` /
+  `sort_dict_by_value_length(dict[, 向き])` /
+  `key_length_counts(dict)` /
+  `longest_key(dict)` / `shortest_key(dict)` /
+  `sum_squares_values(dict)` /
+  `root_mean_square_values(dict)`：
+  辞書の拡充 8。検索は接頭辞・接尾辞・
+  部分一致で合うキーの一覧（空の文字列なら
+  全てのキー）。変換は 1 キーの改名（並びは
+  元の位置のまま、無いキーと改名先の重なりは
+  エラー）、無いキーだけの末尾への追加、
+  合う値の全部の置き換え（合う値が無ければ
+  写しのまま）、型の合う組の除外、値の長さ
+  での並び替え（対象は文字列・リスト・辞書の
+  値だけ、向きは省略・`"asc"` が短い順、
+  `"desc"` が長い順）。集計はキー長ごとの
+  件数（長さの文字列表現をキーにして短い順）、
+  最長・最短のキー（同じ長さは先に現れた
+  もの、空の辞書はエラー）、二乗和（空の
+  辞書は 0）と二乗平均平方根（有限の数値
+  だけの空でない辞書）。値の比べ方は `==` と
+  同じで、元の辞書は変えない。形の違う入力や
+  引数の個数違いは行番号付きの日本語実行エラー
+  （`try` / `rescue` で受け止められる）。
+  対話モードでも同じ。同名のレシピを定義した
+  場合はそちらが優先される。予約語ではない
 - 組み込みレシピ `remove_last_value(list, 値)` /
   `replace_first_value(list, 値, 新しい値)` /
   `replace_last_value(list, 値, 新しい値)` /
