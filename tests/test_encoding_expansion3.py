@@ -85,8 +85,8 @@ def test_hash_matches_and_is_valid_hash(capsys):
 @pytest.mark.parametrize(
     "source",
     [
-        'say hash_matches("abc", hash_sha256("abc"), "md5");',
-        'say is_valid_hash(hash_sha256("abc"), "md5");',
+        'say hash_matches("abc", hash_sha256("abc"), "md4");',
+        'say is_valid_hash(hash_sha256("abc"), "md4");',
         'say is_valid_hash(hash_sha256("abc"), 1);',
         "say is_valid_hash(1);",
         'say is_valid_hash("abc", "sha256", "extra");',

@@ -1877,6 +1877,22 @@ _BUILTIN_ARITY = {
     "is_valid_base36": 1,
     "base36_to_hex": 1,
     "hex_to_base36": 1,
+    # 🔐 符号化とハッシュの拡充 9（Phase 131）。古い方式の
+    # MD5・SHA-1、FNV-1 と sdbm のチェックサム、Base91 と
+    # uuencode の往復・判定、Base91 と 16 進数の相互変換。
+    "hash_md5": 1,
+    "hash_sha1": 1,
+    "checksum_fnv1_32": 1,
+    "checksum_fnv1_64": 1,
+    "checksum_sdbm": 1,
+    "encode_base91": 1,
+    "decode_base91": 1,
+    "is_valid_base91": 1,
+    "base91_to_hex": 1,
+    "hex_to_base91": 1,
+    "encode_uu": 1,
+    "decode_uu": 1,
+    "is_valid_uu": 1,
     "sort": (1, 2),
     "sort_by": (2, 3),
     "unique": 1,
@@ -2751,6 +2767,19 @@ _ENCODING_BUILTINS = frozenset(
         "is_valid_base36",
         "base36_to_hex",
         "hex_to_base36",
+        "hash_md5",
+        "hash_sha1",
+        "checksum_fnv1_32",
+        "checksum_fnv1_64",
+        "checksum_sdbm",
+        "encode_base91",
+        "decode_base91",
+        "is_valid_base91",
+        "base91_to_hex",
+        "hex_to_base91",
+        "encode_uu",
+        "decode_uu",
+        "is_valid_uu",
     }
 )
 
@@ -3216,6 +3245,12 @@ _BASE62_ALPHABET = (
 # 32 文字で、埋めの = は付けない。Base36 は数字と小文字だけ。
 _BASE32_CROCKFORD_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 _BASE36_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz"
+_BASE91_ALPHABET = (
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    "abcdefghijklmnopqrstuvwxyz"
+    "0123456789"
+    "!#$%&()*+,./:;<=>?@[]^_`{|}~\""
+)
 
 # 🔐 encode_url でそのまま残す文字（URL の予約されていない文字）。
 # それ以外は UTF-8 のバイトごとに %XX の形にする。
@@ -16004,6 +16039,8 @@ class Evaluator:
             )
             return algorithm(text.encode("utf-8")).hexdigest(length)
         if name in (
+            "hash_md5",
+            "hash_sha1",
             "hash_sha224",
             "hash_sha256",
             "hash_sha384",
@@ -16022,6 +16059,14 @@ class Evaluator:
             # 名前に含め、桁数だけでは決めない（SHA-256 と
             # SHA3-256 はどちらも 64 桁）。
             algorithm = {
+                # 🔐 MD5・SHA-1 は古い方式で、改ざん防止には
+                # 使えない。古い値との照合用にだけ用意する。
+                "hash_md5": lambda data: hashlib.md5(
+                    data, usedforsecurity=False
+                ),
+                "hash_sha1": lambda data: hashlib.sha1(
+                    data, usedforsecurity=False
+                ),
                 "hash_sha224": hashlib.sha224,
                 "hash_sha256": hashlib.sha256,
                 "hash_sha384": hashlib.sha384,
@@ -16148,6 +16193,9 @@ class Evaluator:
             "checksum_fnv1a_32",
             "checksum_fnv1a_64",
             "checksum_djb2",
+            "checksum_fnv1_32",
+            "checksum_fnv1_64",
+            "checksum_sdbm",
         ):
             # 🔐 壊れていないかの確認用で、ハッシュより短い。
             # 0 以上の整数で返す。改ざんの防止には使えない。
@@ -16162,6 +16210,9 @@ class Evaluator:
                     "checksum_fnv1a_32": "fnv1a32",
                     "checksum_fnv1a_64": "fnv1a64",
                     "checksum_djb2": "djb2",
+                    "checksum_fnv1_32": "fnv132",
+                    "checksum_fnv1_64": "fnv164",
+                    "checksum_sdbm": "sdbm",
                 }[name],
             )
         if name == "checksum_matches":
@@ -16180,12 +16231,16 @@ class Evaluator:
                 "fnv1a32": 4294967295,
                 "fnv1a64": 18446744073709551615,
                 "djb2": 4294967295,
+                "fnv132": 4294967295,
+                "fnv164": 18446744073709551615,
+                "sdbm": 4294967295,
             }
             if kind not in limits:
                 raise AslRuntimeError(
                     f"line {line}: {name} の種類は "
                     '"crc32" / "adler32" / "fnv1a32" / '
-                    '"fnv1a64" / "djb2" のどれかで書いてください'
+                    '"fnv1a64" / "djb2" / "fnv132" / '
+                    '"fnv164" / "sdbm" のどれかで書いてください'
                 )
             if not 0 <= expected <= limits[kind]:
                 raise AslRuntimeError(
@@ -16206,6 +16261,18 @@ class Evaluator:
             expected = self._require_string(values[1], line, name)
             stripped = expected.strip().lower()
             named = {
+                "md5": (
+                    lambda data: hashlib.md5(
+                        data, usedforsecurity=False
+                    ),
+                    32,
+                ),
+                "sha1": (
+                    lambda data: hashlib.sha1(
+                        data, usedforsecurity=False
+                    ),
+                    40,
+                ),
                 "sha224": (hashlib.sha224, 56),
                 "sha256": (hashlib.sha256, 64),
                 "sha384": (hashlib.sha384, 96),
@@ -16233,11 +16300,12 @@ class Evaluator:
                 if chosen is None:
                     raise AslRuntimeError(
                         f"line {line}: {name} の方式は "
-                        '"sha224" / "sha256" / "sha384" / '
-                        '"sha512" / "sha3_224" / "sha3_256" / '
-                        '"sha3_384" / "sha3_512" / "blake2s" / '
-                        '"blake2b" / "sha512_224" / '
-                        '"sha512_256" のどれかで書いてください' 
+                        '"md5" / "sha1" / "sha224" / '
+                        '"sha256" / "sha384" / "sha512" / '
+                        '"sha3_224" / "sha3_256" / "sha3_384" / '
+                        '"sha3_512" / "blake2s" / "blake2b" / '
+                        '"sha512_224" / "sha512_256" '
+                        "のどれかで書いてください"
                     )
                 algorithm, digits = chosen
                 if len(stripped) != digits or any(
@@ -16282,6 +16350,8 @@ class Evaluator:
             "is_valid_base62",
             "is_valid_base32_crockford",
             "is_valid_base36",
+            "is_valid_base91",
+            "is_valid_uu",
         ):
             # 🔐 形として読めるかだけを true / false で返す。
             # 中身が文字列（UTF-8）として読めるかまでは見ない。
@@ -16314,6 +16384,10 @@ class Evaluator:
                     self._base32_crockford_bytes(text, name, line)
                 elif name == "is_valid_base36":
                     self._base36_bytes(text, name, line)
+                elif name == "is_valid_base91":
+                    self._base91_bytes(text, name, line)
+                elif name == "is_valid_uu":
+                    self._uu_bytes(text, name, line)
                 else:
                     self._url_bytes(text, name, line)
             except AslRuntimeError:
@@ -16326,6 +16400,8 @@ class Evaluator:
             # 書き方の誤りとして知らせる。前後の空白は取り除き、
             # 大文字・小文字は区別しない。
             digits_by_algorithm = {
+                "md5": 32,
+                "sha1": 40,
                 "sha224": 56,
                 "sha256": 64,
                 "sha384": 96,
@@ -16347,11 +16423,12 @@ class Evaluator:
                 if digits is None:
                     raise AslRuntimeError(
                         f"line {line}: {name} の方式は "
-                        '"sha224" / "sha256" / "sha384" / '
-                        '"sha512" / "sha3_224" / "sha3_256" / '
-                        '"sha3_384" / "sha3_512" / "blake2s" / '
-                        '"blake2b" / "sha512_224" / '
-                        '"sha512_256" のどれかで書いてください'
+                        '"md5" / "sha1" / "sha224" / '
+                        '"sha256" / "sha384" / "sha512" / '
+                        '"sha3_224" / "sha3_256" / "sha3_384" / '
+                        '"sha3_512" / "blake2s" / "blake2b" / '
+                        '"sha512_224" / "sha512_256" '
+                        "のどれかで書いてください"
                     )
                 allowed = {digits}
             else:
@@ -16423,6 +16500,33 @@ class Evaluator:
                     self._hex_bytes(text, name, line), name, line
                 )
             return self._check_encoding_result(result, name, line)
+        if name in ("base91_to_hex", "hex_to_base91"):
+            # 🔐 文字列に戻さず、バイト列のまま形だけ変える。
+            if name == "base91_to_hex":
+                result = self._base91_bytes(text, name, line).hex()
+            else:
+                result = self._base91_encode(
+                    self._hex_bytes(text, name, line)
+                )
+            return self._check_encoding_result(result, name, line)
+        if name == "encode_base91":
+            # 🔐 13 / 14 ビットを 2 文字にする符号化で、
+            # Base64 より短くなる。
+            result = self._base91_encode(text.encode("utf-8"))
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_base91":
+            return self._decode_bytes(
+                self._base91_bytes(text, name, line), name, line
+            )
+        if name == "encode_uu":
+            # 🔐 45 バイトごとに 1 行にし、行頭に長さの文字を
+            # 付ける。0 は空白ではなく ` で書く。
+            result = self._uu_encode(text.encode("utf-8"))
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_uu":
+            return self._decode_bytes(
+                self._uu_bytes(text, name, line), name, line
+            )
         if name == "encode_base45":
             # 🔐 2 バイトを 3 文字、余った 1 バイトを 2 文字に
             # する。空白も使う文字の 1 つなので、復号では前後の
@@ -16775,15 +16879,169 @@ class Evaluator:
             for byte in data:
                 value = ((value * 33) + byte) & 0xFFFFFFFF
             return value
-        if kind == "fnv1a32":
+        if kind == "sdbm":
+            value = 0
+            for byte in data:
+                value = (byte + value * 65599) & 0xFFFFFFFF
+            return value
+        if kind in ("fnv1a32", "fnv132"):
             value, prime, mask = 2166136261, 16777619, 0xFFFFFFFF
         else:
             value = 14695981039346656037
             prime = 1099511628211
             mask = 0xFFFFFFFFFFFFFFFF
         for byte in data:
-            value = ((value ^ byte) * prime) & mask
+            if kind.startswith("fnv1a"):
+                value = ((value ^ byte) * prime) & mask
+            else:
+                # 🔐 FNV-1 は掛け算が先で、排他的論理和が後。
+                value = ((value * prime) & mask) ^ byte
         return value
+
+    @staticmethod
+    def _base91_encode(data: bytes) -> str:
+        # 🔐 ビット列から 13 ビットを取り出し、値が小さい
+        # ときだけ 14 ビットに広げて 2 文字で書く。
+        pieces = []
+        buffer = 0
+        bits = 0
+        for byte in data:
+            buffer |= byte << bits
+            bits += 8
+            if bits > 13:
+                value = buffer & 8191
+                if value > 88:
+                    buffer >>= 13
+                    bits -= 13
+                else:
+                    value = buffer & 16383
+                    buffer >>= 14
+                    bits -= 14
+                pieces.append(_BASE91_ALPHABET[value % 91])
+                pieces.append(_BASE91_ALPHABET[value // 91])
+        if bits:
+            pieces.append(_BASE91_ALPHABET[buffer % 91])
+            if bits > 7 or buffer > 90:
+                pieces.append(_BASE91_ALPHABET[buffer // 91])
+        return "".join(pieces)
+
+    @classmethod
+    def _base91_bytes(
+        cls, text: str, name: str, line: int
+    ) -> bytes:
+        # 🔐 前後の空白だけ取り除く。使えない文字と、符号化
+        # し直した形と一致しないものは受け付けない。
+        stripped = text.strip()
+        if any(char not in _BASE91_ALPHABET for char in stripped):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Base91 の形ではありません"
+            )
+        data = bytearray()
+        buffer = 0
+        bits = 0
+        pending = -1
+        for char in stripped:
+            value = _BASE91_ALPHABET.index(char)
+            if pending < 0:
+                pending = value
+                continue
+            value = pending + value * 91
+            buffer |= value << bits
+            bits += 13 if (value & 8191) > 88 else 14
+            while bits >= 8:
+                data.append(buffer & 0xFF)
+                buffer >>= 8
+                bits -= 8
+            pending = -1
+        if pending >= 0:
+            data.append((buffer | (pending << bits)) & 0xFF)
+        result = bytes(data)
+        if cls._base91_encode(result) != stripped:
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Base91 の形ではありません"
+            )
+        return result
+
+    @staticmethod
+    def _uu_encode(data: bytes) -> str:
+        # 🔐 3 バイトを 4 文字にし、45 バイトごとに改行する。
+        # 行頭はその行のバイト数で、0 の文字は ` で書く。
+        lines = []
+        for start in range(0, len(data), 45):
+            chunk = data[start : start + 45]
+            pieces = [chr(len(chunk) + 32)]
+            for index in range(0, len(chunk), 3):
+                group = chunk[index : index + 3]
+                padded = group + b"\x00" * (3 - len(group))
+                values = (
+                    padded[0] >> 2,
+                    ((padded[0] & 3) << 4) | (padded[1] >> 4),
+                    ((padded[1] & 15) << 2) | (padded[2] >> 6),
+                    padded[2] & 63,
+                )
+                pieces.extend(
+                    "`" if value == 0 else chr(value + 32)
+                    for value in values
+                )
+            lines.append("".join(pieces))
+        return "\n".join(lines)
+
+    @classmethod
+    def _uu_bytes(cls, text: str, name: str, line: int) -> bytes:
+        # 🔐 行頭の長さと中身が合わない形、45 バイトを超える
+        # 行、符号化し直した形と一致しないものは受け付けない。
+        # 0 の文字は空白でも ` でも読める。末尾の改行は 1 つ
+        # だけ許す。空の文字列は空のバイト列。
+        body = text[:-1] if text.endswith("\n") else text
+        if not body:
+            if text:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の文字列は"
+                    "uuencode の形ではありません"
+                )
+            return b""
+        data = bytearray()
+        for row in body.split("\n"):
+            if not row or not 33 <= ord(row[0]) <= 77:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の文字列は"
+                    "uuencode の形ではありません"
+                )
+            length = ord(row[0]) - 32
+            encoded = row[1:]
+            if len(encoded) != ((length + 2) // 3) * 4 or any(
+                not 32 <= ord(char) <= 96 for char in encoded
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の文字列は"
+                    "uuencode の形ではありません"
+                )
+            values = [
+                0 if char in " `" else ord(char) - 32
+                for char in encoded
+            ]
+            decoded = bytearray()
+            for index in range(0, len(values), 4):
+                first, second, third, fourth = values[
+                    index : index + 4
+                ]
+                decoded.extend(
+                    (
+                        (first << 2) | (second >> 4),
+                        ((second & 15) << 4) | (third >> 2),
+                        ((third & 3) << 6) | fourth,
+                    )
+                )
+            data.extend(decoded[:length])
+        result = bytes(data)
+        if cls._uu_encode(result) != body.replace(" ", "`"):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "uuencode の形ではありません"
+            )
+        return result
 
     @staticmethod
     def _base32_crockford_encode(data: bytes) -> str:

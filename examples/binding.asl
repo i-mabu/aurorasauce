@@ -26,7 +26,7 @@ say hex_to_base32("e58db5");
 
 # 形の違う方式名はエラーになり、try / rescue で受け止められる
 try {
-  say is_valid_hash(hash_sha256(note), "md5");
+  say is_valid_hash(hash_sha256(note), "md4");
 } rescue problem {
   say "方式の名前が違います";
 }

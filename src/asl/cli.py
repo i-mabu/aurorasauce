@@ -655,6 +655,17 @@ def run_repl(
                     "hex_to_base36 で形の変換ができます。"
                 )
                 print(
+                    "hash_md5 / hash_sha1 で古い方式の"
+                    "ハッシュ（改ざん防止には使えない）、"
+                    "checksum_fnv1_32 / checksum_fnv1_64 / "
+                    "checksum_sdbm で別のチェックサム、"
+                    "encode_base91 / decode_base91 / "
+                    "is_valid_base91 で Base91、encode_uu / "
+                    "decode_uu / is_valid_uu で uuencode、"
+                    "base91_to_hex / hex_to_base91 で形の変換が"
+                    "できます。"
+                )
+                print(
                     "random_decimal() で 0 以上 1 未満の小数、"
                     "random_decimal_between(下限, 上限) で範囲の小数、"
                     "random_choice(list) で 1 つ選択、"

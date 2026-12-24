@@ -1781,6 +1781,25 @@ EXPECTED = {
         "AURORA: 3\n"
         "AURORA: 間隔は 1 以上です\n"
     ),
+    "parceling.asl": (
+        "AURORA: 3858f62230ac3c915f300c664312c63f\n"
+        "AURORA: 8843d7f92416211de9ebb963ff4ce28125932878\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 837857890\n"
+        "AURORA: 3750802935296928194\n"
+        "AURORA: 2789440269\n"
+        "AURORA: true\n"
+        "AURORA: dr/2s)uC\n"
+        "AURORA: foobar\n"
+        "AURORA: true\n"
+        "AURORA: 666f6f626172\n"
+        "AURORA: dr/2s)uC\n"
+        "AURORA: &9F]O8F%R\n"
+        "AURORA: foobar\n"
+        "AURORA: true\n"
+        "AURORA: Base91 の形ではありません\n"
+    ),
     "cataloguing.asl": (
         "AURORA: key,value\negg,3\nmilk,2\n\n"
         "AURORA: egg=3\nmilk=2\n\n"
