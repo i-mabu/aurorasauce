@@ -1373,6 +1373,22 @@ EXPECTED = {
         "AURORA: 13:05:09\n"
         "AURORA: その秒数は時刻にできません\n"
     ),
+    "filtering.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        'AURORA: ["100", "12", "2", "3"]\n'
+        'AURORA: ["100", "2", "3", "12"]\n'
+        'AURORA: ["12", "100"]\n'
+        'AURORA: ["12", "3", "2"]\n'
+        'AURORA: ["個、牛乳", "本、卵", "個、砂糖"]\n'
+        "AURORA: [4, 3, 4]\n"
+        "AURORA: 卵12個、牛乳3本、卵2個、砂糖\n"
+        "AURORA: g\n"
+        'AURORA: ["2026", "2027"]\n'
+        "AURORA: 牛乳\n"
+        "AURORA: その名前のグループはありません\n"
+    ),
     "converting.asl": (
         'AURORA: ["食材"]\n'
         '"名前" = "卵"\n'

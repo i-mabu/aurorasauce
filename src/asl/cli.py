@@ -421,6 +421,20 @@ def run_repl(
                     "全件が分かります。"
                 )
                 print(
+                    "pattern_has_at_least / pattern_has_at_most / "
+                    "pattern_has_exactly で件数の判定、"
+                    "pattern_sort_matches / "
+                    "pattern_reverse_matches で一致の並び替えと逆順、"
+                    "pattern_matches_min_length / "
+                    "pattern_matches_max_length で長さでの抽出、"
+                    "pattern_gaps / pattern_gap_lengths で一致の間の"
+                    "部分とその長さ、pattern_before_last / "
+                    "pattern_after_last で最後の一致の前後、"
+                    "pattern_named_group_all で名前付きグループの"
+                    "全件、pattern_remove_lines_matching で一致する"
+                    "行の取り除きができます。"
+                )
+                print(
                     "hash_sha256(文字列) / hash_sha512(文字列) で"
                     "ハッシュ、encode_base64 / decode_base64、"
                     "encode_hex / decode_hex、encode_url / "
