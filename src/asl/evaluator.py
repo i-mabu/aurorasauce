@@ -1568,6 +1568,26 @@ _BUILTIN_ARITY = {
     "pattern_remove_lines_without_matching": (2, 3),
     "pattern_line_numbers_matching": (2, 3),
     "pattern_average_match_length": (2, 3),
+    # 🔎 正規表現の拡充 8（Phase 119）。空の部分への一致と
+    # 空でない一致の判定、部分・接頭辞・接尾辞に合わない
+    # 一致の抽出、一致の種類数と長さの中央値・最初と最後の
+    # 長さ、一致しない行番号、n 番目の一致のマスク、最初・
+    # 最後の一致の囲み。指定は最後の引数に書く。マスクだけ、
+    # 伏せる文字を省略できるため引数が 3 個から 5 個までになる
+    # （指定だけを書く場合は伏せる文字も書く）。
+    "pattern_has_empty_match": (2, 3),
+    "pattern_has_nonempty_match": (2, 3),
+    "pattern_matches_not_containing": (3, 4),
+    "pattern_matches_not_starting_with": (3, 4),
+    "pattern_matches_not_ending_with": (3, 4),
+    "pattern_count_unique_matches": (2, 3),
+    "pattern_median_match_length": (2, 3),
+    "pattern_first_match_length": (2, 3),
+    "pattern_last_match_length": (2, 3),
+    "pattern_line_numbers_without_matching": (2, 3),
+    "pattern_mask_nth": (3, 4, 5),
+    "pattern_wrap_first_match": (4, 5),
+    "pattern_wrap_last_match": (4, 5),
     # 🔐 ハッシュと符号化（Phase 28）。文字列を UTF-8 として扱う。
     "hash_sha256": 1,
     "hash_sha512": 1,
@@ -2363,6 +2383,19 @@ _PATTERN_BUILTINS = frozenset(
         "pattern_remove_lines_without_matching",
         "pattern_line_numbers_matching",
         "pattern_average_match_length",
+        "pattern_has_empty_match",
+        "pattern_has_nonempty_match",
+        "pattern_matches_not_containing",
+        "pattern_matches_not_starting_with",
+        "pattern_matches_not_ending_with",
+        "pattern_count_unique_matches",
+        "pattern_median_match_length",
+        "pattern_first_match_length",
+        "pattern_last_match_length",
+        "pattern_line_numbers_without_matching",
+        "pattern_mask_nth",
+        "pattern_wrap_first_match",
+        "pattern_wrap_last_match",
     }
 )
 
@@ -13061,7 +13094,11 @@ class Evaluator:
                     name, values[2], "何番目か", 1, line
                 )
             flag_values = values[3:]
-        elif name == "pattern_wrap_matches":
+        elif name in (
+            "pattern_wrap_matches",
+            "pattern_wrap_first_match",
+            "pattern_wrap_last_match",
+        ):
             # 🔎 一致の前後に付ける文字列は、どちらも文字列で
             # 書く（空の文字列でもよい）。
             for label, value in (
@@ -13121,6 +13158,9 @@ class Evaluator:
             "pattern_matches_containing",
             "pattern_matches_starting_with",
             "pattern_matches_ending_with",
+            "pattern_matches_not_containing",
+            "pattern_matches_not_starting_with",
+            "pattern_matches_not_ending_with",
         ):
             # 🔎 一致の中身で絞る部分・接頭辞・接尾辞は文字列で
             # 書く（空の文字列はどの一致にも合う）。
@@ -13128,6 +13168,9 @@ class Evaluator:
                 "pattern_matches_containing": "部分",
                 "pattern_matches_starting_with": "接頭辞",
                 "pattern_matches_ending_with": "接尾辞",
+                "pattern_matches_not_containing": "部分",
+                "pattern_matches_not_starting_with": "接頭辞",
+                "pattern_matches_not_ending_with": "接尾辞",
             }[name]
             if not isinstance(values[2], str):
                 raise AslRuntimeError(
@@ -13141,6 +13184,21 @@ class Evaluator:
                 name, values[2], "何番目か", 1, line
             )
             flag_values = values[3:]
+        elif name == "pattern_mask_nth":
+            # 🔎 伏せるのは n 番目（1 始まり）の一致だけ。伏せる
+            # 文字は 1 文字で、省略時は *（指定を書く場合は
+            # 伏せる文字も書く）。
+            limit = self._pattern_limit(
+                name, values[2], "何番目か", 1, line
+            )
+            if len(values) > 3:
+                if not isinstance(values[3], str) or len(values[3]) != 1:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の伏せる文字は "
+                        "1 文字で書いてください"
+                    )
+                mask = values[3]
+            flag_values = values[4:]
         elif name in ("pattern_mask", "pattern_mask_first", "pattern_mask_last"):
             # 🔎 伏せる文字は 1 文字だけ。省略時は * で、指定を
             # 書く場合は伏せる文字も書く。
@@ -13693,6 +13751,127 @@ class Evaluator:
             return (
                 text[: found.start()]
                 + mask * len(found.group())
+                + text[found.end() :]
+            )
+        if name in (
+            "pattern_has_empty_match",
+            "pattern_has_nonempty_match",
+            "pattern_matches_not_containing",
+            "pattern_matches_not_starting_with",
+            "pattern_matches_not_ending_with",
+            "pattern_count_unique_matches",
+            "pattern_median_match_length",
+            "pattern_first_match_length",
+            "pattern_last_match_length",
+            "pattern_line_numbers_without_matching",
+            "pattern_mask_nth",
+            "pattern_wrap_first_match",
+            "pattern_wrap_last_match",
+        ):
+            # 🔎 空の部分への一致と空でない一致があるかを分けて
+            # 確かめる。部分・接頭辞・接尾辞に合わない一致の
+            # 抽出は現れた順を保ち、空の文字列を指定すると
+            # どの一致にも合うため結果は空になる。種類数は
+            # 重複を除いた件数、中央値は偶数件なら真ん中の
+            # 2 件の平均で、一致が無ければ 0.0。最初・最後の
+            # 長さは一致が無ければ -1（空の部分への一致の 0 と
+            # 区別する）。行番号は 1 始まりで split_lines と
+            # 同じ分け方。n 番目のマスクと最初・最後の囲みは
+            # 対象の一致が無ければそのまま返す。
+            if name == "pattern_line_numbers_without_matching":
+                lines = self._split_lines(text)
+                result = [
+                    number
+                    for number, line_text in enumerate(lines, 1)
+                    if pattern.search(line_text) is None
+                ]
+                if len(result) > _PATTERN_RESULT_LIMIT:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果は "
+                        f"{_PATTERN_RESULT_LIMIT} 件までです"
+                    )
+                return result
+            found_matches = list(pattern.finditer(text))
+            if len(found_matches) > _PATTERN_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_PATTERN_RESULT_LIMIT} 件までです"
+                )
+            matches = [found.group() for found in found_matches]
+            if name == "pattern_has_empty_match":
+                return any(match == "" for match in matches)
+            if name == "pattern_has_nonempty_match":
+                return any(match != "" for match in matches)
+            if name in (
+                "pattern_matches_not_containing",
+                "pattern_matches_not_starting_with",
+                "pattern_matches_not_ending_with",
+            ):
+                needle = values[2]
+                assert isinstance(needle, str)
+                if name == "pattern_matches_not_containing":
+                    return [
+                        match for match in matches if needle not in match
+                    ]
+                if name == "pattern_matches_not_starting_with":
+                    return [
+                        match
+                        for match in matches
+                        if not match.startswith(needle)
+                    ]
+                return [
+                    match
+                    for match in matches
+                    if not match.endswith(needle)
+                ]
+            if name == "pattern_count_unique_matches":
+                return len(set(matches))
+            if name == "pattern_median_match_length":
+                if not matches:
+                    return 0.0
+                lengths = sorted(len(match) for match in matches)
+                middle = len(lengths) // 2
+                if len(lengths) % 2:
+                    return float(lengths[middle])
+                return (lengths[middle - 1] + lengths[middle]) / 2
+            if name in (
+                "pattern_first_match_length",
+                "pattern_last_match_length",
+            ):
+                if not matches:
+                    return -1
+                if name == "pattern_first_match_length":
+                    return len(matches[0])
+                return len(matches[-1])
+            if name == "pattern_mask_nth":
+                assert limit is not None
+                if limit > len(found_matches):
+                    return text
+                found = found_matches[limit - 1]
+                return (
+                    text[: found.start()]
+                    + mask * len(found.group())
+                    + text[found.end() :]
+                )
+            if not found_matches:
+                return text
+            left, right = values[2], values[3]
+            assert isinstance(left, str) and isinstance(right, str)
+            if len(text) + len(left) + len(right) > _TEXT_RESULT_LIMIT:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果は "
+                    f"{_TEXT_RESULT_LIMIT} 文字までです"
+                )
+            found = (
+                found_matches[0]
+                if name == "pattern_wrap_first_match"
+                else found_matches[-1]
+            )
+            return (
+                text[: found.start()]
+                + left
+                + found.group()
+                + right
                 + text[found.end() :]
             )
         if name == "pattern_named_groups":

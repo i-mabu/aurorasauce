@@ -497,6 +497,24 @@ def run_repl(
                     "一致の長さの平均が分かります。"
                 )
                 print(
+                    "pattern_has_empty_match / "
+                    "pattern_has_nonempty_match で空の部分への"
+                    "一致と空でない一致の判定、"
+                    "pattern_matches_not_containing / "
+                    "pattern_matches_not_starting_with / "
+                    "pattern_matches_not_ending_with で合わない"
+                    "一致の抽出、pattern_count_unique_matches で"
+                    "種類数、pattern_median_match_length で長さの"
+                    "中央値、pattern_first_match_length / "
+                    "pattern_last_match_length で最初・最後の長さ、"
+                    "pattern_line_numbers_without_matching で"
+                    "一致しない行番号、pattern_mask_nth で"
+                    "n 番目の一致のマスク、"
+                    "pattern_wrap_first_match / "
+                    "pattern_wrap_last_match で最初・最後の"
+                    "一致の囲みができます。"
+                )
+                print(
                     "hash_sha256(文字列) / hash_sha512(文字列) で"
                     "ハッシュ、encode_base64 / decode_base64、"
                     "encode_hex / decode_hex、encode_url / "

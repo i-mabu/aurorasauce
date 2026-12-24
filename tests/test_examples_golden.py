@@ -1945,6 +1945,22 @@ EXPECTED = {
         "AURORA: 3.5355339059327378\n"
         "AURORA: ありません\n"
     ),
+    "screening.asl": (
+        "AURORA: true\n"
+        "AURORA: true\n"
+        'AURORA: ["cd34"]\n'
+        'AURORA: ["cd34"]\n'
+        'AURORA: ["ab12"]\n'
+        "AURORA: 3\n"
+        "AURORA: 2.0\n"
+        "AURORA: 2\n"
+        "AURORA: 3\n"
+        "AURORA: [2]\n"
+        "AURORA: 卵12個、牛乳#本、卵12個、砂糖100g\n"
+        "AURORA: 卵[12]個、牛乳3本、卵12個、砂糖100g\n"
+        "AURORA: 卵12個、牛乳3本、卵12個、砂糖[100]g\n"
+        "AURORA: 何番目かは 1 以上です\n"
+    ),
     "sifting.asl": (
         "AURORA: false\n"
         "AURORA: true\n"
