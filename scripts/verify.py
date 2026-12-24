@@ -55,7 +55,12 @@ def _emit_ci_annotation(title: str, output: str) -> None:
     # 原因の末尾が読めるようにする。
     if not os.environ.get("CI"):
         return
-    tail = "\n".join(output.splitlines()[-30:])
+    lines = output.splitlines()
+    failures = [
+        line for line in lines
+        if line.startswith(("FAILED", "ERROR"))
+    ]
+    tail = "\n".join(failures + lines[-20:])
     escaped = (
         tail.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
     )
