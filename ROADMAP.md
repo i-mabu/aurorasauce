@@ -2279,3 +2279,23 @@
   一覧と件数、直下の大きさの中央値
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧾 Phase 118: データ形式の拡充 8
+
+- ✅ `key_values_to_csv(文字列[, 区切り])` /
+  `csv_to_key_values(文字列[, 区切り])` /
+  `query_string_to_csv(文字列[, 区切り])` /
+  `csv_to_query_string(文字列[, 区切り])`：キーと値の行・
+  クエリ文字列と CSV の変換（見出しは `key,value`）
+- ✅ `ini_to_json_lines(文字列)` /
+  `json_lines_to_ini(文字列)`：INI と JSON Lines の変換
+  （空のセクションも残る）
+- ✅ `json_lines_keys(文字列)` /
+  `markdown_table_header(文字列)`：キーと見出しの抽出
+- ✅ `count_csv_columns(文字列[, 区切り])` /
+  `count_markdown_table_columns(文字列)` /
+  `count_ini_sections(文字列)` /
+  `count_toml_keys(文字列)` / `toml_sections(文字列)`：
+  列数・セクション数・キー数と表の名前の集計
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

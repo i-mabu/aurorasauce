@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## v2.15.0（2026-12-24）
+
+### 追加
+
+- 🧾 データ形式の拡充 8（Phase 118）：変換は `key_values_to_csv(文字列[, 区切り])` / `csv_to_key_values(文字列[, 区切り])` でキーと値の行と CSV、`query_string_to_csv(文字列[, 区切り])` / `csv_to_query_string(文字列[, 区切り])` でクエリ文字列と CSV を行き来できます（CSV の見出しは `key,value` で、組が無い入力も見出しだけの CSV になり、見出しだけの CSV は空の文字列。重なったキー、キーと値の行で使えないキー・値の前後の空白、クエリ文字列で空のキーはエラー）。`ini_to_json_lines(文字列)` / `json_lines_to_ini(文字列)` で INI と JSON Lines を変換できます（1 件は `section`・`key`・`value` の辞書で、キーが無いセクションはキーと値が空の件として残る。余分・不足した項目、文字列でない値、重なったキー、使えないセクション名・キー、値の前後の空白はエラー。空の入力は空の文字列）。抽出は `json_lines_keys(文字列)` で辞書の件のキーを最初に現れた順に重複なく、`markdown_table_header(文字列)` で Markdown 表の見出し行を取り出せます（辞書でない件はエラー、空の JSON Lines は空のリスト）。集計は `count_csv_columns(文字列[, 区切り])` / `count_markdown_table_columns(文字列)` で列数（空の CSV は 0）、`count_ini_sections(文字列)` で INI のセクション数、`count_toml_keys(文字列)` で TOML の一番上のキーの数、`toml_sections(文字列)` で一番上の表の名前を現れた順に取り出せます。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#118）
+- 🧪 サンプル `examples/cataloguing.asl` を追加
+
+### 変更
+
+- 🧾 バージョンを `2.14.0` から `2.15.0` に更新（`asl --version` の表示も `asl 2.15.0` になる）
+
 ## v2.14.0（2026-12-24）
 
 ### 追加
