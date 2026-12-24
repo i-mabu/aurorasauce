@@ -1593,3 +1593,24 @@
 - ✅ 元のリストは変えない
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔢 Phase 90: 整数と割合の拡充 5
+
+- ✅ `is_fibonacci_number(整数)` / `is_harshad_number(整数)` /
+  `is_armstrong_number(整数)` / `is_squarefree(整数)`：
+  フィボナッチ数・ハーシャッド数・アームストロング数・
+  平方因子を持たない数の判定（負の数や 0 の扱いは
+  それぞれの決まりどおり。平方因子は絶対値が
+  1000000000000 以下）
+- ✅ `fibonacci_number(整数)` / `catalan_number(整数)` /
+  `double_factorial(整数)` / `primorial(整数)` /
+  `partition_count(整数)`：数列の値（範囲はそれぞれ
+  0 から 10000 / 1000 / 1000 / 100 / 500 まで）
+- ✅ `ratio_to_percent(比)` / `percent_of_percent(割合, 割合)`：
+  比から割合への変換と割合の割合
+- ✅ `add_fractions(分子, 分母, 分子, 分母)` /
+  `multiply_fractions(分子, 分母, 分子, 分母)`：
+  分数の和と積（約分し、分母は正にそろえる。分母に 0 は
+  渡せない）
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
