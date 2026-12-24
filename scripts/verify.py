@@ -35,6 +35,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _configure_streams() -> None:
+    # ⚙️ Windows コンソール（cp932 など）でも絵文字や日本語の
+    # 出力で落ちないよう、自プロセスの標準入出力も UTF-8 にする。
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
+
+
 def _child_env() -> dict[str, str]:
     # ⚙️ テスト基盤の文字コードを OS によらず UTF-8 に固定する。
     return {**os.environ, "PYTHONUTF8": "1"}
@@ -194,6 +204,7 @@ def check_build_artifacts() -> list[Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    _configure_streams()
     parser = argparse.ArgumentParser(description="ASL の一括検証")
     parser.add_argument(
         "--skip-audit",

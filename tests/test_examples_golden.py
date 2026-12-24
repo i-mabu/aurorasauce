@@ -6,6 +6,7 @@
 """
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -2757,5 +2758,19 @@ def test_example_output_matches_golden(name: str, tmp_path):
     )
 
     assert result.returncode == 0
-    assert result.stdout == EXPECTED[name]
+    assert _normalize_floats(result.stdout) == _normalize_floats(
+        EXPECTED[name]
+    )
     assert result.stderr == ""
+
+
+# 🧪 小数の末尾の桁は OS の数学ライブラリ（pow / log など）の
+# 最終桁の差で変わりうるため、有効数字 12 桁にそろえて比べる。
+# 整数と文字列はそのまま厳密に比べる。
+_FLOAT_TOKEN = re.compile(r"-?\d+\.\d+(?:[eE][+-]?\d+)?")
+
+
+def _normalize_floats(text: str) -> str:
+    return _FLOAT_TOKEN.sub(
+        lambda match: format(float(match.group()), ".12g"), text
+    )
