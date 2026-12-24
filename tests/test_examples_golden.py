@@ -1406,6 +1406,27 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: 空のリストでは求められません\n"
     ),
+    "validating.asl": (
+        "AURORA: 56\n"
+        "AURORA: 96\n"
+        "AURORA: 64\n"
+        "AURORA: 128\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: e58db5\n"
+        "AURORA: jc-Y\n"
+        "AURORA: e58db5203d\n"
+        "AURORA: =E5=8D=B5=20=3D\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 1lr\n"
+        "AURORA: mnchen-3ya\n"
+        "AURORA: 卵\n"
+        "AURORA: münchen\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 照合できました\n"
+    ),
     "selecting.asl": (
         'AURORA: ["12", "3"]\n'
         'AURORA: ["2", "100"]\n'

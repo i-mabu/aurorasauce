@@ -1216,6 +1216,22 @@ _BUILTIN_ARITY = {
     "decode_quoted_printable": 1,
     "hmac_sha256": 2,
     "hmac_sha512": 2,
+    # 🔐 符号化とハッシュの拡充 5（Phase 87）。HMAC の方式追加と
+    # 照合、Ascii85・Quoted-Printable と 16 進数の相互変換、
+    # Quoted-Printable の判定、Punycode との往復と判定。
+    "hmac_sha224": 2,
+    "hmac_sha384": 2,
+    "hmac_sha3_256": 2,
+    "hmac_sha3_512": 2,
+    "hmac_matches": (3, 4),
+    "ascii85_to_hex": 1,
+    "hex_to_ascii85": 1,
+    "quoted_printable_to_hex": 1,
+    "hex_to_quoted_printable": 1,
+    "is_valid_quoted_printable": 1,
+    "encode_punycode": 1,
+    "decode_punycode": 1,
+    "is_valid_punycode": 1,
     "sort": (1, 2),
     "sort_by": (2, 3),
     "unique": 1,
@@ -1762,6 +1778,19 @@ _ENCODING_BUILTINS = frozenset(
         "decode_quoted_printable",
         "hmac_sha256",
         "hmac_sha512",
+        "hmac_sha224",
+        "hmac_sha384",
+        "hmac_sha3_256",
+        "hmac_sha3_512",
+        "hmac_matches",
+        "ascii85_to_hex",
+        "hex_to_ascii85",
+        "quoted_printable_to_hex",
+        "hex_to_quoted_printable",
+        "is_valid_quoted_printable",
+        "encode_punycode",
+        "decode_punycode",
+        "is_valid_punycode",
     }
 )
 
@@ -10457,11 +10486,20 @@ class Evaluator:
                 ),
             }[name]
             return algorithm(text.encode("utf-8")).hexdigest()
-        if name in ("hmac_sha256", "hmac_sha512"):
+        if name in (
+            "hmac_sha224",
+            "hmac_sha256",
+            "hmac_sha384",
+            "hmac_sha512",
+            "hmac_sha3_256",
+            "hmac_sha3_512",
+            "hmac_matches",
+        ):
             # 🔐 鍵と組み合わせたハッシュ。鍵を知らない相手は
             # 同じ値を再現できないため、改ざんの確認に使える
             # （鍵そのものは結果から分からない）。鍵も文字列で、
-            # 空の鍵は書き方の誤りとして知らせる。
+            # 空の鍵は書き方の誤りとして知らせる。照合では方式の
+            # 省略時は SHA-256 とし、大文字・小文字は区別しない。
             key = self._require_string(values[1], line, name)
             if not key:
                 raise AslRuntimeError(
@@ -10473,16 +10511,54 @@ class Evaluator:
                     f"line {line}: {name} の鍵は "
                     f"{_ENCODING_LIMIT} 文字までです"
                 )
-            digest = (
-                hashlib.sha256
-                if name == "hmac_sha256"
-                else hashlib.sha512
-            )
-            return hmac.new(
+            algorithms = {
+                "sha224": (hashlib.sha224, 56),
+                "sha256": (hashlib.sha256, 64),
+                "sha384": (hashlib.sha384, 96),
+                "sha512": (hashlib.sha512, 128),
+                "sha3_256": (hashlib.sha3_256, 64),
+                "sha3_512": (hashlib.sha3_512, 128),
+            }
+            if name == "hmac_matches":
+                algorithm_name = "sha256"
+                if len(values) == 4:
+                    algorithm_name = self._require_string(
+                        values[3], line, name
+                    )
+                chosen = algorithms.get(algorithm_name)
+                if chosen is None:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の方式は "
+                        '"sha224" / "sha256" / "sha384" / '
+                        '"sha512" / "sha3_256" / "sha3_512" '
+                        "のどれかで書いてください"
+                    )
+                digest, digits = chosen
+                expected = (
+                    self._require_string(values[2], line, name)
+                    .strip()
+                    .lower()
+                )
+                if len(expected) != digits or any(
+                    char not in "0123456789abcdef"
+                    for char in expected
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の値は "
+                        f"{algorithm_name} の {digits} 桁の"
+                        "16 進数で書いてください"
+                    )
+            else:
+                digest, digits = algorithms[name.removeprefix("hmac_")]
+                expected = None
+            actual = hmac.new(
                 key.encode("utf-8"),
                 text.encode("utf-8"),
                 digest,
             ).hexdigest()
+            if expected is None:
+                return actual
+            return hmac.compare_digest(actual, expected)
         if name in ("checksum_crc32", "checksum_adler32"):
             # 🔐 壊れていないかの確認用で、ハッシュより短い。
             # 0 以上の整数で返す。改ざんの防止には使えない。
@@ -10598,6 +10674,7 @@ class Evaluator:
             "is_valid_base85",
             "is_valid_base32_hex",
             "is_valid_ascii85",
+            "is_valid_quoted_printable",
         ):
             # 🔐 形として読めるかだけを true / false で返す。
             # 中身が文字列（UTF-8）として読めるかまでは見ない。
@@ -10616,6 +10693,8 @@ class Evaluator:
                     self._base32_hex_bytes(text, name, line)
                 elif name == "is_valid_ascii85":
                     self._ascii85_bytes(text, name, line)
+                elif name == "is_valid_quoted_printable":
+                    self._quoted_printable_bytes(text, name, line)
                 else:
                     self._url_bytes(text, name, line)
             except AslRuntimeError:
@@ -10663,6 +10742,48 @@ class Evaluator:
                 char in "0123456789abcdefABCDEF"
                 for char in stripped
             )
+        if name in (
+            "ascii85_to_hex",
+            "hex_to_ascii85",
+            "quoted_printable_to_hex",
+            "hex_to_quoted_printable",
+        ):
+            # 🔐 文字列に戻さず、バイト列のまま形だけ変える。
+            if name == "ascii85_to_hex":
+                result = self._ascii85_bytes(text, name, line).hex()
+            elif name == "hex_to_ascii85":
+                result = base64.a85encode(
+                    self._hex_bytes(text, name, line)
+                ).decode("ascii")
+            elif name == "quoted_printable_to_hex":
+                result = self._quoted_printable_bytes(
+                    text, name, line
+                ).hex()
+            else:
+                result = self._quoted_printable_encode(
+                    self._hex_bytes(text, name, line)
+                )
+            return self._check_encoding_result(result, name, line)
+        if name == "encode_punycode":
+            # 🔐 ASCII の文字はそのまま残し、それ以外を ASCII の
+            # 文字と数字で表す。ドメイン名の検証はしない。
+            try:
+                result = text.encode("punycode").decode("ascii")
+            except UnicodeError:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の文字列は"
+                    "Punycode に変換できません"
+                ) from None
+            return self._check_encoding_result(result, name, line)
+        if name == "decode_punycode":
+            return self._punycode_text(text, name, line)
+        if name == "is_valid_punycode":
+            # 🔐 encode_punycode の出力と一致する形だけを真とする。
+            try:
+                self._punycode_text(text, name, line)
+            except AslRuntimeError:
+                return False
+            return True
         if name == "encode_ascii85":
             # 🔐 4 バイトを 5 文字にする符号化で、Base85 とは
             # 使う文字の範囲が違う（! から u まで）。
@@ -10700,11 +10821,8 @@ class Evaluator:
             # 🔐 メールで使う形。読める ASCII はそのまま残し、
             # それ以外（空白・タブ・改行・= も含む）は =XX に
             # する。行の折り返しは入れない。
-            result = "".join(
-                chr(byte)
-                if 33 <= byte <= 126 and byte != 61
-                else f"={byte:02X}"
-                for byte in text.encode("utf-8")
+            result = self._quoted_printable_encode(
+                text.encode("utf-8")
             )
             return self._check_encoding_result(result, name, line)
         if name == "decode_quoted_printable":
@@ -11030,6 +11148,43 @@ class Evaluator:
                 "Ascii85 の形ではありません"
             )
         return data
+
+    @staticmethod
+    def _quoted_printable_encode(data: bytes) -> str:
+        # 🔐 読める ASCII はそのまま残し、空白・タブ・改行・=
+        # とそれ以外は =XX にする。行の折り返しは入れない。
+        return "".join(
+            chr(byte)
+            if 33 <= byte <= 126 and byte != 61
+            else f"={byte:02X}"
+            for byte in data
+        )
+
+    @staticmethod
+    def _punycode_text(text: str, name: str, line: int) -> str:
+        # 🔐 ASCII だけを受け付け、符号化し直して元の形と一致
+        # するものだけを返す（同じ文字列に複数の書き方がある形や
+        # 区切りの無い形は受け付けない）。前後の空白も文字として
+        # 扱うため取り除かない。
+        if any(ord(char) > 127 for char in text):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Punycode の形ではありません"
+            )
+        try:
+            decoded = text.encode("ascii").decode("punycode")
+            canonical = decoded.encode("punycode").decode("ascii")
+        except (UnicodeError, OverflowError):
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Punycode の形ではありません"
+            ) from None
+        if canonical != text:
+            raise AslRuntimeError(
+                f"line {line}: {name} の文字列は"
+                "Punycode の形ではありません"
+            )
+        return decoded
 
     @staticmethod
     def _quoted_printable_bytes(

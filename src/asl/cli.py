@@ -448,6 +448,18 @@ def run_repl(
                     "ハッシュができます。"
                 )
                 print(
+                    "hmac_sha224 / hmac_sha384 / "
+                    "hmac_sha3_256 / hmac_sha3_512 で別の方式の"
+                    "鍵付きハッシュ、hmac_matches(文字列, 鍵, "
+                    "値[, 方式]) で照合、ascii85_to_hex / "
+                    "hex_to_ascii85 / quoted_printable_to_hex / "
+                    "hex_to_quoted_printable で形の変換、"
+                    "is_valid_quoted_printable で検証、"
+                    "encode_punycode / decode_punycode / "
+                    "is_valid_punycode で Punycode との往復と"
+                    "検証ができます。"
+                )
+                print(
                     "random_decimal() で 0 以上 1 未満の小数、"
                     "random_decimal_between(下限, 上限) で範囲の小数、"
                     "random_choice(list) で 1 つ選択、"
