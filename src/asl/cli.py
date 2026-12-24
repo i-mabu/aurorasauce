@@ -1151,6 +1151,24 @@ def run_repl(
                     "date_from_iso_week(ISO の年, ISO 週, "
                     "曜日番号) で日付が求められます。"
                 )
+                print(
+                    "is_first_day_of_year / "
+                    "is_last_day_of_year で年の初めと"
+                    "終わりの判定、is_same_time で同じ時刻の"
+                    "判定、add_half_years / "
+                    "half_years_between で半期の加減と差、"
+                    "days_remaining_in_week で週の残り日数、"
+                    "business_days_in_half_year / "
+                    "weekend_days_in_half_year / "
+                    "business_days_in_fiscal_year / "
+                    "weekend_days_in_fiscal_year で半期と"
+                    "年度の営業日と週末の日数、"
+                    "weekday_count_in_quarter(日付, "
+                    "曜日番号) で四半期の曜日の数、"
+                    "start_of_fiscal_quarter / "
+                    "end_of_fiscal_quarter で年度の四半期の"
+                    "初めと終わりが求められます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

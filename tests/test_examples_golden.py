@@ -1763,6 +1763,24 @@ EXPECTED = {
         "AURORA: 3.5355339059327378\n"
         "AURORA: ありません\n"
     ),
+    "semester.asl": (
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: 2026-07-31\n"
+        "AURORA: 2025-12-23 13:05:09\n"
+        "AURORA: 2\n"
+        "AURORA: 3\n"
+        "AURORA: 132\n"
+        "AURORA: 52\n"
+        "AURORA: 261\n"
+        "AURORA: 104\n"
+        "AURORA: 14\n"
+        "AURORA: 2027-01-01\n"
+        "AURORA: 2027-03-31 13:05:09\n"
+        "AURORA: 曜日番号は 1 から 7 です\n"
+    ),
     "kana.asl": (
         "AURORA: 2\n"
         "AURORA: 5\n"
