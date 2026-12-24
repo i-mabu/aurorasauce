@@ -2898,3 +2898,24 @@
   境界より上・下の件数と範囲内の組・値
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔤 Phase 148: 文字列の拡充 13
+
+- ✅ `first_third_chars(文字列)` /
+  `middle_third_chars(文字列)` /
+  `last_third_chars(文字列)`：3 等分の文字の抽出
+- ✅ `drop_shortest_words(文字列, 個数)` /
+  `drop_longest_words(文字列, 個数)` /
+  `keep_shortest_words(文字列, 個数)` /
+  `keep_longest_words(文字列, 個数)`：
+  短い・長い単語の取り除きと保持
+- ✅ `adjacent_word_length_differences(文字列)` /
+  `reverse_sort_range_chars(文字列, 開始位置, 終了位置)`：
+  隣り合う単語の長さの絶対差と範囲の降順の並び替え
+- ✅ `count_words_longer_than(文字列, 境界)` /
+  `count_words_shorter_than(文字列, 境界)` /
+  `chars_between(文字列, 下限, 上限)` /
+  `count_chars_between(文字列, 下限, 上限)`：
+  境界より長い・短い件数と文字コード範囲内の文字・件数
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
