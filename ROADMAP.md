@@ -2366,3 +2366,23 @@
   均等にするために移す割合
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🎲 Phase 122: 乱数の拡充 9
+
+- ✅ `random_chi(自由度)` / `random_log_logistic(形, 尺度)` /
+  `random_birnbaum_saunders(形, 尺度)`：
+  カイ分布・対数ロジスティック分布・疲労寿命の分布
+- ✅ `random_raised_cosine(位置, 尺度)` /
+  `random_continuous_bernoulli(確率)`：
+  範囲の決まった山の形の分布と 0 から 1 までの連続値
+- ✅ `random_irwin_hall(個数)` / `random_bates(個数)` /
+  `random_poisson_binomial(確率のリスト)`：
+  一様な乱数の合計・平均と成功回数
+- ✅ `random_segment(list)` / `random_drop_segment(list)` /
+  `random_stride(list)`：
+  連続した部分の取り出し・取り除きと間隔ごとの取り出し
+- ✅ `random_reverse_prefix(list)` /
+  `random_reverse_suffix(list)`：
+  先頭・末尾だけの逆順
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
