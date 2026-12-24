@@ -1498,6 +1498,23 @@ _BUILTIN_ARITY = {
     "weighted_variance": 2,
     "weighted_standard_deviation": 2,
     "glass_delta": 2,
+    # 📈 統計の拡充 7（Phase 99）。移動集計・分位数・
+    # 正規化・頑健な標準化・四分位数の散らばり・平均差・
+    # 重み付き中央値・距離・外れ値に強い傾き・順位相関。
+    "rolling_sum": 2,
+    "rolling_minimum": 2,
+    "rolling_maximum": 2,
+    "rolling_median": 2,
+    "quantiles": 2,
+    "min_max_normalize": 1,
+    "robust_z_scores": 1,
+    "quartile_coefficient_of_dispersion": 1,
+    "mean_difference": 1,
+    "weighted_median": 2,
+    "chebyshev_distance": 2,
+    "minkowski_distance": 3,
+    "theil_sen_slope": 2,
+    "gamma_correlation": 2,
     "args": 0,
     "env": (1, 2),
     "has_env": 1,
@@ -1617,6 +1634,20 @@ _STATISTICS_BUILTINS = frozenset(
         "weighted_variance",
         "weighted_standard_deviation",
         "glass_delta",
+        "rolling_sum",
+        "rolling_minimum",
+        "rolling_maximum",
+        "rolling_median",
+        "quantiles",
+        "min_max_normalize",
+        "robust_z_scores",
+        "quartile_coefficient_of_dispersion",
+        "mean_difference",
+        "weighted_median",
+        "chebyshev_distance",
+        "minkowski_distance",
+        "theil_sen_slope",
+        "gamma_correlation",
     }
 )
 
@@ -4708,6 +4739,10 @@ class Evaluator:
                 raise AslRuntimeError(
                     f"line {line}: 計算結果が大きすぎます"
                 ) from None
+        if name == "minkowski_distance":
+            return self._minkowski_distance(
+                target, values[1], values[2], line
+            )
         if name == "linear_predict":
             return self._linear_predict(
                 target, values[1], values[2], line
@@ -4731,6 +4766,9 @@ class Evaluator:
             "manhattan_distance",
             "cosine_similarity",
             "glass_delta",
+            "chebyshev_distance",
+            "theil_sen_slope",
+            "gamma_correlation",
         ):
             return self._paired_statistics(
                 name, target, values[1], line
@@ -4863,6 +4901,156 @@ class Evaluator:
                 ) / len(target)
                 return self._finite_statistic(
                     moment / squared**2 - 3, line
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in (
+            "rolling_sum",
+            "rolling_minimum",
+            "rolling_maximum",
+            "rolling_median",
+        ):
+            window = self._require_integer(
+                values[1], line, name, "窓の大きさ"
+            )
+            if window < 1 or window > len(target):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の窓の大きさは "
+                    "1 以上で要素数以下にしてください"
+                )
+            # 📈 先頭から窓を 1 つずつずらした合計・最小・
+            # 最大・中央値のリスト。結果の個数は
+            # 要素数 - 窓の大きさ + 1。
+            try:
+                result = []
+                for start in range(len(target) - window + 1):
+                    part = target[start : start + window]
+                    if name == "rolling_sum":
+                        value = sum(part)
+                    elif name == "rolling_minimum":
+                        value = min(part)
+                    elif name == "rolling_maximum":
+                        value = max(part)
+                    else:
+                        value = self._percentile_value(
+                            sorted(part), 50, line
+                        )
+                    result.append(
+                        self._finite_statistic(value, line)
+                    )
+                return result
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "quantiles":
+            parts = self._require_integer(
+                values[1], line, name, "分ける数"
+            )
+            if parts < 2 or parts > 10000:
+                raise AslRuntimeError(
+                    f"line {line}: quantiles の分ける数は "
+                    "2 から 10000 までの整数で書いてください"
+                )
+            # 📈 小さい順に分ける数だけ等分する境目の値。
+            # 2 なら中央値だけ、4 なら四分位数と同じ 3 個。
+            # 百分位数と同じ線形補間で求める。
+            return [
+                self._percentile_value(
+                    ordered, 100 * position / parts, line
+                )
+                for position in range(1, parts)
+            ]
+        if name == "min_max_normalize":
+            # 📈 最小値を 0、最大値を 1 にそろえた並び。
+            # 一定の値だけなら散らばりが無いので全部 0。
+            low = ordered[0]
+            spread = ordered[-1] - low
+            if spread == 0:
+                return [0.0] * len(target)
+            try:
+                return [
+                    self._finite_statistic(
+                        (item - low) / spread, line
+                    )
+                    for item in target
+                ]
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "robust_z_scores":
+            # 📈 中央値を 0、中央絶対偏差を正規分布の
+            # 標準偏差に合わせた 1.4826 倍を 1 にそろえた
+            # 標準化。外れ値に引っ張られにくい。
+            center = self._percentile_value(ordered, 50, line)
+            deviations = sorted(
+                abs(item - center) for item in target
+            )
+            scale = 1.4826 * self._percentile_value(
+                deviations, 50, line
+            )
+            if scale == 0:
+                if all(item == center for item in target):
+                    return [0.0] * len(target)
+                raise AslRuntimeError(
+                    f"line {line}: 中央絶対偏差が 0 のリストの"
+                    "robust_z_scores は求められません"
+                )
+            try:
+                return [
+                    self._finite_statistic(
+                        (item - center) / scale, line
+                    )
+                    for item in target
+                ]
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "quartile_coefficient_of_dispersion":
+            # 📈 四分位範囲を第 1・第 3 四分位数の合計で
+            # 割った散らばり。0 以上の数値だけが対象で、
+            # 0 から 1 の範囲になる。
+            if any(item < 0 for item in target):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "0 以上の数値だけのリストです"
+                )
+            first = self._percentile_value(ordered, 25, line)
+            third = self._percentile_value(ordered, 75, line)
+            if first + third == 0:
+                raise AslRuntimeError(
+                    f"line {line}: 第 1・第 3 四分位数が"
+                    "どちらも 0 のリストの"
+                    "quartile_coefficient_of_dispersion は"
+                    "求められません"
+                )
+            result = (third - first) / (third + first)
+            return max(
+                0.0,
+                min(1.0, self._finite_statistic(result, line)),
+            )
+        if name == "mean_difference":
+            # 📈 全ての組の差の絶対値の平均（同じ要素同士の
+            # 0 も数えるため、順序を区別した組の平均）。
+            # 一定の値だけなら 0。組が膨らみすぎる場合は
+            # 知らせる。
+            if len(target) * (len(target) - 1) // 2 > 1000000:
+                raise AslRuntimeError(
+                    f"line {line}: mean_difference の要素数が"
+                    "多すぎます"
+                )
+            try:
+                total = sum(
+                    abs(target[first] - target[second])
+                    for first in range(len(target))
+                    for second in range(first + 1, len(target))
+                )
+                return self._finite_statistic(
+                    2 * total / len(target) ** 2, line
                 )
             except OverflowError:
                 raise AslRuntimeError(
@@ -5032,6 +5220,7 @@ class Evaluator:
             "weighted_mean",
             "weighted_variance",
             "weighted_standard_deviation",
+            "weighted_median",
         ):
             weights = self._require_numeric_list(
                 values[1], line, name
@@ -5052,6 +5241,19 @@ class Evaluator:
                     f"line {line}: {name} の重みの合計は"
                     "正の数値にしてください"
                 )
+            if name == "weighted_median":
+                # 📈 小さい順に重みを積み上げ、合計の半分へ
+                # 初めて届いた値を返す（重み 0 の値は届く
+                # きっかけにならない）。重みが全部同じなら、
+                # 偶数個では小さい方の真ん中になる。
+                accumulated = 0
+                for item, weight in sorted(
+                    zip(target, weights, strict=True)
+                ):
+                    accumulated += weight
+                    if accumulated * 2 >= total_weight:
+                        return item
+                raise AssertionError("到達しない")
             try:
                 weighted_mean = (
                     sum(
@@ -5336,6 +5538,7 @@ class Evaluator:
             "euclidean_distance",
             "manhattan_distance",
             "cosine_similarity",
+            "chebyshev_distance",
         ):
             return self._vector_statistics(
                 name, target, other, line
@@ -5347,6 +5550,10 @@ class Evaluator:
             )
         if name == "kendall_tau":
             return self._kendall_tau(target, other, line)
+        if name == "gamma_correlation":
+            return self._gamma_correlation(target, other, line)
+        if name == "theil_sen_slope":
+            return self._theil_sen_slope(target, other, line)
         if name in (
             "linear_slope",
             "linear_intercept",
@@ -5623,6 +5830,17 @@ class Evaluator:
                     ),
                     line,
                 )
+            if name == "chebyshev_distance":
+                # 📈 位置ごとの差の絶対値のうち一番大きいもの。
+                return self._finite_statistic(
+                    max(
+                        abs(item - pair)
+                        for item, pair in zip(
+                            target, other, strict=True
+                        )
+                    ),
+                    line,
+                )
             if name == "euclidean_distance":
                 return self._finite_statistic(
                     math.sqrt(
@@ -5660,6 +5878,146 @@ class Evaluator:
             return max(
                 -1.0,
                 min(1.0, self._finite_statistic(result, line)),
+            )
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
+
+    def _gamma_correlation(
+        self,
+        target: list[int | float],
+        other: list[int | float],
+        line: int,
+    ) -> int | float:
+        # 📈 2 つの値の組ごとに大小の向きがそろうかを見る
+        # 順位相関（グッドマンとクラスカルのガンマ）。
+        # kendall_tau と違い同点の組は数えず、そろった組と
+        # 逆の組だけの割合で決める。-1 から 1 の範囲。
+        if len(target) < 2:
+            raise AslRuntimeError(
+                f"line {line}: gamma_correlation には "
+                "2 個以上の数値が必要です"
+            )
+        if len(target) * (len(target) - 1) // 2 > 1000000:
+            raise AslRuntimeError(
+                f"line {line}: gamma_correlation の要素数が"
+                "多すぎます"
+            )
+        concordant = 0
+        discordant = 0
+        for first in range(len(target)):
+            for second in range(first + 1, len(target)):
+                target_order = (target[first] > target[second]) - (
+                    target[first] < target[second]
+                )
+                other_order = (other[first] > other[second]) - (
+                    other[first] < other[second]
+                )
+                if target_order == 0 or other_order == 0:
+                    continue
+                if target_order == other_order:
+                    concordant += 1
+                else:
+                    discordant += 1
+        if concordant + discordant == 0:
+            raise AslRuntimeError(
+                f"line {line}: 同点でない組の無いリスト同士の"
+                "gamma_correlation は求められません"
+            )
+        result = (concordant - discordant) / (
+            concordant + discordant
+        )
+        return max(-1.0, min(1.0, result))
+
+    def _theil_sen_slope(
+        self,
+        target: list[int | float],
+        other: list[int | float],
+        line: int,
+    ) -> int | float:
+        # 📈 2 点ずつの組から求めた傾きの中央値。最小二乗法
+        # の linear_slope と違い、外れ値に引っ張られにくい。
+        # 横軸が同じ組は傾きを決められないので数えない。
+        if len(target) < 2:
+            raise AslRuntimeError(
+                f"line {line}: theil_sen_slope には "
+                "2 個以上の数値が必要です"
+            )
+        if len(target) * (len(target) - 1) // 2 > 1000000:
+            raise AslRuntimeError(
+                f"line {line}: theil_sen_slope の要素数が"
+                "多すぎます"
+            )
+        try:
+            slopes = sorted(
+                (other[second] - other[first])
+                / (target[second] - target[first])
+                for first in range(len(target))
+                for second in range(first + 1, len(target))
+                if target[second] != target[first]
+            )
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
+        if not slopes:
+            raise AslRuntimeError(
+                f"line {line}: 一定の値だけのリストを"
+                "横軸にしたtheil_sen_slopeは求められません"
+            )
+        return self._finite_statistic(
+            self._percentile_value(slopes, 50, line), line
+        )
+
+    def _minkowski_distance(
+        self,
+        target: list[int | float],
+        other_value: object,
+        exponent: object,
+        line: int,
+    ) -> int | float:
+        # 📈 位置ごとの差の絶対値を指数乗して合計し、
+        # 指数乗根を取った距離。指数 1 で
+        # manhattan_distance、2 で euclidean_distance と
+        # 一致し、大きくするほど chebyshev_distance に
+        # 近づく。一番大きい差で割ってから計算し、途中で
+        # あふれにくくする。
+        other = self._require_numeric_list(
+            other_value, line, "minkowski_distance"
+        )
+        if len(target) != len(other):
+            raise AslRuntimeError(
+                f"line {line}: minkowski_distance の 2 つの"
+                "リストは同じ長さにしてください"
+            )
+        if not _is_number(exponent) or (
+            isinstance(exponent, float)
+            and not math.isfinite(exponent)
+        ):
+            raise AslRuntimeError(
+                f"line {line}: minkowski_distance の指数は"
+                "有限の数値で書いてください"
+            )
+        if exponent < 1:
+            raise AslRuntimeError(
+                f"line {line}: minkowski_distance の指数は "
+                "1 以上で書いてください"
+            )
+        try:
+            differences = [
+                abs(item - pair)
+                for item, pair in zip(target, other, strict=True)
+            ]
+            largest = max(differences)
+            if largest == 0:
+                return 0.0
+            scaled = sum(
+                (difference / largest) ** exponent
+                for difference in differences
+            )
+            return self._finite_statistic(
+                largest * scaled ** (1 / exponent), line
             )
         except OverflowError:
             raise AslRuntimeError(

@@ -708,6 +708,24 @@ def run_repl(
                     "求められます。"
                 )
                 print(
+                    "rolling_sum / rolling_minimum / "
+                    "rolling_maximum / rolling_median"
+                    "(list, 窓の大きさ) で移動集計、"
+                    "quantiles(list, 分ける数) で等分する境目、"
+                    "min_max_normalize(list) で最小 0・最大 1 の"
+                    "正規化、robust_z_scores(list) で外れ値に"
+                    "強い標準化、"
+                    "quartile_coefficient_of_dispersion(list) で"
+                    "四分位数の散らばり、mean_difference(list) で"
+                    "組ごとの差の平均、weighted_median"
+                    "(list, 重み) で重み付き中央値、"
+                    "chebyshev_distance / minkowski_distance"
+                    "(list, list[, 指数]) で距離、"
+                    "theil_sen_slope(list, list) で外れ値に強い"
+                    "傾き、gamma_correlation(list, list) で"
+                    "同点を数えない順位相関が求められます。"
+                )
+                print(
                     "divide_trunc(a, b) で 0 の側へ切り捨てる除算、"
                     "sign(数値) で符号、clamp(値, 下限, 上限) で"
                     "範囲への収め、between(値, 下限, 上限) で"
