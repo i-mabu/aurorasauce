@@ -8,6 +8,17 @@
 
 - 📈 統計まわりの小数の合計を `math.fsum` で求めるようにし、Python 3.11 と 3.12 以降で末尾の桁がずれないようにした（組み込みの `sum` は 3.12 から補償付き加算のため。整数だけの合計は整数のまま）。これにより Python 3.11 の CI でサンプル `examples/grading.asl` / `examples/assessing.asl` のゴールデンテストなどが失敗していた問題を解消
 
+## v2.37.0（2026-12-24）
+
+### 追加
+
+- 🧾 データ形式の拡充 10（Phase 140）：変換は `ini_to_markdown_table(文字列)` / `markdown_table_to_ini(文字列)` で INI と Markdown 表、`toml_to_markdown_table(文字列)` / `markdown_table_to_toml(文字列)` で TOML と Markdown 表を行き来できます（Markdown 表の見出しは `section,key,value` で、キーが無いセクション・表はキーと値が空の行として残る。TOML の一番上の値は表だけ、表の中の値は文字列・数値・真偽値だけ。Markdown 表から TOML の値は文字列になり、見出しだけの表は空の文字列、空の INI・TOML は見出しだけの表）。`key_values_to_markdown_table(文字列)` / `markdown_table_to_key_values(文字列)` でキーと値の行と Markdown 表、`query_string_to_markdown_table(文字列)` / `markdown_table_to_query_string(文字列)` でクエリ文字列と Markdown 表を行き来できます（見出しは `key,value`。重なったキー、キーと値の行で使えないキー、クエリ文字列で空のキーはエラー。空の入力は見出しだけの表）。`toml_to_json_lines(文字列)` / `json_lines_to_toml(文字列)` で TOML と JSON Lines を変換できます（1 件は `section`・`key`・`value` の辞書で、数値・真偽値はそのまま。余分・不足した項目、文字列でない `section`・`key`、リスト・辞書・なしの値、重なったキーはエラー。空の入力は空の文字列）。抽出は `ini_section_keys(文字列, セクション)` でセクションのキーを現れた順に取り出せます（無いセクションはエラー）。集計は `toml_key_counts(文字列)` で表ごとのキーの数、`count_toml_entries(文字列)` で表の中の組の合計数が分かります（一番上の表でない値は数えず、空の入力は空の辞書と 0）。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#140）
+- 🧪 サンプル `examples/ledgering.asl` を追加
+
+### 変更
+
+- 🧾 バージョンを `2.36.0` から `2.37.0` に更新（`asl --version` の表示も `asl 2.37.0` になる）
+
 ## v2.36.0（2026-12-24）
 
 ### 追加

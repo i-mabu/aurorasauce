@@ -2738,3 +2738,23 @@
   指定より小さいファイルの一覧と件数
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧾 Phase 140: データ形式の拡充 10
+
+- ✅ `ini_to_markdown_table(文字列)` /
+  `markdown_table_to_ini(文字列)`：INI と Markdown 表の変換
+- ✅ `toml_to_markdown_table(文字列)` /
+  `markdown_table_to_toml(文字列)`：TOML と Markdown 表の変換
+- ✅ `key_values_to_markdown_table(文字列)` /
+  `markdown_table_to_key_values(文字列)`：
+  キーと値の行と Markdown 表の変換
+- ✅ `query_string_to_markdown_table(文字列)` /
+  `markdown_table_to_query_string(文字列)`：
+  クエリ文字列と Markdown 表の変換
+- ✅ `toml_to_json_lines(文字列)` /
+  `json_lines_to_toml(文字列)`：TOML と JSON Lines の変換
+- ✅ `ini_section_keys(文字列, セクション)`：キーの取り出し
+- ✅ `toml_key_counts(文字列)` /
+  `count_toml_entries(文字列)`：表ごとのキー数と組の合計
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

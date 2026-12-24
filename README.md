@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| バージョン | v2.36.0 |
+| バージョン | v2.37.0 |
 | 状態 | 開発中（初期開発段階） |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
@@ -796,6 +796,8 @@
 - `asl run examples/spelling.asl` による実行例
 - 📅 日付と時刻の拡充 11（Phase 138）：判定は `is_first_day_of_half_year(日付)` / `is_last_day_of_half_year(日付)` で半期（1〜6 月と 7〜12 月）の初めと終わり、`is_first_day_of_week(日付)` / `is_last_day_of_week(日付)` で週（月曜始まり・日曜終わり）の初めと終わりが分かります。変換は `add_millennia(日付, 数)` で千年紀の加減（1000 年として足し、足した先にその日が無ければ月末へ寄せる）、`millennia_between(開始, 終了)` でまるごとの千年紀の差（まるごとでない分は 0 の側へ切り捨てる）が求められます。年代（西暦の末尾が 0 の年から 9 の年まで。2026 年なら2020〜2029 年）は `start_of_decade(日付)` / `end_of_decade(日付)` で初めと終わり、`days_in_decade(日付)` / `days_remaining_in_decade(日付)` で日数と残り日数（その日自身は数えず、終わりの日は 0）、`business_days_in_decade(日付)` / `weekend_days_in_decade(日付)` で営業日（土日を除く）と週末の日数、`weekday_count_in_decade(日付, 曜日番号)` で年代の曜日の数（月曜が 1、日曜が 7）が求められます。1〜9 年の年代は 0 年から始まるため範囲外のエラーになります。時刻は見ず、日付だけの入力は日付のまま、日時入力は時刻を保って返ります。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - 📁 ファイルとパスの拡充 11（Phase 139）：抽出は `first_half_path_parts(パス)` / `second_half_path_parts(パス)` で前半・後半の部分のリスト（奇数個では真ん中の部分を前半に入れ、部分が無ければどちらも空のリスト）、`even_index_path_parts(パス)` / `odd_index_path_parts(パス)` で偶数・奇数位置の部分のリスト（位置は 0 始まり）が得られます。変換は `remove_shortest_path_part(パス)` / `remove_longest_path_part(パス)` で最も短い・長い部分を 1 個だけ取り除き（同じ長さが複数ある場合は最初に現れたもの、部分が無ければエラー）、`sort_range_path_parts(パス, 開始位置, 終了位置)` で範囲の中だけを文字コード順に並び替え、`rotate_range_path_parts(パス, 開始位置, 終了位置, ずらす数)` で範囲の回転ができます（位置はルートを除く 0 始まりで終了位置の部分は範囲に含めず、空の範囲は写し。正の数は左回転、負の数は右回転で、範囲の長さで割った余りだけずらす）。検索と集計は `path_parts_between_lengths(パス, 下限, 上限)` で長さが下限から上限まで（両端を含む）の部分のリスト、`count_path_parts_between(パス, 下限, 上限)` でその件数が分かります（下限・上限は 0 以上で、下限は上限以下）。集計は `count_distinct_path_parts(パス)` で部分の種類数（大文字小文字は区別し、部分が無ければ 0）、`list_smaller_files(フォルダ, 大きさ)` / `count_smaller_files(フォルダ, 大きさ)` で直下の通常ファイルのうち指定した大きさより小さいものの名前の一覧と件数（大きさは 0 以上で、同じ大きさのものは含めない）が得られます（隠しファイルも含み、リンクと入れ子は数えない）。実在は確かめず `.` や `..` を整理してから部分に分け、絶対パスはルートを保ちます。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- 🧾 データ形式の拡充 10（Phase 140）：変換は `ini_to_markdown_table(文字列)` / `markdown_table_to_ini(文字列)` で INI と Markdown 表、`toml_to_markdown_table(文字列)` / `markdown_table_to_toml(文字列)` で TOML と Markdown 表を行き来できます（Markdown 表の見出しは `section,key,value` で、キーが無いセクション・表はキーと値が空の行として残る。TOML の一番上の値は表だけ、表の中の値は文字列・数値・真偽値だけ。Markdown 表から TOML の値は文字列になり、見出しだけの表は空の文字列、空の INI・TOML は見出しだけの表）。`key_values_to_markdown_table(文字列)` / `markdown_table_to_key_values(文字列)` でキーと値の行と Markdown 表、`query_string_to_markdown_table(文字列)` / `markdown_table_to_query_string(文字列)` でクエリ文字列と Markdown 表を行き来できます（見出しは `key,value`。重なったキー、キーと値の行で使えないキー、クエリ文字列で空のキーはエラー。空の入力は見出しだけの表）。`toml_to_json_lines(文字列)` / `json_lines_to_toml(文字列)` で TOML と JSON Lines を変換できます（1 件は `section`・`key`・`value` の辞書で、数値・真偽値はそのまま。余分・不足した項目、文字列でない `section`・`key`、リスト・辞書・なしの値、重なったキーはエラー。空の入力は空の文字列）。抽出は `ini_section_keys(文字列, セクション)` でセクションのキーを現れた順に取り出せます（無いセクションはエラー）。集計は `toml_key_counts(文字列)` で表ごとのキーの数、`count_toml_entries(文字列)` で表の中の組の合計数が分かります（一番上の表でない値は数えず、空の入力は空の辞書と 0）。形の違う入力や引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
+- `asl run examples/ledgering.asl` による実行例
 - `asl run examples/wayfinding.asl` による実行例
 - `asl run examples/millennia.asl` による実行例
 - `asl run examples/parceling.asl` による実行例
