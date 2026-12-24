@@ -1398,6 +1398,22 @@ def run_repl(
                     "平均ができます。元の辞書は変わりません。"
                 )
                 print(
+                    "first_half_entries / second_half_entries"
+                    "(dict) で前半・後半の組、even_index_"
+                    "entries / odd_index_entries(dict) で偶数・"
+                    "奇数位置の組、remove_min_entry / "
+                    "remove_max_entry(dict) で最小・最大の組の"
+                    "取り除き、sort_range_entries(dict, 開始, "
+                    "終了) で範囲の並び替え、rotate_range_"
+                    "entries(dict, 開始, 終了, ずらす数) で範囲"
+                    "の回転、keys_between_values(dict, 下限, "
+                    "上限) で範囲内の値のキー、count_values_"
+                    "between(dict, 下限, 上限) でその件数、"
+                    "square_values / sqrt_values / sign_values"
+                    "(dict) で値の 2 乗・平方根・符号への変換が"
+                    "できます。元の辞書は変わりません。"
+                )
+                print(
                     "count_lines / count_words(文字列) で行数・"
                     "単語数、find_last_text(文字列, 部分) で最後の"
                     "出現位置、replace_times(文字列, 探す, 置き換え, "

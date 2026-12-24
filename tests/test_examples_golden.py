@@ -1874,6 +1874,22 @@ EXPECTED = {
         "AURORA: 2\n"
         "AURORA: 0 では割れません\n"
     ),
+    "cupboard.asl": (
+        'AURORA: {"a": 1, "b": 2, "c": 3}\n'
+        'AURORA: {"d": 4, "e": 5}\n'
+        'AURORA: {"a": 10, "c": 30}\n'
+        'AURORA: {"b": 20, "d": 40}\n'
+        'AURORA: {"a": 3, "c": 2, "d": 1}\n'
+        'AURORA: {"a": 3, "c": 2, "d": 5}\n'
+        'AURORA: {"a": 9, "c": 1, "d": 2, "b": 3, "e": 8}\n'
+        'AURORA: {"a": 1, "c": 3, "d": 4, "b": 2, "e": 5}\n'
+        'AURORA: ["b", "c"]\n'
+        "AURORA: 2\n"
+        'AURORA: {"a": 9, "b": 4}\n'
+        'AURORA: {"a": 3.0, "b": 1.4142135623730951}\n'
+        'AURORA: {"a": 1, "b": 0, "c": -1}\n'
+        "AURORA: 負の数の平方根は求められません\n"
+    ),
     "cataloguing.asl": (
         "AURORA: key,value\negg,3\nmilk,2\n\n"
         "AURORA: egg=3\nmilk=2\n\n"

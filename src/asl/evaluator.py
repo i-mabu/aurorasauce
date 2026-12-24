@@ -612,6 +612,23 @@ _BUILTIN_ARITY = {
     "count_negative_values": 1,
     "count_zero_values": 1,
     "average_value_length": 1,
+    # 📖 辞書の拡充 11（Phase 136）。前半・後半と偶数・
+    # 奇数位置の組の抽出、最小・最大の組の取り除き、
+    # 範囲の並び替えと回転、範囲内のキーと件数、
+    # 値の 2 乗・平方根・符号への変換。
+    "first_half_entries": 1,
+    "second_half_entries": 1,
+    "even_index_entries": 1,
+    "odd_index_entries": 1,
+    "remove_min_entry": 1,
+    "remove_max_entry": 1,
+    "sort_range_entries": 3,
+    "rotate_range_entries": 4,
+    "keys_between_values": 3,
+    "count_values_between": 3,
+    "square_values": 1,
+    "sqrt_values": 1,
+    "sign_values": 1,
     "first": 1,
     "last": 1,
     "take": 2,
@@ -3113,6 +3130,19 @@ _COLLECTION_BUILTINS = frozenset(
         "count_negative_values",
         "count_zero_values",
         "average_value_length",
+        "first_half_entries",
+        "second_half_entries",
+        "even_index_entries",
+        "odd_index_entries",
+        "remove_min_entry",
+        "remove_max_entry",
+        "sort_range_entries",
+        "rotate_range_entries",
+        "keys_between_values",
+        "count_values_between",
+        "square_values",
+        "sqrt_values",
+        "sign_values",
         "first",
         "last",
         "take",
@@ -8731,6 +8761,22 @@ class Evaluator:
             "average_value_length",
         ):
             return self._dict_expansion10_builtin(name, values, line)
+        if name in (
+            "first_half_entries",
+            "second_half_entries",
+            "even_index_entries",
+            "odd_index_entries",
+            "remove_min_entry",
+            "remove_max_entry",
+            "sort_range_entries",
+            "rotate_range_entries",
+            "keys_between_values",
+            "count_values_between",
+            "square_values",
+            "sqrt_values",
+            "sign_values",
+        ):
+            return self._dict_expansion11_builtin(name, values, line)
         target = self._require_list(values[0], line, name)
         if name in ("first", "last"):
             if not target:
@@ -12293,6 +12339,175 @@ class Evaluator:
                     )
                 converted[key] = reciprocal
         return converted
+
+    def _dict_expansion11_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 辞書の拡充 11（Phase 136）。抽出・変換・集計の
+        # どれも元の辞書は変えず、新しい辞書・リストや値を
+        # 返す。中身の値は参照で受け渡し、範囲外の指定や形の
+        # 違う入力は行番号付き日本語エラーにする。
+        target = self._require_dict(values[0], line, name)
+        items = list(target.items())
+        if name in ("first_half_entries", "second_half_entries"):
+            # 📖 first_half / second_half と同じ流儀で、
+            # 奇数個では真ん中の組を前半に入れる。
+            # 空の辞書はどちらも空の辞書。
+            middle = (len(items) + 1) // 2
+            if name == "first_half_entries":
+                return dict(items[:middle])
+            return dict(items[middle:])
+        if name in ("even_index_entries", "odd_index_entries"):
+            # 📖 位置は 0 始まり。偶数位置は先頭の組から、
+            # 奇数位置は 2 番目の組から 1 つおきに取り出す。
+            start = 0 if name == "even_index_entries" else 1
+            return dict(items[start::2])
+        if name in ("sort_range_entries", "rotate_range_entries"):
+            # 📖 終了位置の組は範囲に含めない
+            # （reverse_range_entries と同じ流儀）。
+            # 空の範囲は写し。
+            start = self._require_integer(
+                values[1], line, name, "開始位置"
+            )
+            end = self._require_integer(
+                values[2], line, name, "終了位置"
+            )
+            if start < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の開始位置は "
+                    "0 以上で書いてください"
+                )
+            if start > end:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の開始位置は"
+                    "終了位置以下で書いてください"
+                )
+            if end > len(items):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の終了位置 {end} は"
+                    f"範囲外です（組は {len(items)} 個です）"
+                )
+            segment = list(items[start:end])
+            if name == "sort_range_entries":
+                # 📖 範囲の中だけを値の小さい順に並び替える。
+                # 同じ値では元の順のまま。対象は値が有限の
+                # 数値だけか文字列だけの範囲。
+                self._require_orderable_dict_values(
+                    segment, line, name
+                )
+                segment.sort(key=lambda item: item[1])
+            else:
+                # 📖 正の数だけ左へ、負の数だけ右へ回す。
+                # 範囲の長さで割った余りだけずらす。
+                shift = self._require_integer(
+                    values[3], line, name, "ずらす数"
+                )
+                if segment:
+                    shift %= len(segment)
+                    segment = segment[shift:] + segment[:shift]
+            return dict(items[:start] + segment + items[end:])
+        if name in ("keys_between_values", "count_values_between"):
+            # 📖 下限から上限まで（両端を含む）に値が入る
+            # キーとその件数。対象は有限の数値だけの辞書で、
+            # 並びは元の順のまま。
+            low, high = values[1], values[2]
+            for bound in (low, high):
+                if not _is_number(bound) or not math.isfinite(
+                    bound
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の下限と上限は"
+                        "有限の数値で書いてください"
+                    )
+            if low > high:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の下限は"
+                    "上限以下で書いてください"
+                )
+            numbers = self._numeric_dict_values(target, line, name)
+            keys = [
+                key
+                for key, value in numbers.items()
+                if low <= value <= high
+            ]
+            if name == "keys_between_values":
+                return keys
+            return len(keys)
+        if name in ("square_values", "sqrt_values", "sign_values"):
+            # 📖 対象は有限の数値だけの辞書。2 乗は整数なら
+            # 整数のまま、平方根は 0 以上の値だけ、符号は
+            # 正なら 1、負なら -1、0 なら 0。
+            numbers = self._numeric_dict_values(target, line, name)
+            converted: dict[str, object] = {}
+            for key, value in numbers.items():
+                if name == "sign_values":
+                    converted[key] = (
+                        1 if value > 0 else -1 if value < 0 else 0
+                    )
+                elif name == "sqrt_values":
+                    if value < 0:
+                        raise AslRuntimeError(
+                            f"line {line}: sqrt_values のキー "
+                            f"'{key}' の値は 0 以上の数値で"
+                            "書いてください"
+                        )
+                    converted[key] = math.sqrt(value)
+                else:
+                    try:
+                        squared = value * value
+                    except OverflowError:
+                        raise AslRuntimeError(
+                            f"line {line}: square_values のキー "
+                            f"'{key}' の結果が大きすぎます"
+                        ) from None
+                    if isinstance(squared, float) and not (
+                        math.isfinite(squared)
+                    ):
+                        raise AslRuntimeError(
+                            f"line {line}: square_values のキー "
+                            f"'{key}' の結果が大きすぎます"
+                        )
+                    converted[key] = squared
+            return converted
+        # 📖 remove_min_entry / remove_max_entry。値が最小・
+        # 最大の組を 1 組だけ取り除く。同じ値が複数ある
+        # 場合は最初に現れたものを取る。対象は値が有限の
+        # 数値だけか文字列だけの辞書。
+        if not items:
+            raise AslRuntimeError(
+                f"line {line}: 空の辞書には {name} "
+                "できる組がありません"
+            )
+        self._require_orderable_dict_values(items, line, name)
+        if name == "remove_min_entry":
+            index = min(
+                range(len(items)), key=lambda i: items[i][1]
+            )
+        else:
+            index = max(
+                range(len(items)), key=lambda i: items[i][1]
+            )
+        return dict(items[:index] + items[index + 1 :])
+
+    @staticmethod
+    def _require_orderable_dict_values(
+        items: list[tuple[str, object]], line: int, name: str
+    ) -> None:
+        # 📖 値の順番を決められるのは、値が有限の数値だけか
+        # 文字列だけの組（sort_dict_by_value と同じ）。
+        # 真偽値や混ざった型は知らせる。
+        values = [value for _, value in items]
+        if not (
+            all(
+                _is_number(value) and math.isfinite(value)
+                for value in values
+            )
+            or all(isinstance(value, str) for value in values)
+        ):
+            raise AslRuntimeError(
+                f"line {line}: {name} できるのは"
+                "値が有限の数値だけか文字列だけの辞書です"
+            )
 
     @staticmethod
     def _round_dict_value(
