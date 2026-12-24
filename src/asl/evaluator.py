@@ -1683,6 +1683,22 @@ _BUILTIN_ARITY = {
     "minkowski_distance": 3,
     "theil_sen_slope": 2,
     "gamma_correlation": 2,
+    # 📈 統計の拡充 8（Phase 110）。べき平均・中央の平均・
+    # 八分位数・百分位数の歪みと尖り・累積割合・ローレンツ
+    # 曲線・2 つの分布の距離と大小の割合。
+    "power_mean": 2,
+    "contraharmonic_mean": 1,
+    "interquartile_mean": 1,
+    "olympic_mean": 1,
+    "octiles": 1,
+    "interdecile_range": 1,
+    "kelly_skewness": 1,
+    "moors_kurtosis": 1,
+    "cumulative_frequencies": 1,
+    "lorenz_curve": 1,
+    "kolmogorov_smirnov_statistic": 2,
+    "wasserstein_distance": 2,
+    "common_language_effect_size": 2,
     "args": 0,
     "env": (1, 2),
     "has_env": 1,
@@ -1816,6 +1832,19 @@ _STATISTICS_BUILTINS = frozenset(
         "minkowski_distance",
         "theil_sen_slope",
         "gamma_correlation",
+        "power_mean",
+        "contraharmonic_mean",
+        "interquartile_mean",
+        "olympic_mean",
+        "octiles",
+        "interdecile_range",
+        "kelly_skewness",
+        "moors_kurtosis",
+        "cumulative_frequencies",
+        "lorenz_curve",
+        "kolmogorov_smirnov_statistic",
+        "wasserstein_distance",
+        "common_language_effect_size",
     }
 )
 
@@ -5182,6 +5211,9 @@ class Evaluator:
             "chebyshev_distance",
             "theil_sen_slope",
             "gamma_correlation",
+            "kolmogorov_smirnov_statistic",
+            "wasserstein_distance",
+            "common_language_effect_size",
         ):
             return self._paired_statistics(
                 name, target, values[1], line
@@ -5465,6 +5497,228 @@ class Evaluator:
                 return self._finite_statistic(
                     2 * total / len(target) ** 2, line
                 )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "power_mean":
+            exponent = values[1]
+            if not _is_number(exponent) or (
+                isinstance(exponent, float)
+                and not math.isfinite(exponent)
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: power_mean の指数は"
+                    "有限の数値で書いてください"
+                )
+            if any(item < 0 for item in target):
+                raise AslRuntimeError(
+                    f"line {line}: power_mean できるのは"
+                    "0 以上の数値だけのリストです"
+                )
+            if exponent <= 0 and any(
+                item == 0 for item in target
+            ):
+                raise AslRuntimeError(
+                    f"line {line}: 指数が 0 以下の power_mean "
+                    "には 0 を含められません"
+                )
+            # 📈 指数 1 で相加平均、2 で二乗平均平方根、
+            # -1 で調和平均、0 で幾何平均になる一般化平均。
+            try:
+                if exponent == 0:
+                    result = math.exp(
+                        sum(math.log(item) for item in target)
+                        / len(target)
+                    )
+                else:
+                    result = (
+                        sum(
+                            item**exponent for item in target
+                        )
+                        / len(target)
+                    ) ** (1 / exponent)
+                return self._finite_statistic(result, line)
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "contraharmonic_mean":
+            # 📈 二乗和を合計で割る平均。相加平均以上で、
+            # 大きい値に引っ張られる。0 以上の数値だけ。
+            if any(item < 0 for item in target):
+                raise AslRuntimeError(
+                    f"line {line}: contraharmonic_mean "
+                    "できるのは 0 以上の数値だけのリストです"
+                )
+            try:
+                total = sum(target)
+                if total == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: contraharmonic_mean の"
+                        "合計は正の数値にしてください"
+                    )
+                return self._finite_statistic(
+                    sum(item**2 for item in target) / total,
+                    line,
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name in ("interquartile_mean", "olympic_mean"):
+            if name == "olympic_mean" and len(target) < 3:
+                raise AslRuntimeError(
+                    f"line {line}: olympic_mean には "
+                    "3 個以上の数値が必要です"
+                )
+            # 📈 interquartile_mean は小さい順の両端 4 分の
+            # 1 ずつ（切り捨て）を取り除いた中央の平均。
+            # olympic_mean は最小値と最大値を 1 つずつ
+            # 取り除いた平均。外れ値に引っ張られにくい。
+            if name == "olympic_mean":
+                kept = ordered[1:-1]
+            else:
+                cut = len(ordered) // 4
+                kept = (
+                    ordered[cut : len(ordered) - cut]
+                    if cut
+                    else ordered
+                )
+            try:
+                return self._finite_statistic(
+                    sum(kept) / len(kept), line
+                )
+            except OverflowError:
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                ) from None
+        if name == "octiles":
+            # 📈 12.5% 刻みの 7 個。percentile と同じ線形補間。
+            return [
+                self._percentile_value(
+                    ordered, percent, line
+                )
+                for percent in (
+                    12.5,
+                    25,
+                    37.5,
+                    50,
+                    62.5,
+                    75,
+                    87.5,
+                )
+            ]
+        if name in (
+            "interdecile_range",
+            "kelly_skewness",
+            "moors_kurtosis",
+        ):
+            tenth = self._percentile_value(ordered, 10, line)
+            ninetieth = self._percentile_value(
+                ordered, 90, line
+            )
+            if name == "interdecile_range":
+                # 📈 中央 80% の幅。第 1・第 9 十分位数の差。
+                return self._finite_statistic(
+                    ninetieth - tenth, line
+                )
+            if name == "kelly_skewness":
+                # 📈 十分位数から求める歪み。-1 から 1 で、
+                # 正なら右に裾が長い。幅が 0 では求められない。
+                if ninetieth == tenth:
+                    raise AslRuntimeError(
+                        f"line {line}: 第 1・第 9 十分位数が"
+                        "同じリストの kelly_skewness は"
+                        "求められません"
+                    )
+                center = self._percentile_value(
+                    ordered, 50, line
+                )
+                result = (
+                    ninetieth + tenth - 2 * center
+                ) / (ninetieth - tenth)
+                return max(
+                    -1.0,
+                    min(
+                        1.0,
+                        self._finite_statistic(result, line),
+                    ),
+                )
+            # 📈 八分位数から求める尖り（ムーアズ尖度）。
+            # 正規分布では約 1.23 で、大きいほど裾が重い。
+            first = self._percentile_value(ordered, 25, line)
+            third = self._percentile_value(ordered, 75, line)
+            if third == first:
+                raise AslRuntimeError(
+                    f"line {line}: 四分位範囲が 0 のリストの"
+                    "moors_kurtosis は求められません"
+                )
+            result = (
+                (
+                    self._percentile_value(
+                        ordered, 87.5, line
+                    )
+                    - self._percentile_value(
+                        ordered, 62.5, line
+                    )
+                )
+                + (
+                    self._percentile_value(
+                        ordered, 37.5, line
+                    )
+                    - self._percentile_value(
+                        ordered, 12.5, line
+                    )
+                )
+            ) / (third - first)
+            return self._finite_statistic(result, line)
+        if name == "cumulative_frequencies":
+            # 📈 値ごとの累積割合を、値の小さい順に
+            # [値, その値以下の割合] の組のリストで返す。
+            # 最後は 1。1 と 1.0 は同じ値として数える。
+            counts: dict[int | float, int] = {}
+            for item in target:
+                counts[item] = counts.get(item, 0) + 1
+            result = []
+            cumulative = 0
+            for value in sorted(counts):
+                cumulative += counts[value]
+                result.append(
+                    [value, cumulative / len(target)]
+                )
+            return result
+        if name == "lorenz_curve":
+            # 📈 小さい順に並べたときの、人数の割合と
+            # 合計の割合の組のリスト。偏りが無いほど
+            # 対角線に近づく。0 以上の数値だけが対象。
+            if any(item < 0 for item in target):
+                raise AslRuntimeError(
+                    f"line {line}: lorenz_curve できるのは"
+                    "0 以上の数値だけのリストです"
+                )
+            try:
+                total = sum(target)
+                if total == 0:
+                    raise AslRuntimeError(
+                        f"line {line}: lorenz_curve の合計は"
+                        "正の数値にしてください"
+                    )
+                result = [[0.0, 0.0]]
+                cumulative = 0
+                for position, item in enumerate(
+                    ordered, start=1
+                ):
+                    cumulative += item
+                    result.append(
+                        [
+                            position / len(target),
+                            self._finite_statistic(
+                                cumulative / total, line
+                            ),
+                        ]
+                    )
+                return result
             except OverflowError:
                 raise AslRuntimeError(
                     f"line {line}: 計算結果が大きすぎます"
@@ -5922,7 +6176,11 @@ class Evaluator:
         # に対応付け、プールした標準偏差と効果量だけは長さの
         # 違う 2 つの集まりを比べる。
         other = self._require_numeric_list(other_value, line, name)
-        if name in ("mann_whitney_u", "cliffs_delta"):
+        if name in (
+            "mann_whitney_u",
+            "cliffs_delta",
+            "common_language_effect_size",
+        ):
             return self._group_rank_statistics(
                 name, target, other, line
             )
@@ -5941,6 +6199,13 @@ class Evaluator:
             )
         if name == "glass_delta":
             return self._glass_delta(target, other, line)
+        if name in (
+            "kolmogorov_smirnov_statistic",
+            "wasserstein_distance",
+        ):
+            return self._distribution_distance(
+                name, target, other, line
+            )
         if len(target) != len(other):
             raise AslRuntimeError(
                 f"line {line}: {name} の 2 つのリストは"
@@ -6180,6 +6445,60 @@ class Evaluator:
         result = (concordant - discordant) / denominator
         return max(-1.0, min(1.0, result))
 
+    def _distribution_distance(
+        self,
+        name: str,
+        target: list[int | float],
+        other: list[int | float],
+        line: int,
+    ) -> int | float:
+        # 📈 2 つの集まりの分布の離れ具合。長さは違っていて
+        # よい。kolmogorov_smirnov_statistic は累積割合の
+        # 差の最大（0 から 1）、wasserstein_distance は
+        # 累積割合の差を値の幅で積み上げた距離で、同じ
+        # 分布ならどちらも 0。
+        points = sorted(set(target) | set(other))
+        try:
+            if name == "kolmogorov_smirnov_statistic":
+                return max(
+                    abs(
+                        sum(
+                            1
+                            for item in target
+                            if item <= point
+                        )
+                        / len(target)
+                        - sum(
+                            1
+                            for item in other
+                            if item <= point
+                        )
+                        / len(other)
+                    )
+                    for point in points
+                )
+            total = 0.0
+            for position in range(len(points) - 1):
+                point = points[position]
+                difference = abs(
+                    sum(
+                        1 for item in target if item <= point
+                    )
+                    / len(target)
+                    - sum(
+                        1 for item in other if item <= point
+                    )
+                    / len(other)
+                )
+                total += difference * (
+                    points[position + 1] - point
+                )
+            return self._finite_statistic(total, line)
+        except OverflowError:
+            raise AslRuntimeError(
+                f"line {line}: 計算結果が大きすぎます"
+            ) from None
+
     def _group_rank_statistics(
         self,
         name: str,
@@ -6210,6 +6529,12 @@ class Evaluator:
                     equal += 1
         if name == "mann_whitney_u":
             return greater + equal / 2
+        if name == "common_language_effect_size":
+            # 📈 1 つ目から無作為に選んだ値が 2 つ目より
+            # 大きい割合（同じ値は半分と数える）。0 から 1。
+            return (greater + equal / 2) / (
+                len(target) * len(other)
+            )
         return (greater - less) / (len(target) * len(other))
 
     def _vector_statistics(

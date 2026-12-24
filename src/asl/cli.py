@@ -792,6 +792,22 @@ def run_repl(
                     "同点を数えない順位相関が求められます。"
                 )
                 print(
+                    "power_mean(list, 指数) でべき平均、"
+                    "contraharmonic_mean(list) で二乗和を合計で"
+                    "割る平均、interquartile_mean / "
+                    "olympic_mean(list) で両端を取り除いた平均、"
+                    "octiles(list) で八分位数、"
+                    "interdecile_range(list) で中央 80% の幅、"
+                    "kelly_skewness / moors_kurtosis(list) で"
+                    "百分位数の歪みと尖り、"
+                    "cumulative_frequencies(list) で値ごとの"
+                    "累積割合、lorenz_curve(list) で偏りの曲線、"
+                    "kolmogorov_smirnov_statistic / "
+                    "wasserstein_distance(list, list) で分布の"
+                    "距離、common_language_effect_size"
+                    "(list, list) で大小の割合が求められます。"
+                )
+                print(
                     "divide_trunc(a, b) で 0 の側へ切り捨てる除算、"
                     "sign(数値) で符号、clamp(値, 下限, 上限) で"
                     "範囲への収め、between(値, 下限, 上限) で"
