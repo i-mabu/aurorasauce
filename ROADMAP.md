@@ -2717,3 +2717,24 @@
 - ✅ `weekday_count_in_decade(日付, 曜日番号)`：年代の曜日の数
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📁 Phase 139: ファイルとパスの拡充 11
+
+- ✅ `first_half_path_parts(パス)` /
+  `second_half_path_parts(パス)`：前半・後半の部分
+- ✅ `even_index_path_parts(パス)` /
+  `odd_index_path_parts(パス)`：偶数・奇数位置の部分
+- ✅ `remove_shortest_path_part(パス)` /
+  `remove_longest_path_part(パス)`：最短・最長の部分の取り除き
+- ✅ `sort_range_path_parts(パス, 開始位置, 終了位置)` /
+  `rotate_range_path_parts(パス, 開始位置, 終了位置, ずらす数)`：
+  範囲の並び替えと回転
+- ✅ `path_parts_between_lengths(パス, 下限, 上限)` /
+  `count_path_parts_between(パス, 下限, 上限)`：
+  長さ範囲内の部分と件数
+- ✅ `count_distinct_path_parts(パス)`：部分の種類数
+- ✅ `list_smaller_files(フォルダ, 大きさ)` /
+  `count_smaller_files(フォルダ, 大きさ)`：
+  指定より小さいファイルの一覧と件数
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
