@@ -2133,3 +2133,21 @@
   2 つの分布の距離と大小の割合
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🎲 Phase 111: 乱数の拡充 8
+
+- ✅ `random_erlang(形, 尺度)` / `random_inverse_gamma(形, 尺度)` /
+  `random_lomax(形, 尺度)`：待ち時間・逆数・裾の重い分布
+- ✅ `random_hypsecant(位置, 尺度)` /
+  `random_half_logistic(尺度)` /
+  `random_reciprocal(下限, 上限)`：対称・絶対値・対数一様の分布
+- ✅ `random_skellam(平均, 平均)` / `random_sibuya(θ)`：
+  ポアソン分布の差と 1 以上の整数
+- ✅ `random_prefix(list)` / `random_suffix(list)`：
+  先頭・末尾からランダムな長さの抽出
+- ✅ `random_extract(list, 個数)` /
+  `random_remove_many(list, 個数)`：
+  取り出した分と残りの組、取り除いた残り
+- ✅ `random_rotate_segment(list)`：連続した部分だけの回転
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
