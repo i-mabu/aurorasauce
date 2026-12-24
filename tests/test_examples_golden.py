@@ -1424,6 +1424,24 @@ EXPECTED = {
         "AURORA: [6, 8, 7, 9, 8, 10]\n"
         "AURORA: 向きは決められません\n"
     ),
+    "collecting.asl": (
+        "AURORA: 1\n"
+        "AURORA: 3\n"
+        "AURORA: 2\n"
+        "AURORA: -1\n"
+        "AURORA: [1, 9, 9]\n"
+        "AURORA: [1]\n"
+        'AURORA: ["a", "b"]\n'
+        'AURORA: ["c"]\n'
+        'AURORA: ["a", "b"]\n'
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: [[1, 2], [2, 3]]\n"
+        'AURORA: ["a", "a", "b"]\n'
+        "AURORA: 30\n"
+        "AURORA: 10\n"
+        "AURORA: 探す並びは空にできません\n"
+    ),
     "sequences.asl": (
         "AURORA: true\n"
         "AURORA: false\n"

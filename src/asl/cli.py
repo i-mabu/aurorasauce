@@ -800,6 +800,21 @@ def run_repl(
                     "包含判定ができます。元のリストは変わりません。"
                 )
                 print(
+                    "index_of_sublist / last_index_of_sublist"
+                    "(list, list) で連続した部分の最初・最後の位置、"
+                    "count_sublist(list, list) で重なりも含めた件数、"
+                    "replace_sublist(list, list, list) で置換、"
+                    "remove_sublist(list, list) で取り除き、"
+                    "duplicate_values / singleton_values(list) で"
+                    "重複する値・1 回だけの値、"
+                    "values_with_count(list, 個数) でその個数の値、"
+                    "has_duplicates / all_distinct(list) で重複の"
+                    "判定、adjacent_pairs(list) で隣り合う組、"
+                    "expand_runs(list) で [値, 個数] の組の展開、"
+                    "nth_from_end(list, 位置) で末尾からの取り出し"
+                    "ができます。元のリストは変わりません。"
+                )
+                print(
                     "map_values(dict, \"text\") で値の変換、"
                     "filter_type / keep_value / drop_value で"
                     "絞り込み、invert_dict(dict) でキーと値の"

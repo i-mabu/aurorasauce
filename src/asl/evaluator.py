@@ -570,6 +570,22 @@ _BUILTIN_ARITY = {
     "value_ratio": 2,
     "is_palindrome_list": 1,
     "contains_sublist": 2,
+    # 🧺 リストの拡充 7（Phase 91）。連続した部分の検索・
+    # 置換・取り除き、重複や個数による集計と判定、隣り合う
+    # 組、連続の展開、末尾からの取り出し。
+    "index_of_sublist": 2,
+    "last_index_of_sublist": 2,
+    "count_sublist": 2,
+    "replace_sublist": 3,
+    "remove_sublist": 2,
+    "duplicate_values": 1,
+    "singleton_values": 1,
+    "values_with_count": 2,
+    "has_duplicates": 1,
+    "all_distinct": 1,
+    "adjacent_pairs": 1,
+    "expand_runs": 1,
+    "nth_from_end": 2,
     "floor": 1,
     "ceil": 1,
     "trunc": 1,
@@ -2075,6 +2091,19 @@ _COLLECTION_BUILTINS = frozenset(
         "value_ratio",
         "is_palindrome_list",
         "contains_sublist",
+        "index_of_sublist",
+        "last_index_of_sublist",
+        "count_sublist",
+        "replace_sublist",
+        "remove_sublist",
+        "duplicate_values",
+        "singleton_values",
+        "values_with_count",
+        "has_duplicates",
+        "all_distinct",
+        "adjacent_pairs",
+        "expand_runs",
+        "nth_from_end",
     }
 )
 
@@ -5504,6 +5533,22 @@ class Evaluator:
             "contains_sublist",
         ):
             return self._list_expansion6_builtin(name, values, line)
+        if name in (
+            "index_of_sublist",
+            "last_index_of_sublist",
+            "count_sublist",
+            "replace_sublist",
+            "remove_sublist",
+            "duplicate_values",
+            "singleton_values",
+            "values_with_count",
+            "has_duplicates",
+            "all_distinct",
+            "adjacent_pairs",
+            "expand_runs",
+            "nth_from_end",
+        ):
+            return self._list_expansion7_builtin(name, values, line)
         if name == "range_list":
             return self._range_list_builtin(values, line)
         if name == "repeat_value":
@@ -6550,6 +6595,181 @@ class Evaluator:
             )
             for start in range(len(target) - len(other) + 1)
         )
+
+    # 📌 リストの拡充 7（Phase 91）
+    def _list_expansion7_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🧺 検索・変換・集計まわり。元のリストは変えず、
+        # 新しいリストや値を返す。値の比べ方は == と同じ
+        # （入れ子は中身で比べ、1 と 1.0 は同じ、1 と true は別）。
+        target = self._require_list(values[0], line, name)
+        if name in (
+            "index_of_sublist",
+            "last_index_of_sublist",
+            "count_sublist",
+            "replace_sublist",
+            "remove_sublist",
+        ):
+            other = self._require_list(values[1], line, name)
+
+            def matches_at(start: int) -> bool:
+                return all(
+                    self._equal(
+                        target[start + offset], other[offset], set()
+                    )
+                    for offset in range(len(other))
+                )
+
+            if name in (
+                "index_of_sublist",
+                "last_index_of_sublist",
+                "count_sublist",
+            ):
+                # 🧺 空の並びは、要素と要素の間も含めてどこにでも
+                # 現れるとみなす（contains_sublist と同じ流儀）。
+                # 最初は 0、最後は要素数、件数は要素数 + 1 になる。
+                # 重なって現れる場所もそれぞれ数える。
+                if len(other) > len(target):
+                    return 0 if name == "count_sublist" else -1
+                positions = [
+                    start
+                    for start in range(len(target) - len(other) + 1)
+                    if matches_at(start)
+                ]
+                if name == "count_sublist":
+                    return len(positions)
+                if not positions:
+                    return -1
+                if name == "index_of_sublist":
+                    return positions[0]
+                return positions[-1]
+            # 🧺 置換と取り除きは左から順に、重ならない場所だけを
+            # 対象にする。空の並びは、どこを置き換えるのかが
+            # 定まらないので知らせる。
+            if not other:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の探す並びは"
+                    "空にできません"
+                )
+            if name == "replace_sublist":
+                replacement = self._require_list(
+                    values[2], line, name
+                )
+            else:
+                replacement = []
+            result: list[object] = []
+            position = 0
+            while position < len(target):
+                if position + len(other) <= len(target) and (
+                    matches_at(position)
+                ):
+                    result.extend(replacement)
+                    position += len(other)
+                else:
+                    result.append(target[position])
+                    position += 1
+                if len(result) > _LIST_RESULT_LIMIT:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果は "
+                        f"{_LIST_RESULT_LIMIT} 個までです"
+                    )
+            return result
+        if name in (
+            "duplicate_values",
+            "singleton_values",
+            "values_with_count",
+            "has_duplicates",
+            "all_distinct",
+        ):
+            # 🧺 種類ごとに、最初に現れた値と個数を現れた順に
+            # 数える（count_distinct と同じ流儀）。入れ子の
+            # リスト・辞書も中身で比べる。
+            kinds: list[list[object]] = []
+            for item in target:
+                for kind in kinds:
+                    if self._equal(kind[0], item, set()):
+                        kind[1] = int(kind[1]) + 1
+                        break
+                else:
+                    kinds.append([item, 1])
+            if name == "has_duplicates":
+                return any(int(kind[1]) > 1 for kind in kinds)
+            if name == "all_distinct":
+                # 🧺 空のリストは、重なる相手が無いので全部別と
+                # みなす。
+                return all(int(kind[1]) == 1 for kind in kinds)
+            if name == "duplicate_values":
+                return [
+                    kind[0] for kind in kinds if int(kind[1]) > 1
+                ]
+            if name == "singleton_values":
+                return [
+                    kind[0] for kind in kinds if int(kind[1]) == 1
+                ]
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            if count < 1:
+                raise AslRuntimeError(
+                    f"line {line}: values_with_count の個数は "
+                    "1 以上で書いてください"
+                )
+            return [
+                kind[0] for kind in kinds if int(kind[1]) == count
+            ]
+        if name == "adjacent_pairs":
+            # 🧺 隣り合う要素の組を順に返す。要素が 2 個未満なら
+            # 空のリストになる。
+            return [
+                [target[index], target[index + 1]]
+                for index in range(len(target) - 1)
+            ]
+        if name == "expand_runs":
+            # 🧺 runs_of の逆向きで、[値, 個数] の組をその個数だけ
+            # 並べ直す。個数 0 の組は何も並べない。要素の合計が
+            # 上限を超える形は、作り始める前に知らせる。
+            pairs: list[tuple[object, int]] = []
+            total = 0
+            for item in target:
+                if not isinstance(item, list) or len(item) != 2:
+                    raise AslRuntimeError(
+                        f"line {line}: expand_runs の要素は "
+                        "[値, 個数] の組で書いてください"
+                    )
+                count = self._require_integer(
+                    item[1], line, name, "個数"
+                )
+                if count < 0:
+                    raise AslRuntimeError(
+                        f"line {line}: expand_runs の個数は "
+                        "0 以上で書いてください"
+                    )
+                pairs.append((item[0], count))
+                total += count
+                if total > _LIST_RESULT_LIMIT:
+                    raise AslRuntimeError(
+                        f"line {line}: expand_runs の結果は "
+                        f"{_LIST_RESULT_LIMIT} 個までです"
+                    )
+            return [
+                value for value, count in pairs for _ in range(count)
+            ]
+        # 🧺 nth_from_end の位置は 0 始まりで、0 が末尾の要素。
+        position = self._require_integer(
+            values[1], line, name, "位置"
+        )
+        if position < 0:
+            raise AslRuntimeError(
+                f"line {line}: nth_from_end の位置は "
+                "0 以上で書いてください"
+            )
+        if position >= len(target):
+            raise AslRuntimeError(
+                f"line {line}: nth_from_end の位置 {position} は"
+                f"範囲外です（要素は {len(target)} 個です）"
+            )
+        return target[len(target) - 1 - position]
 
     @staticmethod
     def _require_orderable(
