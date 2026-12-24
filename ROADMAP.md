@@ -1905,3 +1905,26 @@
   複製と、連続した部分だけの並び替え
 - ✅ 形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔢 Phase 101: 整数と割合の拡充 6
+
+- ✅ `is_pentagonal_number(整数)` /
+  `is_hexagonal_number(整数)` /
+  `is_pronic_number(整数)`：五角数・六角数・
+  連続する 2 整数の積の判定（0 も `true`、
+  負の数は `false`）
+- ✅ `pentagonal_number(整数)` /
+  `hexagonal_number(整数)`：五角数と六角数
+  （0 から 1000000 まで）
+- ✅ `lucas_number(整数)` / `bell_number(整数)` /
+  `derangement_count(整数)`：リュカ数・ベル数・
+  完全順列の個数
+- ✅ `subtract_fractions(分子, 分母, 分子, 分母)` /
+  `divide_fractions(分子, 分母, 分子, 分母)` /
+  `compare_fractions(分子, 分母, 分子, 分母)`：
+  分数の差と商と比較
+- ✅ `percent_to_per_mille(割合)` /
+  `per_mille_to_percent(パーミル)`：割合と
+  パーミル（1000 分率）の変換
+- ✅ 形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
