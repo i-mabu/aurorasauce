@@ -646,6 +646,23 @@ _BUILTIN_ARITY = {
     "square_values": 1,
     "sqrt_values": 1,
     "sign_values": 1,
+    # 📖 辞書の拡充 12（Phase 147）。3 等分の組の抽出、
+    # 小さい・大きい組の取り除きと保持、隣り合う値の
+    # 絶対差、範囲の降順の並び替え、境界より上・下の
+    # 件数、範囲内の組と値。
+    "first_third_entries": 1,
+    "middle_third_entries": 1,
+    "last_third_entries": 1,
+    "drop_smallest_entries": 2,
+    "drop_largest_entries": 2,
+    "keep_smallest_entries": 2,
+    "keep_largest_entries": 2,
+    "adjacent_value_differences": 1,
+    "reverse_sort_range_entries": 3,
+    "count_values_above": 2,
+    "count_values_below": 2,
+    "entries_between_values": 3,
+    "values_between_values": 3,
     "first": 1,
     "last": 1,
     "take": 2,
@@ -3381,6 +3398,19 @@ _COLLECTION_BUILTINS = frozenset(
         "square_values",
         "sqrt_values",
         "sign_values",
+        "first_third_entries",
+        "middle_third_entries",
+        "last_third_entries",
+        "drop_smallest_entries",
+        "drop_largest_entries",
+        "keep_smallest_entries",
+        "keep_largest_entries",
+        "adjacent_value_differences",
+        "reverse_sort_range_entries",
+        "count_values_above",
+        "count_values_below",
+        "entries_between_values",
+        "values_between_values",
         "first",
         "last",
         "take",
@@ -9469,6 +9499,22 @@ class Evaluator:
             "sign_values",
         ):
             return self._dict_expansion11_builtin(name, values, line)
+        if name in (
+            "first_third_entries",
+            "middle_third_entries",
+            "last_third_entries",
+            "drop_smallest_entries",
+            "drop_largest_entries",
+            "keep_smallest_entries",
+            "keep_largest_entries",
+            "adjacent_value_differences",
+            "reverse_sort_range_entries",
+            "count_values_above",
+            "count_values_below",
+            "entries_between_values",
+            "values_between_values",
+        ):
+            return self._dict_expansion12_builtin(name, values, line)
         target = self._require_list(values[0], line, name)
         if name in ("first", "last"):
             if not target:
@@ -13390,6 +13436,166 @@ class Evaluator:
                 range(len(items)), key=lambda i: items[i][1]
             )
         return dict(items[:index] + items[index + 1 :])
+
+    def _dict_expansion12_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 辞書の拡充 12（Phase 147）。抽出・変換・集計の
+        # どれも元の辞書は変えず、新しい辞書・リストや値を
+        # 返す。範囲外の指定や形の違う入力は行番号付き
+        # 日本語エラーにする。
+        target = self._require_dict(values[0], line, name)
+        items = list(target.items())
+        if name in (
+            "first_third_entries",
+            "middle_third_entries",
+            "last_third_entries",
+        ):
+            # 📖 大きさの差は 1 組までで、余りは先の部分から
+            # 順に多くする。組が 2 組以下では後の部分が空。
+            base, extra = divmod(len(items), 3)
+            sizes = [
+                base + (1 if index < extra else 0)
+                for index in range(3)
+            ]
+            starts = [0, sizes[0], sizes[0] + sizes[1]]
+            index = (
+                0
+                if name == "first_third_entries"
+                else 1
+                if name == "middle_third_entries"
+                else 2
+            )
+            return dict(
+                items[starts[index] : starts[index] + sizes[index]]
+            )
+        if name in (
+            "drop_smallest_entries",
+            "drop_largest_entries",
+            "keep_smallest_entries",
+            "keep_largest_entries",
+        ):
+            # 📖 個数は 0 から組の個数まで。取り除いた残りは
+            # 元の順、保持した組は小さい順・大きい順。
+            # 同じ値では最初に現れた組を先に扱う。
+            count = self._require_integer(
+                values[1], line, name, "個数"
+            )
+            if count < 0 or count > len(items):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の個数は 0 から"
+                    f" {len(items)} までで書いてください"
+                )
+            self._require_orderable_dict_values(items, line, name)
+            order = sorted(
+                range(len(items)),
+                key=lambda index: items[index][1],
+                reverse=name in (
+                    "drop_largest_entries",
+                    "keep_largest_entries",
+                ),
+            )
+            # 📖 同じ値では元の順を保つため、大きい順でも
+            # 安定な並び替えの結果を使う。
+            chosen = set(order[:count])
+            if name.startswith("keep_"):
+                return dict(items[index] for index in order[:count])
+            return dict(
+                item
+                for index, item in enumerate(items)
+                if index not in chosen
+            )
+        if name == "adjacent_value_differences":
+            # 📖 隣り合う数値の差の絶対値。組が 1 組以下なら
+            # 空のリスト。対象は有限の数値だけの辞書。
+            numbers = self._numeric_dict_values(target, line, name)
+            ordered = list(numbers.values())
+            differences: list[object] = []
+            for before, after in zip(ordered, ordered[1:]):
+                difference = abs(after - before)
+                if isinstance(difference, float) and not (
+                    math.isfinite(difference)
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果が"
+                        "大きすぎます"
+                    )
+                differences.append(difference)
+            return differences
+        if name == "reverse_sort_range_entries":
+            # 📖 終了位置の組は範囲に含めない。範囲の中だけを
+            # 値の大きい順に並び替え、同じ値では元の順。
+            start = self._require_integer(
+                values[1], line, name, "開始位置"
+            )
+            end = self._require_integer(
+                values[2], line, name, "終了位置"
+            )
+            if start < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の開始位置は "
+                    "0 以上で書いてください"
+                )
+            if start > end:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の開始位置は"
+                    "終了位置以下で書いてください"
+                )
+            if end > len(items):
+                raise AslRuntimeError(
+                    f"line {line}: {name} の終了位置 {end} は"
+                    f"範囲外です（組は {len(items)} 個です）"
+                )
+            segment = list(items[start:end])
+            self._require_orderable_dict_values(segment, line, name)
+            segment.sort(
+                key=lambda item: item[1], reverse=True
+            )
+            return dict(items[:start] + segment + items[end:])
+        # 📖 count_values_above / count_values_below /
+        # entries_between_values / values_between_values。
+        # 境界や下限・上限は値と同じ種類で、空の辞書では
+        # 数値同士か文字列同士のどちらでもよい。
+        bounds = values[1:]
+        numeric_bounds = all(
+            _is_number(bound) and math.isfinite(bound)
+            for bound in bounds
+        )
+        string_bounds = all(
+            isinstance(bound, str) for bound in bounds
+        )
+        if not (numeric_bounds or string_bounds):
+            raise AslRuntimeError(
+                f"line {line}: {name} の境界は有限の数値か"
+                "文字列で書いてください"
+            )
+        self._require_orderable_dict_values(items, line, name)
+        if items:
+            values_are_numeric = _is_number(items[0][1])
+            if values_are_numeric != numeric_bounds:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の境界は値と"
+                    "同じ種類で書いてください"
+                )
+        if name in ("count_values_above", "count_values_below"):
+            bound = bounds[0]
+            if name == "count_values_above":
+                return sum(
+                    1 for _, value in items if value > bound
+                )
+            return sum(1 for _, value in items if value < bound)
+        low, high = bounds
+        if low > high:
+            raise AslRuntimeError(
+                f"line {line}: {name} の下限は"
+                "上限以下で書いてください"
+            )
+        selected = [
+            item for item in items if low <= item[1] <= high
+        ]
+        if name == "entries_between_values":
+            return dict(selected)
+        return [value for _, value in selected]
 
     @staticmethod
     def _require_orderable_dict_values(

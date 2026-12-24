@@ -1800,6 +1800,22 @@ EXPECTED = {
         "AURORA: true\n"
         "AURORA: Base91 の形ではありません\n"
     ),
+    "larder.asl": (
+        'AURORA: {"a": 1, "b": 2, "c": 3}\n'
+        'AURORA: {"d": 4, "e": 5}\n'
+        'AURORA: {"f": 6, "g": 7}\n'
+        'AURORA: {"a": 3, "c": 4, "e": 5}\n'
+        'AURORA: {"a": 3, "b": 1, "d": 1}\n'
+        'AURORA: {"b": 1, "d": 1, "a": 3}\n'
+        'AURORA: {"e": 5, "c": 4, "a": 3}\n'
+        "AURORA: [4, 3, 0]\n"
+        "AURORA: 2\n"
+        "AURORA: 2\n"
+        'AURORA: {"c": 3, "d": 2, "e": 4}\n'
+        "AURORA: [3, 2, 4]\n"
+        'AURORA: {"a": 9, "b": 3, "d": 2, "c": 1, "e": 8}\n'
+        "AURORA: 個数が多すぎます\n"
+    ),
     "thirding.asl": (
         "AURORA: [1, 2, 3]\n"
         "AURORA: [4, 5]\n"

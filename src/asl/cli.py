@@ -1544,6 +1544,25 @@ def run_repl(
                     "できます。元の辞書は変わりません。"
                 )
                 print(
+                    "first_third_entries / middle_third_entries"
+                    " / last_third_entries(dict) で 3 等分の組、"
+                    "drop_smallest_entries / "
+                    "drop_largest_entries(dict, 個数) で"
+                    "小さい・大きい組の取り除き、"
+                    "keep_smallest_entries / "
+                    "keep_largest_entries(dict, 個数) で保持、"
+                    "adjacent_value_differences(dict) で"
+                    "隣り合う値の絶対差、"
+                    "reverse_sort_range_entries(dict, 開始, "
+                    "終了) で範囲の降順の並び替え、"
+                    "count_values_above / count_values_below"
+                    "(dict, 境界) で境界より大きい・小さい"
+                    "件数、entries_between_values / "
+                    "values_between_values(dict, 下限, 上限) で"
+                    "範囲内の組と値が分かります。"
+                    "元の辞書は変わりません。"
+                )
+                print(
                     "count_lines / count_words(文字列) で行数・"
                     "単語数、find_last_text(文字列, 部分) で最後の"
                     "出現位置、replace_times(文字列, 探す, 置き換え, "
