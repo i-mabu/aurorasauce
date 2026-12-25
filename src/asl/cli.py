@@ -1468,6 +1468,26 @@ def run_repl(
                     "分数を ppq へ直すことが求められます。"
                 )
                 print(
+                    "is_nonadecagonal_number / "
+                    "is_icosagonal_number / "
+                    "is_powerful_number(整数) で十九角数・"
+                    "二十角数・冪力数の判定、"
+                    "nonadecagonal_number / "
+                    "icosagonal_number / "
+                    "nonagonal_pyramidal_number / "
+                    "hofstadter_q_number / "
+                    "integer_partition_number(整数) で数列の値、"
+                    "ratio_to_parts_per_quintillion(比) / "
+                    "parts_per_quintillion_to_ratio(値) で比と"
+                    "parts per quintillion の変換、"
+                    "percent_to_parts_per_quintillion(割合) / "
+                    "parts_per_quintillion_to_percent(値) で割合と"
+                    "parts per quintillion の変換、"
+                    "fraction_to_parts_per_quintillion(分子, 分母) で"
+                    "分数を parts per quintillion へ直すことが"
+                    "求められます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "

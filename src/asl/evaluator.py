@@ -1154,6 +1154,20 @@ _BUILTIN_ARITY = {
     "percent_to_parts_per_quadrillion": 1,
     "parts_per_quadrillion_to_percent": 1,
     "fraction_to_parts_per_quadrillion": 2,
+    # 🔢 整数と割合の拡充 13（Phase 166）。判定、数列、割合。
+    "is_nonadecagonal_number": 1,
+    "is_icosagonal_number": 1,
+    "is_powerful_number": 1,
+    "nonadecagonal_number": 1,
+    "icosagonal_number": 1,
+    "nonagonal_pyramidal_number": 1,
+    "hofstadter_q_number": 1,
+    "integer_partition_number": 1,
+    "ratio_to_parts_per_quintillion": 1,
+    "parts_per_quintillion_to_ratio": 1,
+    "percent_to_parts_per_quintillion": 1,
+    "parts_per_quintillion_to_percent": 1,
+    "fraction_to_parts_per_quintillion": 2,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -4961,6 +4975,19 @@ class Evaluator:
             "percent_to_parts_per_quadrillion",
             "parts_per_quadrillion_to_percent",
             "fraction_to_parts_per_quadrillion",
+            "is_nonadecagonal_number",
+            "is_icosagonal_number",
+            "is_powerful_number",
+            "nonadecagonal_number",
+            "icosagonal_number",
+            "nonagonal_pyramidal_number",
+            "hofstadter_q_number",
+            "integer_partition_number",
+            "ratio_to_parts_per_quintillion",
+            "parts_per_quintillion_to_ratio",
+            "percent_to_parts_per_quintillion",
+            "parts_per_quintillion_to_percent",
+            "fraction_to_parts_per_quintillion",
             "pi",
             "e",
             "tau",
@@ -30377,6 +30404,22 @@ class Evaluator:
         # 🔢 数値まわりの組み込み。引数は数値だけを受け付け
         # （真偽値・文字列はエラー）、丸めの結果は整数で返す。
         if name in (
+            "is_nonadecagonal_number",
+            "is_icosagonal_number",
+            "is_powerful_number",
+            "nonadecagonal_number",
+            "icosagonal_number",
+            "nonagonal_pyramidal_number",
+            "hofstadter_q_number",
+            "integer_partition_number",
+            "ratio_to_parts_per_quintillion",
+            "parts_per_quintillion_to_ratio",
+            "percent_to_parts_per_quintillion",
+            "parts_per_quintillion_to_percent",
+            "fraction_to_parts_per_quintillion",
+        ):
+            return self._integer_percent13_builtin(name, values, line)
+        if name in (
             "is_heptadecagonal_number",
             "is_octadecagonal_number",
             "is_composite_number",
@@ -32594,6 +32637,155 @@ class Evaluator:
                 (2 * index + 3) * current + 3 * index * previous
             ) // (index + 3)
         return current
+
+    def _integer_percent13_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 整数と割合の拡充 13（Phase 166）。判定、数列、割合。
+        # 整数まわりは整数値の小数も受け付け、割合まわりは
+        # 有限の数値だけを扱う決まりはこれまでの拡充と同じ。
+        if name == "fraction_to_parts_per_quintillion":
+            numerator = self._finite_number(values[0], line, name)
+            denominator = self._finite_number(values[1], line, name)
+            if denominator == 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の分母に 0 は渡せません"
+                )
+            # 🔢 分数を parts per quintillion（100 京分の 1
+            # 単位）へ直す（1/800000000000000 は 1250）。
+            result = numerator / denominator * 1000000000000000000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name in (
+            "ratio_to_parts_per_quintillion",
+            "parts_per_quintillion_to_ratio",
+            "percent_to_parts_per_quintillion",
+            "parts_per_quintillion_to_percent",
+        ):
+            value = self._finite_number(values[0], line, name)
+            # 🔢 parts per quintillion は 100 京分の 1 単位で、
+            # 比 0.00000000000000125 や
+            # 0.000000000000125% はどちらも 1250 になる。
+            if name == "ratio_to_parts_per_quintillion":
+                result = value * 1000000000000000000
+            elif name == "parts_per_quintillion_to_ratio":
+                result = value / 1000000000000000000
+            elif name == "percent_to_parts_per_quintillion":
+                result = value * 10000000000000000
+            else:
+                result = value / 10000000000000000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "is_nonadecagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 136n+225 が平方数で、その平方根に 15 を足すと
+            # 34 で割り切れるなら十九角数（大きな整数でも
+            # 溢れない）。
+            root = math.isqrt(136 * value + 225)
+            return (
+                root * root == 136 * value + 225
+                and (root + 15) % 34 == 0
+            )
+        if name == "is_icosagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 144n+256 が平方数で、その平方根に 16 を足すと
+            # 36 で割り切れるなら二十角数。
+            root = math.isqrt(144 * value + 256)
+            return (
+                root * root == 144 * value + 256
+                and (root + 16) % 36 == 0
+            )
+        if name == "is_powerful_number":
+            if value <= 0:
+                return False
+            if value > 10**12:
+                raise AslRuntimeError(
+                    f"line {line}: is_powerful_number の値は "
+                    "1000000000000 以下で書いてください"
+                )
+            # 🔢 冪力数は、素因数分解に現れる素数がすべて
+            # 2 乗以上で含まれる整数（1 も含む。4、8、9、36
+            # は冪力数で、2、6、12 は違う）。
+            rest = value
+            divisor = 2
+            while divisor * divisor <= rest:
+                if rest % divisor == 0:
+                    rest //= divisor
+                    if rest % divisor != 0:
+                        return False
+                    while rest % divisor == 0:
+                        rest //= divisor
+                divisor += 1 if divisor == 2 else 2
+            return rest == 1
+        # 🔢 数列の計算は、結果が大きくなりすぎない範囲に限る。
+        limits = {
+            "nonadecagonal_number": 1000000,
+            "icosagonal_number": 1000000,
+            "nonagonal_pyramidal_number": 1000000,
+            "hofstadter_q_number": 10000,
+            "integer_partition_number": 10000,
+        }
+        limit = limits[name]
+        if not 0 <= value <= limit:
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は 0 から {limit} までで"
+                "書いてください"
+            )
+        if name == "nonadecagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする十九角数。
+            return value * (17 * value - 15) // 2
+        if name == "icosagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする二十角数。
+            return value * (9 * value - 8)
+        if name == "nonagonal_pyramidal_number":
+            # 🔢 九角数を積み重ねた九角錐数（0 番目は 0）。
+            return value * (value + 1) * (7 * value - 4) // 6
+        if name == "hofstadter_q_number":
+            # 🔢 0 番目を 0、1 番目と 2 番目を 1 とし、
+            # Q(n) = Q(n - Q(n-1)) + Q(n - Q(n-2)) で進む
+            # ホフスタッター Q 数列。
+            if value == 0:
+                return 0
+            sequence = [0, 1, 1]
+            for index in range(3, value + 1):
+                sequence.append(
+                    sequence[index - sequence[index - 1]]
+                    + sequence[index - sequence[index - 2]]
+                )
+            return sequence[value]
+        # 🔢 整数分割数。0 の分け方は 1 通りとし、五角数定理の
+        # 漸化式で求める（大きな値でも溢れない）。
+        partitions = [0] * (value + 1)
+        partitions[0] = 1
+        for total in range(1, value + 1):
+            result = 0
+            step = 1
+            while True:
+                first = step * (3 * step - 1) // 2
+                second = step * (3 * step + 1) // 2
+                if first > total and second > total:
+                    break
+                sign = 1 if step % 2 else -1
+                if first <= total:
+                    result += sign * partitions[total - first]
+                if second <= total:
+                    result += sign * partitions[total - second]
+                step += 1
+            partitions[total] = result
+        return partitions[value]
 
     def _integer_percent12_builtin(
         self, name: str, values: list[object], line: int

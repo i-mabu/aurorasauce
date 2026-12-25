@@ -1885,6 +1885,24 @@ EXPECTED = {
         "AURORA: [9, 14, 20, 15, 11, 9]\n"
         "AURORA: 境界は 0 以上です\n"
     ),
+    "parting.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 106\n"
+        "AURORA: 112\n"
+        "AURORA: 80\n"
+        "AURORA: 6\n"
+        "AURORA: 42\n"
+        "AURORA: 1250.0\n"
+        "AURORA: 1.25e-15\n"
+        "AURORA: 1250.0\n"
+        "AURORA: 1.25e-13\n"
+        "AURORA: 1250.0\n"
+        "AURORA: 大きすぎます\n"
+    ),
     "hopping.asl": (
         "AURORA: true\n"
         "AURORA: false\n"
