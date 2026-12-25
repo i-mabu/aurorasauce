@@ -1,6 +1,9 @@
 """scripts/check_lock.py の一致検査を検証するテスト。"""
 
 import importlib.util
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[1]
@@ -48,3 +51,15 @@ def test_unpinned_line_is_reported():
     lock = "setuptools>=83\npytest==9.2.0\npip-audit==2.10.1\n"
     problems = check_lock.check(_PYPROJECT, lock)
     assert problems != []
+
+
+def test_script_runs_with_cp1252_stdout():
+    # 💡 Windowsのcp1252標準出力でも成功メッセージで落ちないこと
+    result = subprocess.run(
+        [sys.executable, str(_ROOT / "scripts" / "check_lock.py")],
+        capture_output=True,
+        check=False,
+        env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+    )
+    assert result.returncode == 0
+    assert "✅" in result.stdout.decode("utf-8")

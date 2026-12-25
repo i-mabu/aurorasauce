@@ -14,6 +14,7 @@
 
 ### 修正
 
+- ⌨️ ロック一致検査（`scripts/check_lock.py`）の標準入出力を UTF-8 にそろえ、Windows（cp1252 など）でも絵文字や日本語の成功・失敗メッセージで落ちないようにした（#175）
 - ⚙️ CI の macOS ジョブを失敗扱いにしないようにした（ランナー容量不足で割り当てられずキャンセル判定になり、Ubuntu / Windows が成功してもワークフロー全体が失敗扱いになっていたため。macOS での検証自体は残す）。あわせて、連続 push では古い macOS ジョブだけをキャンセルしてランナー待ちを積み上げないようにした（Ubuntu / Windows は途中コミットも検証する）
 - 📈 統計まわりの小数の合計を `math.fsum` で求めるようにし、Python 3.11 と 3.12 以降で末尾の桁がずれないようにした（組み込みの `sum` は 3.12 から補償付き加算のため。整数だけの合計は整数のまま）。これにより Python 3.11 の CI でサンプル `examples/grading.asl` / `examples/assessing.asl` のゴールデンテストなどが失敗していた問題を解消
 - 📈 `sum` / `average` 本体、辞書の `sum_values` / `average_values` / `normalize_values` / `variance_values`（標準偏差含む）、Maxwell 分布の二乗和も同じく `math.fsum` 経由に統一し、版による末尾の桁ずれをなくした（整数だけの合計は整数のまま、無限大・NaN を含む合計は従来どおり、float 化できない巨大な整数との混合は日本語エラー）。回帰テストを追加

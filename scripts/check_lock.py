@@ -115,9 +115,19 @@ def check(pyproject_text: bytes, lock_text: str) -> list[str]:
     return problems
 
 
+# ⚙️ Windowsコンソールでも絵文字や日本語で落ちないよう標準入出力をUTF-8へ統一
+def _configure_streams() -> None:
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
+
+
 # 📌 入口
 def main() -> int:
     """リポジトリ直下の2ファイルを検査し、問題があれば失敗する。"""
+    _configure_streams()
     problems = check(
         (ROOT / "pyproject.toml").read_bytes(),
         (ROOT / "requirements.lock.txt").read_text(encoding="utf-8"),
