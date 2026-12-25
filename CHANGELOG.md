@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## v2.68.0（2026-12-25）
+
+### 追加
+
+- 🔤 文字列の拡充 17（Phase 171）：抽出は `first_seventh_chars(文字列)` / `second_seventh_chars(文字列)` / `third_seventh_chars(文字列)` / `fourth_seventh_chars(文字列)` / `fifth_seventh_chars(文字列)` / `sixth_seventh_chars(文字列)` / `seventh_seventh_chars(文字列)` で 7 等分した各部分の文字が取り出せます（大きさの差は 1 文字までで、余りは先の部分から順に 1 文字ずつ多くする。6 文字以下では後の部分が空の文字列になる）。単語は `words_not_exactly_length(文字列, 境界)` でちょうどでない長さの単語、`count_words_not_exactly_length(文字列, 境界)` でその件数が分かります。行は `lines_not_exactly_length(文字列, 境界)` でちょうどでない長さの行、`count_lines_not_exactly_length(文字列, 境界)` でその件数が分かります（どちらも元の順で、境界は 0 以上）。隣り合う長さは `adjacent_word_length_products(文字列)` / `adjacent_line_length_products(文字列)` で単語・行の長さの積が得られます（対象が 1 個以下なら空のリスト）。単語と行の分け方は `split_words` / `split_lines` と同じで、元の文字列は変わりません。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#177）
+- 🧪 サンプル `examples/seventhing.asl` を追加
+
+### 変更
+
+- 🔤 バージョンを `2.67.0` から `2.68.0` に更新（`asl --version` の表示も `asl 2.68.0` になる）
+
 ## v2.67.0（2026-12-25）
 
 ### 追加

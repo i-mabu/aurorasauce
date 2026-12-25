@@ -3392,3 +3392,25 @@
   比・割合・分数と parts per sextillion の変換
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔤 Phase 171: 文字列の拡充 17
+
+- ✅ `first_seventh_chars(文字列)` /
+  `second_seventh_chars(文字列)` /
+  `third_seventh_chars(文字列)` /
+  `fourth_seventh_chars(文字列)` /
+  `fifth_seventh_chars(文字列)` /
+  `sixth_seventh_chars(文字列)` /
+  `seventh_seventh_chars(文字列)`：
+  7 等分の文字の抽出
+- ✅ `words_not_exactly_length(文字列, 境界)` /
+  `count_words_not_exactly_length(文字列, 境界)`：
+  ちょうどでない長さの単語とその件数
+- ✅ `lines_not_exactly_length(文字列, 境界)` /
+  `count_lines_not_exactly_length(文字列, 境界)`：
+  ちょうどでない長さの行とその件数
+- ✅ `adjacent_word_length_products(文字列)` /
+  `adjacent_line_length_products(文字列)`：
+  隣り合う単語・行の長さの積
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
