@@ -1666,6 +1666,24 @@ _BUILTIN_ARITY = {
     "first_leap_year_in_decade": 1,
     "first_leap_year_in_century": 1,
     "first_leap_year_in_millennium": 1,
+    # 📅 日付と時刻の拡充 16（Phase 172）。年代・世紀・
+    # 千年紀の月数、過ぎた週数と残り週数、過ぎた
+    # 営業日と週末の日数。
+    "months_in_decade": 1,
+    "months_in_century": 1,
+    "months_in_millennium": 1,
+    "weeks_elapsed_in_decade": 1,
+    "weeks_elapsed_in_century": 1,
+    "weeks_elapsed_in_millennium": 1,
+    "weeks_remaining_in_decade": 1,
+    "weeks_remaining_in_century": 1,
+    "weeks_remaining_in_millennium": 1,
+    "business_days_elapsed_in_decade": 1,
+    "business_days_elapsed_in_century": 1,
+    "business_days_elapsed_in_millennium": 1,
+    "weekend_days_elapsed_in_decade": 1,
+    "weekend_days_elapsed_in_century": 1,
+    "weekend_days_elapsed_in_millennium": 1,
     "read_file": 1,
     "write_file": 2,
     "append_file": 2,
@@ -3341,6 +3359,21 @@ _DATE_BUILTINS = frozenset(
         "first_leap_year_in_decade",
         "first_leap_year_in_century",
         "first_leap_year_in_millennium",
+        "months_in_decade",
+        "months_in_century",
+        "months_in_millennium",
+        "weeks_elapsed_in_decade",
+        "weeks_elapsed_in_century",
+        "weeks_elapsed_in_millennium",
+        "weeks_remaining_in_decade",
+        "weeks_remaining_in_century",
+        "weeks_remaining_in_millennium",
+        "business_days_elapsed_in_decade",
+        "business_days_elapsed_in_century",
+        "business_days_elapsed_in_millennium",
+        "weekend_days_elapsed_in_decade",
+        "weekend_days_elapsed_in_century",
+        "weekend_days_elapsed_in_millennium",
     }
 )
 
@@ -27373,6 +27406,67 @@ class Evaluator:
                 end_year
             ) - leap_years_through(start_year - 1)
             return span - leap_years
+        if name in (
+            "months_in_decade",
+            "months_in_century",
+            "months_in_millennium",
+            "weeks_elapsed_in_decade",
+            "weeks_elapsed_in_century",
+            "weeks_elapsed_in_millennium",
+            "weeks_remaining_in_decade",
+            "weeks_remaining_in_century",
+            "weeks_remaining_in_millennium",
+            "business_days_elapsed_in_decade",
+            "business_days_elapsed_in_century",
+            "business_days_elapsed_in_millennium",
+            "weekend_days_elapsed_in_decade",
+            "weekend_days_elapsed_in_century",
+            "weekend_days_elapsed_in_millennium",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 年代・世紀・千年紀は始まる年の末尾が 0 の区切り
+            # （2026 年なら年代は 2020〜2029 年、世紀と千年紀は
+            # 2000 年から。時刻は見ない）。月数は期間全体の月数で、
+            # 始まりが 0 年になる年も同じ流儀で数える。過ぎた
+            # 週数は過ぎた日数を 7 で割った商、残り週数は残り
+            # 日数（その日自身は数えず、終わりの日は 0）を 7 で
+            # 割った商とする。過ぎた営業日と週末の日数は、初めの
+            # 日からその日の前日までを数え、初めの日ではどちらも
+            # 0 とする（営業日は土日を除く日、週末は土日で、
+            # 祝日は見ない）。月数以外は始まりが 0 年になる年では
+            # 期間の日付が表せないため範囲外とする。
+            span = 10
+            if "century" in name:
+                span = 100
+            elif "millennium" in name:
+                span = 1000
+            if name.startswith("months_in_"):
+                return span * 12
+            start_year = moment.year // span * span
+            if start_year < 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            first = datetime.date(start_year, 1, 1)
+            elapsed_days = (moment.date() - first).days
+            if name.startswith("weeks_elapsed_in_"):
+                return elapsed_days // 7
+            if name.startswith("weeks_remaining_in_"):
+                last = datetime.date(start_year + span - 1, 12, 31)
+                return (last - moment.date()).days // 7
+            # 💡 週末の日数は週の数と余りから数え、過ぎた
+            # 全日を数え上げない。営業日は過ぎた日数から
+            # 週末の日数を引いて求める。
+            full_weeks, rest = divmod(elapsed_days, 7)
+            weekend = full_weeks * 2 + sum(
+                1
+                for offset in range(rest)
+                if (first.weekday() + offset) % 7 >= 5
+            )
+            if name.startswith("weekend_days_elapsed_in_"):
+                return weekend
+            return elapsed_days - weekend
         if name in ("days_between", "seconds_between"):
             start, _ = self._parse_moment(values[0], line, name)
             end, _ = self._parse_moment(values[1], line, name)
