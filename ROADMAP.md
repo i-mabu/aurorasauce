@@ -3146,3 +3146,25 @@
   境界より上・下の文字
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📅 Phase 160: 日付と時刻の拡充 13
+
+- ✅ `is_first_day_of_millennium(日付)` /
+  `is_last_day_of_millennium(日付)` /
+  `is_same_millennium(日付, 日付)`：千年紀の初めと
+  終わり、同じ千年紀かの判定
+- ✅ `start_of_millennium(日付)` /
+  `end_of_millennium(日付)` /
+  `days_in_millennium(日付)` /
+  `days_remaining_in_millennium(日付)`：千年紀の
+  初めと終わり・日数・残り日数
+- ✅ `business_days_in_millennium(日付)` /
+  `weekend_days_in_millennium(日付)` /
+  `weekday_count_in_millennium(日付, 曜日番号)`：千年紀の
+  営業日と週末の日数・曜日の数
+- ✅ `decade_start_year(日付)` /
+  `century_start_year(日付)` /
+  `millennium_start_year(日付)`：年代・世紀・
+  千年紀の始まる年
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
