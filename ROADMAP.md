@@ -3210,3 +3210,27 @@
   比・割合・分数と ppq の変換
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔤 Phase 163: 文字列の拡充 15
+
+- ✅ `first_fifth_chars(文字列)` /
+  `second_fifth_chars(文字列)` /
+  `third_fifth_chars(文字列)` /
+  `fourth_fifth_chars(文字列)` /
+  `fifth_fifth_chars(文字列)`：
+  5 等分の文字の抽出
+- ✅ `count_lines_at_least_length(文字列, 境界)` /
+  `count_lines_at_most_length(文字列, 境界)`：
+  長さが境界以上・以下の行の件数
+- ✅ `lines_longer_than(文字列, 境界)` /
+  `lines_shorter_than(文字列, 境界)`：
+  境界より長い・短い行
+- ✅ `adjacent_line_length_maxima(文字列)` /
+  `adjacent_line_length_minima(文字列)` /
+  `adjacent_line_length_averages(文字列)`：
+  隣り合う行の長さの大きい方・小さい方と平均
+- ✅ `chars_at_or_above(文字列, 境界)` /
+  `chars_at_or_below(文字列, 境界)`：
+  境界そのものを含む上・下の文字
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
