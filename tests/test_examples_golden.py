@@ -1939,6 +1939,22 @@ EXPECTED = {
         "AURORA: [4.0, 4.5, 3.0]\n"
         "AURORA: 境界の種類が違います\n"
     ),
+    "assorting.asl": (
+        'AURORA: {"a": 1, "b": 2, "c": 3}\n'
+        'AURORA: {"d": 4, "e": 5}\n'
+        'AURORA: {"f": 6, "g": 7}\n'
+        'AURORA: {"h": 8, "i": 9}\n'
+        "AURORA: 3\n"
+        "AURORA: 3\n"
+        'AURORA: {"a": 5, "c": 3, "e": 4}\n'
+        'AURORA: {"b": 1, "c": 3, "d": 2}\n'
+        "AURORA: [5, 3, 4]\n"
+        "AURORA: [1, 3, 2]\n"
+        "AURORA: [6, 6, 3]\n"
+        "AURORA: [2, 3, 3]\n"
+        "AURORA: [4.0, 4.5, 3.0]\n"
+        "AURORA: 境界の種類が違います\n"
+    ),
     "piling.asl": (
         "AURORA: true\n"
         "AURORA: false\n"

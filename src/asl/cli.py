@@ -1698,6 +1698,23 @@ def run_repl(
                     "元の辞書は変わりません。"
                 )
                 print(
+                    "first_quarter_entries / "
+                    "second_quarter_entries / "
+                    "third_quarter_entries / "
+                    "fourth_quarter_entries(dict) で 4 等分の組、"
+                    "count_values_at_least / "
+                    "count_values_at_most(dict, 境界) で境界"
+                    "以上・以下の件数、entries_above_values / "
+                    "entries_below_values(dict, 境界) で境界より"
+                    "上・下の組、values_above_values / "
+                    "values_below_values(dict, 境界) でその値、"
+                    "adjacent_value_maxima / "
+                    "adjacent_value_minima(dict) で隣り合う値の"
+                    "大きい方・小さい方、"
+                    "adjacent_value_averages(dict) でその平均が"
+                    "分かります。元の辞書は変わりません。"
+                )
+                print(
                     "count_lines / count_words(文字列) で行数・"
                     "単語数、find_last_text(文字列, 部分) で最後の"
                     "出現位置、replace_times(文字列, 探す, 置き換え, "

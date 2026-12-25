@@ -680,6 +680,22 @@ _BUILTIN_ARITY = {
     "count_values_below": 2,
     "entries_between_values": 3,
     "values_between_values": 3,
+    # 📖 辞書の拡充 13（Phase 158）。4 等分の組の抽出、
+    # 境界以上・以下の件数、境界より上・下の組と値、
+    # 隣り合う値の大きい方・小さい方と平均。
+    "first_quarter_entries": 1,
+    "second_quarter_entries": 1,
+    "third_quarter_entries": 1,
+    "fourth_quarter_entries": 1,
+    "count_values_at_least": 2,
+    "count_values_at_most": 2,
+    "entries_above_values": 2,
+    "entries_below_values": 2,
+    "values_above_values": 2,
+    "values_below_values": 2,
+    "adjacent_value_maxima": 1,
+    "adjacent_value_minima": 1,
+    "adjacent_value_averages": 1,
     "first": 1,
     "last": 1,
     "take": 2,
@@ -3650,6 +3666,19 @@ _COLLECTION_BUILTINS = frozenset(
         "count_values_below",
         "entries_between_values",
         "values_between_values",
+        "first_quarter_entries",
+        "second_quarter_entries",
+        "third_quarter_entries",
+        "fourth_quarter_entries",
+        "count_values_at_least",
+        "count_values_at_most",
+        "entries_above_values",
+        "entries_below_values",
+        "values_above_values",
+        "values_below_values",
+        "adjacent_value_maxima",
+        "adjacent_value_minima",
+        "adjacent_value_averages",
         "first",
         "last",
         "take",
@@ -10222,6 +10251,22 @@ class Evaluator:
             "values_between_values",
         ):
             return self._dict_expansion12_builtin(name, values, line)
+        if name in (
+            "first_quarter_entries",
+            "second_quarter_entries",
+            "third_quarter_entries",
+            "fourth_quarter_entries",
+            "count_values_at_least",
+            "count_values_at_most",
+            "entries_above_values",
+            "entries_below_values",
+            "values_above_values",
+            "values_below_values",
+            "adjacent_value_maxima",
+            "adjacent_value_minima",
+            "adjacent_value_averages",
+        ):
+            return self._dict_expansion13_builtin(name, values, line)
         target = self._require_list(values[0], line, name)
         if name in ("first", "last"):
             if not target:
@@ -14437,6 +14482,129 @@ class Evaluator:
             item for item in items if low <= item[1] <= high
         ]
         if name == "entries_between_values":
+            return dict(selected)
+        return [value for _, value in selected]
+
+    def _dict_expansion13_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 📖 辞書の拡充 13（Phase 158）。抽出・集計のどれも
+        # 元の辞書は変えず、新しい辞書・リストや値を返す。
+        # 範囲外の指定や形の違う入力は行番号付き日本語
+        # エラーにする。
+        target = self._require_dict(values[0], line, name)
+        items = list(target.items())
+        if name in (
+            "first_quarter_entries",
+            "second_quarter_entries",
+            "third_quarter_entries",
+            "fourth_quarter_entries",
+        ):
+            # 📖 大きさの差は 1 組までで、余りは先の部分から
+            # 順に多くする。組が 3 組以下では後の部分が空に
+            # なることがある。
+            base, extra = divmod(len(items), 4)
+            sizes = [
+                base + (1 if index < extra else 0)
+                for index in range(4)
+            ]
+            starts = [0]
+            for size in sizes[:-1]:
+                starts.append(starts[-1] + size)
+            index = (
+                "first_quarter_entries",
+                "second_quarter_entries",
+                "third_quarter_entries",
+                "fourth_quarter_entries",
+            ).index(name)
+            start = starts[index]
+            return dict(items[start : start + sizes[index]])
+        if name == "adjacent_value_averages":
+            # 📖 隣り合う数値の平均。対象は有限の数値だけの
+            # 辞書で、合計は math.fsum 経由で求め、版に
+            # よらず同じ結果にする。組が 1 組以下なら空の
+            # リスト。
+            numbers = self._numeric_dict_values(target, line, name)
+            ordered = list(numbers.values())
+            averages: list[object] = []
+            for before, after in zip(ordered, ordered[1:]):
+                try:
+                    value = (
+                        self._sum_statistic([before, after]) / 2
+                    )
+                except OverflowError:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果が"
+                        "大きすぎます"
+                    ) from None
+                if isinstance(value, float) and not (
+                    math.isfinite(value)
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の結果が"
+                        "大きすぎます"
+                    )
+                averages.append(value)
+            return averages
+        if name in (
+            "adjacent_value_maxima",
+            "adjacent_value_minima",
+        ):
+            # 📖 隣り合う値の大きい方・小さい方。組が 1 組
+            # 以下なら空のリスト。
+            self._require_orderable_dict_values(items, line, name)
+            ordered = [value for _, value in items]
+            pick = (
+                max if name == "adjacent_value_maxima" else min
+            )
+            return [
+                pick(before, after)
+                for before, after in zip(ordered, ordered[1:])
+            ]
+        # 📖 count_values_at_least / count_values_at_most /
+        # entries_above_values / entries_below_values /
+        # values_above_values / values_below_values。
+        # 境界は値と同じ種類で、空の辞書では数値同士か
+        # 文字列同士のどちらでもよい。
+        bound = values[1]
+        numeric_bound = _is_number(bound) and math.isfinite(bound)
+        string_bound = isinstance(bound, str)
+        if not (numeric_bound or string_bound):
+            raise AslRuntimeError(
+                f"line {line}: {name} の境界は有限の数値か"
+                "文字列で書いてください"
+            )
+        self._require_orderable_dict_values(items, line, name)
+        if items:
+            values_are_numeric = _is_number(items[0][1])
+            if values_are_numeric != numeric_bound:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の境界は値と"
+                    "同じ種類で書いてください"
+                )
+        if name == "count_values_at_least":
+            # 📖 境界以上の値の件数（境界そのものも数える）。
+            return sum(
+                1 for _, value in items if value >= bound
+            )
+        if name == "count_values_at_most":
+            # 📖 境界以下の値の件数（境界そのものも数える）。
+            return sum(
+                1 for _, value in items if value <= bound
+            )
+        if name in ("entries_above_values", "values_above_values"):
+            # 📖 境界より厳密に大きい値の組・値を、現れた
+            # 順に返す。
+            selected = [
+                item for item in items if item[1] > bound
+            ]
+        else:
+            # 📖 境界より厳密に小さい値の組・値を、現れた
+            # 順に返す。
+            selected = [
+                item for item in items if item[1] < bound
+            ]
+        if name.startswith("entries_"):
             return dict(selected)
         return [value for _, value in selected]
 
