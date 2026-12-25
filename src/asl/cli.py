@@ -414,6 +414,22 @@ def run_repl(
                     "大きさの集計が分かります。"
                 )
                 print(
+                    "first_sixth_path_parts / "
+                    "second_sixth_path_parts / "
+                    "third_sixth_path_parts / "
+                    "fourth_sixth_path_parts / "
+                    "fifth_sixth_path_parts / "
+                    "sixth_sixth_path_parts で部分の抽出、"
+                    "path_parts_not_exactly_length / "
+                    "count_path_parts_not_exactly_length / "
+                    "shortest_path_part_length / "
+                    "longest_path_part_length / "
+                    "adjacent_path_part_length_products / "
+                    "list_files_not_exactly_size / "
+                    "count_files_not_exactly_size で部分と直下の"
+                    "大きさの集計が分かります。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"

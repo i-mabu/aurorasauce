@@ -1888,6 +1888,23 @@ _BUILTIN_ARITY = {
     "count_files_at_most_size": 2,
     "list_files_exactly_size": 2,
     "count_files_exactly_size": 2,
+    # 📁 ファイルとパスの拡充 16（Phase 169）。6 等分の
+    # 部分、ちょうどでない長さの部分の抽出と件数、最短・
+    # 最長の部分の長さ、隣り合う部分の長さの積、ちょうど
+    # でない大きさのファイルの一覧と件数。
+    "first_sixth_path_parts": 1,
+    "second_sixth_path_parts": 1,
+    "third_sixth_path_parts": 1,
+    "fourth_sixth_path_parts": 1,
+    "fifth_sixth_path_parts": 1,
+    "sixth_sixth_path_parts": 1,
+    "path_parts_not_exactly_length": 2,
+    "count_path_parts_not_exactly_length": 2,
+    "shortest_path_part_length": 1,
+    "longest_path_part_length": 1,
+    "adjacent_path_part_length_products": 1,
+    "list_files_not_exactly_size": 2,
+    "count_files_not_exactly_size": 2,
     "parse_json": 1,
     "to_json": 1,
     # 🧾 データ形式の拡充（Phase 41）。JSON の検証・整形・
@@ -3058,6 +3075,19 @@ _FILE_BUILTINS = frozenset(
         "count_files_at_most_size",
         "list_files_exactly_size",
         "count_files_exactly_size",
+        "first_sixth_path_parts",
+        "second_sixth_path_parts",
+        "third_sixth_path_parts",
+        "fourth_sixth_path_parts",
+        "fifth_sixth_path_parts",
+        "sixth_sixth_path_parts",
+        "path_parts_not_exactly_length",
+        "count_path_parts_not_exactly_length",
+        "shortest_path_part_length",
+        "longest_path_part_length",
+        "adjacent_path_part_length_products",
+        "list_files_not_exactly_size",
+        "count_files_not_exactly_size",
     }
 )
 
@@ -22479,6 +22509,20 @@ class Evaluator:
             "adjacent_path_part_length_sums",
         ):
             return self._path_expansion14(name, values, line)
+        if name in (
+            "first_sixth_path_parts",
+            "second_sixth_path_parts",
+            "third_sixth_path_parts",
+            "fourth_sixth_path_parts",
+            "fifth_sixth_path_parts",
+            "sixth_sixth_path_parts",
+            "path_parts_not_exactly_length",
+            "count_path_parts_not_exactly_length",
+            "shortest_path_part_length",
+            "longest_path_part_length",
+            "adjacent_path_part_length_products",
+        ):
+            return self._path_expansion15(name, values, line)
         if name in ("current_folder", "home_folder"):
             return str(
                 Path.cwd() if name == "current_folder" else Path.home()
@@ -22644,6 +22688,13 @@ class Evaluator:
             "count_files_exactly_size",
         ):
             return self._file_expansion14(
+                name, values, path, path_text, line
+            )
+        if name in (
+            "list_files_not_exactly_size",
+            "count_files_not_exactly_size",
+        ):
+            return self._file_expansion15(
                 name, values, path, path_text, line
             )
         if name in (
@@ -25063,6 +25114,131 @@ class Evaluator:
             matched = [
                 entry.name for entry, size in files if size == bound
             ]
+        if name.startswith("list_"):
+            return sorted(matched)
+        return len(matched)
+
+    # 📁 パスの部分の 6 等分・ちょうどでない長さの抽出と
+    # 件数・最短と最長の長さ・隣り合う長さの積
+    # （Phase 169）。実在は確かめず「.」や「..」を整理して
+    # から部分に分け、絶対パスはルートを除いて分ける
+    # （拡充 15 と同じ流儀）。部分が無いときの最短・最長は 0。
+    def _path_expansion15(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        target_text = self._require_path(values[0], line, name)
+        normalized = os.path.normpath(target_text)
+        normalized_path = Path(normalized)
+        anchor = normalized_path.anchor
+        parts = [
+            part
+            for part in normalized_path.parts
+            if part != anchor
+        ]
+        if normalized == ".":
+            parts = []
+
+        sixths = (
+            "first_sixth_path_parts",
+            "second_sixth_path_parts",
+            "third_sixth_path_parts",
+            "fourth_sixth_path_parts",
+            "fifth_sixth_path_parts",
+            "sixth_sixth_path_parts",
+        )
+        if name in sixths:
+            # 📁 6 つに分けたときの大きさの差は 1 個までで、
+            # 余りは先の部分から順に 1 個ずつ多くする
+            # （5 等分と同じ流儀）。
+            base, extra = divmod(len(parts), 6)
+            sizes = [
+                base + (1 if index < extra else 0)
+                for index in range(6)
+            ]
+            starts = [0]
+            for size in sizes[:-1]:
+                starts.append(starts[-1] + size)
+            index = sixths.index(name)
+            start = starts[index]
+            return parts[start : start + sizes[index]]
+        if name == "adjacent_path_part_length_products":
+            lengths = [len(part) for part in parts]
+            return [
+                left * right
+                for left, right in zip(
+                    lengths, lengths[1:], strict=False
+                )
+            ]
+        if name in (
+            "shortest_path_part_length",
+            "longest_path_part_length",
+        ):
+            if not parts:
+                return 0
+            lengths = [len(part) for part in parts]
+            if name == "shortest_path_part_length":
+                return min(lengths)
+            return max(lengths)
+        bound = self._require_integer(
+            values[1], line, name, "境界"
+        )
+        if bound < 0:
+            raise AslRuntimeError(
+                f"line {line}: {name} の境界が範囲外です"
+                "（0 以上です）"
+            )
+        if name == "path_parts_not_exactly_length":
+            return [part for part in parts if len(part) != bound]
+        return sum(1 for part in parts if len(part) != bound)
+
+    # 📁 ちょうどでない大きさのファイルの一覧と件数
+    # （Phase 169）。直下の通常ファイルだけが対象で、隠し
+    # ファイルも含み、リンクと入れ子は数えない。
+    def _file_expansion15(
+        self,
+        name: str,
+        values: list[object],
+        path: Path,
+        path_text: str,
+        line: int,
+    ) -> object:
+        bound = self._require_integer(
+            values[1], line, name, "境界"
+        )
+        if bound < 0:
+            raise AslRuntimeError(
+                f"line {line}: {name} の境界が範囲外です"
+                "（0 以上です）"
+            )
+        if not path.is_dir():
+            if path.is_symlink() or path.exists():
+                raise AslRuntimeError(
+                    f"line {line}: フォルダではありません: {path_text}"
+                )
+            raise AslRuntimeError(
+                f"line {line}: フォルダが見つかりません: {path_text}"
+            )
+        try:
+            entries = list(path.iterdir())
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: フォルダの一覧を読めません: "
+                f"{path_text} ({error})"
+            ) from None
+        try:
+            files = [
+                (entry, entry.stat().st_size)
+                for entry in entries
+                if entry.is_file() and not entry.is_symlink()
+            ]
+        except OSError as error:
+            raise AslRuntimeError(
+                f"line {line}: ファイルの情報を読めません: "
+                f"{path_text} ({error})"
+            ) from None
+        matched = [
+            entry.name for entry, size in files if size != bound
+        ]
         if name.startswith("list_"):
             return sorted(matched)
         return len(matched)

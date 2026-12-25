@@ -1885,6 +1885,21 @@ EXPECTED = {
         "AURORA: [9, 14, 20, 15, 11, 9]\n"
         "AURORA: 境界は 0 以上です\n"
     ),
+    "roving.asl": (
+        'AURORA: ["journal", "26"]\n'
+        'AURORA: ["spring-notes"]\n'
+        'AURORA: ["memo.txt"]\n'
+        'AURORA: ["archive"]\n'
+        'AURORA: ["2026"]\n'
+        'AURORA: ["final"]\n'
+        'AURORA: ["26", "spring-notes", "memo.txt", '
+        '"2026", "final"]\n'
+        "AURORA: 5\n"
+        "AURORA: 2\n"
+        "AURORA: 12\n"
+        "AURORA: [14, 24, 96, 56, 28, 20]\n"
+        "AURORA: 境界は 0 以上です\n"
+    ),
     "parting.asl": (
         "AURORA: true\n"
         "AURORA: false\n"
