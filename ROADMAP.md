@@ -3259,3 +3259,27 @@
   千年紀のうるう年の数
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📁 Phase 165: ファイルとパスの拡充 15
+
+- ✅ `first_fifth_path_parts(パス)` /
+  `second_fifth_path_parts(パス)` /
+  `third_fifth_path_parts(パス)` /
+  `fourth_fifth_path_parts(パス)` /
+  `fifth_fifth_path_parts(パス)`：5 等分した各部分
+- ✅ `path_parts_at_least_length(パス, 境界)` /
+  `path_parts_at_most_length(パス, 境界)` /
+  `path_parts_exactly_length(パス, 境界)`：
+  境界以上・以下・ちょうどの長さの部分
+- ✅ `count_path_parts_exactly_length(パス, 境界)`：
+  ちょうどの長さの部分の件数
+- ✅ `adjacent_path_part_length_sums(パス)`：
+  隣り合う部分の長さの和
+- ✅ `list_files_at_most_size(フォルダ, 境界)` /
+  `count_files_at_most_size(フォルダ, 境界)`：
+  指定の大きさ以下の直下ファイルの一覧と件数
+- ✅ `list_files_exactly_size(フォルダ, 境界)` /
+  `count_files_exactly_size(フォルダ, 境界)`：
+  ちょうどの大きさの直下ファイルの一覧と件数
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
