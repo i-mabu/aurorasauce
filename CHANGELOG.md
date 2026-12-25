@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## v2.69.0（2026-12-25）
+
+### 追加
+
+- 📅 日付と時刻の拡充 16（Phase 172）：月数は `months_in_decade(日付)` / `months_in_century(日付)` / `months_in_millennium(日付)` で年代・世紀・千年紀の月数（120・1200・12000）、過ぎた週数は `weeks_elapsed_in_decade(日付)` / `weeks_elapsed_in_century(日付)` / `weeks_elapsed_in_millennium(日付)` で初めから過ぎた週数（過ぎた日数を 7 で割った商で、初めの日は 0、2026-12-23 なら 364・1407・1407）、残り週数は `weeks_remaining_in_decade(日付)` / `weeks_remaining_in_century(日付)` / `weeks_remaining_in_millennium(日付)` で終わりまでの残り週数（残り日数を 7 で割った商で、終わりの日は 0、その日自身は数えず 157・3810・50769）、過ぎた営業日は `business_days_elapsed_in_decade(日付)` / `business_days_elapsed_in_century(日付)` / `business_days_elapsed_in_millennium(日付)` で初めの日からその日の前日までの営業日（土日を除く日で、初めの日は 0、1820・7037・7037）、過ぎた週末の日数は `weekend_days_elapsed_in_decade(日付)` / `weekend_days_elapsed_in_century(日付)` / `weekend_days_elapsed_in_millennium(日付)` で初めの日からその日の前日までの週末の日数（土日で、初めの日は 0、728・2816・2816）が求められます。年代は西暦の末尾が 0 の年から 9 の年まで、世紀は末尾が 00 の年から 99 の年まで、千年紀は末尾が 000 の年から 999 の年までで、時刻と祝日は見ません。始まりが 0 年になる年も月数は同じ流儀で数えますが、それ以外は期間の日付が表せないため範囲外です。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#178）
+- 🧪 サンプル `examples/period_weeks.asl` を追加
+
+### 変更
+
+- 📅 バージョンを `2.68.0` から `2.69.0` に更新（`asl --version` の表示も `asl 2.69.0` になる）
+
 ## v2.68.0（2026-12-25）
 
 ### 追加

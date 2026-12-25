@@ -56,7 +56,8 @@ messages are in Japanese.
   numbers, derangements, Euler up/down numbers) and ratio
   conversions (down to parts per sextillion),
   seeded randomness, sorting, set operations,
-  date/time (period progress, common years and first leap years),
+  date/time (period months, elapsed and remaining weeks,
+  elapsed business and weekend days),
   file and path sixths, not-exactly extraction and size bounds,
   JSON / CSV and other data
   formats, regular expressions, hashing and encoding, and statistics
