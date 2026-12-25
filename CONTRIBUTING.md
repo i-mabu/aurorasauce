@@ -1,5 +1,7 @@
 # Contributing
 
+[English](CONTRIBUTING.md) | [日本語](CONTRIBUTING.ja.md)
+
 This project follows the unified development workflow shared across the
 maintainer's repositories (the standard set by aegis-app/aegis-bot).
 
@@ -35,8 +37,9 @@ Types in use: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`.
 ## Project rules
 
 - Implementation and tests land in the same change. Language changes
-  also update `ARCHITECTURE.md` (the language specification) and the
-  examples in the same pull request.
+  also update `ARCHITECTURE.md` (the language specification), the
+  examples, and both READMEs (`README.md` / `README.ja.md`) in the same
+  pull request.
 - User-facing messages are Japanese, with meaningful emoji where the
   existing output already uses them. Runtime errors never show a
   traceback to the user.
@@ -46,5 +49,5 @@ Types in use: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`.
 ## Releases
 
 Releases are cut from `main`: bump the version in `pyproject.toml`,
-tag `vX.Y.Z`, and publish a GitHub Release with notes only (no
-binaries attached).
+tag `vX.Y.Z`, and publish a GitHub Release with the built wheel and
+sdist attached.

@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 変更
+
+- 📖 README を英日二本立てにした（`README.md` 英語・`README.ja.md` 日本語、冒頭に言語切替リンク）。CONTRIBUTING / SECURITY も英日二本立てにし、陳腐化した版数表記を README から外した（版数は `pyproject.toml` と本ファイルが正本）
+
 ### 修正
 
 - 📈 統計まわりの小数の合計を `math.fsum` で求めるようにし、Python 3.11 と 3.12 以降で末尾の桁がずれないようにした（組み込みの `sum` は 3.12 から補償付き加算のため。整数だけの合計は整数のまま）。これにより Python 3.11 の CI でサンプル `examples/grading.asl` / `examples/assessing.asl` のゴールデンテストなどが失敗していた問題を解消

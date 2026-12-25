@@ -1,9 +1,15 @@
-# 🔐 セキュリティ方針
+# 🔐 Security policy
 
-- 秘密情報は環境変数または Secret Manager から注入します。
-- `.env`、秘密鍵、運用 DB、Bot トークンをコミットしません。
-- ユーザー入力は表示・保存・実行の境界ごとに検証します。
-- エラーレスポンスやログに認証情報、個人情報、内部スタックトレースを含めません。
-- 依存関係の脆弱性を定期的に監査します。
+[English](SECURITY.md) | [日本語](SECURITY.ja.md)
 
-脆弱性を発見した場合は、公開 Issue へ詳細を投稿せず、リポジトリ管理者へ非公開で連絡してください。
+- Secrets are injected from environment variables or a secret manager.
+- Never commit `.env` files, private keys, operational databases, or
+  bot tokens.
+- Validate user input at every display, storage, and execution
+  boundary.
+- Error responses and logs must not contain credentials, personal
+  data, or internal stack traces.
+- Audit dependencies for known vulnerabilities regularly.
+
+If you find a vulnerability, do not post the details in a public
+issue; contact the repository maintainer privately instead.
