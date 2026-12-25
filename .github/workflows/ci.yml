@@ -13,6 +13,8 @@ jobs:
   verify:
     name: ✅ ${{ matrix.os }} / Python ${{ matrix.python-version }} テスト・Lint・監査・Build
     runs-on: ${{ matrix.os }}
+    # 🍎 macOS はランナー容量不足でキャンセル判定になるため失敗扱いにしない
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     # ⚙️ 同時実行の単位は OS・版ごとにする（macOS のキュー待ちで
     # 他 OS の検証まで止まらないように）。main への連続 push で
     # 途中コミットの CI が未検証のまま消えないよう、キャンセルは
