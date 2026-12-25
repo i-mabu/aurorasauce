@@ -1871,6 +1871,24 @@ EXPECTED = {
         "AURORA: [4.5, 7.0, 10.0, 7.5, 5.5, 4.5]\n"
         "AURORA: 境界は 0 以上です\n"
     ),
+    "hopping.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 94\n"
+        "AURORA: 100\n"
+        "AURORA: 70\n"
+        "AURORA: 28\n"
+        "AURORA: 11\n"
+        "AURORA: 125.0\n"
+        "AURORA: 1.25e-13\n"
+        "AURORA: 125.0\n"
+        "AURORA: 1.25e-11\n"
+        "AURORA: 125.0\n"
+        "AURORA: 大きすぎます\n"
+    ),
     "recording.asl": (
         'AURORA: egg = "3"\n'
         'name = "aurora"\n'

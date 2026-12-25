@@ -1386,6 +1386,25 @@ def run_repl(
                     "分数を ppt へ直すことが求められます。"
                 )
                 print(
+                    "is_heptadecagonal_number / "
+                    "is_octadecagonal_number / "
+                    "is_composite_number(整数) で十七角数・"
+                    "十八角数・合成数の判定、"
+                    "heptadecagonal_number / "
+                    "octadecagonal_number / "
+                    "octagonal_pyramidal_number / "
+                    "narayana_number / "
+                    "recaman_number(整数) で数列の値、"
+                    "ratio_to_parts_per_quadrillion(比) / "
+                    "parts_per_quadrillion_to_ratio(ppq) で比と"
+                    "ppq の変換、"
+                    "percent_to_parts_per_quadrillion(割合) / "
+                    "parts_per_quadrillion_to_percent(ppq) で割合と"
+                    "ppq の変換、"
+                    "fraction_to_parts_per_quadrillion(分子, 分母) で"
+                    "分数を ppq へ直すことが求められます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "

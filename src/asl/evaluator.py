@@ -1100,6 +1100,20 @@ _BUILTIN_ARITY = {
     "percent_to_parts_per_trillion": 1,
     "parts_per_trillion_to_percent": 1,
     "fraction_to_parts_per_trillion": 2,
+    # 🔢 整数と割合の拡充 12（Phase 162）。判定、数列、割合。
+    "is_heptadecagonal_number": 1,
+    "is_octadecagonal_number": 1,
+    "is_composite_number": 1,
+    "heptadecagonal_number": 1,
+    "octadecagonal_number": 1,
+    "octagonal_pyramidal_number": 1,
+    "narayana_number": 1,
+    "recaman_number": 1,
+    "ratio_to_parts_per_quadrillion": 1,
+    "parts_per_quadrillion_to_ratio": 1,
+    "percent_to_parts_per_quadrillion": 1,
+    "parts_per_quadrillion_to_percent": 1,
+    "fraction_to_parts_per_quadrillion": 2,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -4828,6 +4842,19 @@ class Evaluator:
             "percent_to_parts_per_trillion",
             "parts_per_trillion_to_percent",
             "fraction_to_parts_per_trillion",
+            "is_heptadecagonal_number",
+            "is_octadecagonal_number",
+            "is_composite_number",
+            "heptadecagonal_number",
+            "octadecagonal_number",
+            "octagonal_pyramidal_number",
+            "narayana_number",
+            "recaman_number",
+            "ratio_to_parts_per_quadrillion",
+            "parts_per_quadrillion_to_ratio",
+            "percent_to_parts_per_quadrillion",
+            "parts_per_quadrillion_to_percent",
+            "fraction_to_parts_per_quadrillion",
             "pi",
             "e",
             "tau",
@@ -29950,6 +29977,22 @@ class Evaluator:
         # 🔢 数値まわりの組み込み。引数は数値だけを受け付け
         # （真偽値・文字列はエラー）、丸めの結果は整数で返す。
         if name in (
+            "is_heptadecagonal_number",
+            "is_octadecagonal_number",
+            "is_composite_number",
+            "heptadecagonal_number",
+            "octadecagonal_number",
+            "octagonal_pyramidal_number",
+            "narayana_number",
+            "recaman_number",
+            "ratio_to_parts_per_quadrillion",
+            "parts_per_quadrillion_to_ratio",
+            "percent_to_parts_per_quadrillion",
+            "parts_per_quadrillion_to_percent",
+            "fraction_to_parts_per_quadrillion",
+        ):
+            return self._integer_percent12_builtin(name, values, line)
+        if name in (
             "divide_trunc",
             "sign",
             "clamp",
@@ -32150,6 +32193,125 @@ class Evaluator:
             previous, current = current, (
                 (2 * index + 3) * current + 3 * index * previous
             ) // (index + 3)
+        return current
+
+    def _integer_percent12_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 整数と割合の拡充 12（Phase 162）。判定、数列、割合。
+        # 整数まわりは整数値の小数も受け付け、割合まわりは
+        # 有限の数値だけを扱う決まりはこれまでの拡充と同じ。
+        if name == "fraction_to_parts_per_quadrillion":
+            numerator = self._finite_number(values[0], line, name)
+            denominator = self._finite_number(values[1], line, name)
+            if denominator == 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の分母に 0 は渡せません"
+                )
+            # 🔢 分数を ppq（1 京分の 1 単位）へ直す
+            # （1/8000000000000 は 125 ppq）。
+            result = numerator / denominator * 1000000000000000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name in (
+            "ratio_to_parts_per_quadrillion",
+            "parts_per_quadrillion_to_ratio",
+            "percent_to_parts_per_quadrillion",
+            "parts_per_quadrillion_to_percent",
+        ):
+            value = self._finite_number(values[0], line, name)
+            # 🔢 ppq は 1 京分の 1 単位で、
+            # 比 0.000000000000125 や 0.0000000000125% は
+            # どちらも 125 ppq になる。
+            if name == "ratio_to_parts_per_quadrillion":
+                result = value * 1000000000000000
+            elif name == "parts_per_quadrillion_to_ratio":
+                result = value / 1000000000000000
+            elif name == "percent_to_parts_per_quadrillion":
+                result = value * 10000000000000
+            else:
+                result = value / 10000000000000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "is_heptadecagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 120n+169 が平方数で、その平方根に 13 を足すと
+            # 30 で割り切れるなら十七角数（大きな整数でも
+            # 溢れない）。
+            root = math.isqrt(120 * value + 169)
+            return (
+                root * root == 120 * value + 169
+                and (root + 13) % 30 == 0
+            )
+        if name == "is_octadecagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 128n+196 が平方数で、その平方根に 14 を足すと
+            # 32 で割り切れるなら十八角数。
+            root = math.isqrt(128 * value + 196)
+            return (
+                root * root == 128 * value + 196
+                and (root + 14) % 32 == 0
+            )
+        if name == "is_composite_number":
+            # 🔢 合成数は 1 より大きく、素数ではない整数。
+            return value > 1 and not self._is_prime(value)
+        # 🔢 数列の計算は、結果が大きくなりすぎない範囲に限る。
+        limits = {
+            "heptadecagonal_number": 1000000,
+            "octadecagonal_number": 1000000,
+            "octagonal_pyramidal_number": 1000000,
+            "narayana_number": 10000,
+            "recaman_number": 10000,
+        }
+        limit = limits[name]
+        if not 0 <= value <= limit:
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は 0 から {limit} までで"
+                "書いてください"
+            )
+        if name == "heptadecagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする十七角数。
+            return value * (15 * value - 13) // 2
+        if name == "octadecagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする十八角数。
+            return value * (8 * value - 7)
+        if name == "octagonal_pyramidal_number":
+            # 🔢 八角数を積み重ねた八角錐数（0 番目は 0）。
+            return value * (value + 1) * (2 * value - 1) // 2
+        if name == "narayana_number":
+            # 🔢 0 番目から 2 番目までを 1 とし、前の値と
+            # 3 つ前の値を足して進むナラヤナ数。
+            first, second, third = 1, 1, 1
+            for _ in range(value):
+                first, second, third = (
+                    second,
+                    third,
+                    first + third,
+                )
+            return first
+        # 🔢 0 番目を 0 とし、引いても正で未出なら引き、
+        # そうでなければ足して進むレカマン数。
+        current = 0
+        seen = {0}
+        for step in range(1, value + 1):
+            candidate = current - step
+            if candidate <= 0 or candidate in seen:
+                candidate = current + step
+            current = candidate
+            seen.add(current)
         return current
 
     @staticmethod
