@@ -827,7 +827,9 @@
 - `asl run examples/assorting.asl` による実行例
 - `asl run examples/wordsmithing.asl` による実行例
 - `asl run examples/epochs.asl` による実行例
+- 🔢 整数と割合の拡充 12（Phase 162）：判定は `is_heptadecagonal_number(整数)` で十七角数か（0 と 1 も `true`、負の数は `false`）、`is_octadecagonal_number(整数)` で十八角数か（0 と 1 も `true`、負の数は `false`）、`is_composite_number(整数)` で 1 より大きく素数ではない合成数か（4、9、91 は `true`、2、7、1、0 以下は `false`）が分かります。数列は `heptadecagonal_number(整数)` で十七角数（0 番目は 0）、`octadecagonal_number(整数)` で十八角数（0 番目は 0）、`octagonal_pyramidal_number(整数)` で八角数を積み重ねた八角錐数（0 番目は 0）が求められます（いずれも 0 から 1000000 まで）。`narayana_number(整数)` で前の値と 3 つ前の値を足して進むナラヤナ数（0 番目から 2 番目まで 1）、`recaman_number(整数)` で引いても正で未出なら引き、そうでなければ足して進むレカマン数（0 番目は 0）が求められます（いずれも 0 から 10000 まで）。割合は `ratio_to_parts_per_quadrillion(比)` / `parts_per_quadrillion_to_ratio(ppq)` で比と ppq（1 京分の 1 単位。比 0.000000000000125 は 125 ppq）、`percent_to_parts_per_quadrillion(割合)` / `parts_per_quadrillion_to_percent(ppq)` で割合と ppq（0.0000000000125% は 125 ppq）を変換でき、`fraction_to_parts_per_quadrillion(分子, 分母)` で分数を ppq へ直せます（1/8000000000000 は 125 ppq。分母に 0 は渡せない）。整数まわりは整数値の小数も受け付け、割合まわりは有限の数値だけを扱います。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される
 - `asl run examples/roaming.asl` による実行例
+- `asl run examples/hopping.asl` による実行例
 - `asl run examples/competing.asl` による実行例
 - `asl run examples/dispersing.asl` による実行例
 - `asl run examples/wrapping.asl` による実行例

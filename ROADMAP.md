@@ -3190,3 +3190,23 @@
   指定の大きさ以上の直下ファイルの一覧と件数
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔢 Phase 162: 整数と割合の拡充 12
+
+- ✅ `is_heptadecagonal_number(整数)` /
+  `is_octadecagonal_number(整数)` /
+  `is_composite_number(整数)`：十七角数・十八角数・
+  合成数の判定
+- ✅ `heptadecagonal_number(整数)` /
+  `octadecagonal_number(整数)` /
+  `octagonal_pyramidal_number(整数)` /
+  `narayana_number(整数)` /
+  `recaman_number(整数)`：数列の値
+- ✅ `ratio_to_parts_per_quadrillion(比)` /
+  `parts_per_quadrillion_to_ratio(ppq)` /
+  `percent_to_parts_per_quadrillion(割合)` /
+  `parts_per_quadrillion_to_percent(ppq)` /
+  `fraction_to_parts_per_quadrillion(分子, 分母)`：
+  比・割合・分数と ppq の変換
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

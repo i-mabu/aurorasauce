@@ -50,7 +50,8 @@ messages are in Japanese.
   `values` / `has` / `remove`), passed by reference
 - **Built-in library**, grown phase by phase and covered by the
   examples: string handling and formatting, numeric conversion,
-  rounding and math, seeded randomness, sorting, set operations,
+  rounding and math, integer sequences and ratio conversions,
+  seeded randomness, sorting, set operations,
   date/time, file and path operations, JSON / CSV and other data
   formats, regular expressions, hashing and encoding, and statistics
 - **Programs**: splitting code across files (imports), command-line
