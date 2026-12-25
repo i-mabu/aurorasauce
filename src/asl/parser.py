@@ -192,7 +192,7 @@ class Parser:
         # 🧺 最後の添字だけを分けて、要素を持つ側の式と位置にする。
         assert isinstance(target, IndexExpr)
         return IndexAssignStatement(
-            target.target, target.index, value, name.line
+            target.target, target.index, value, target.line
         )
 
     def _if(self) -> IfStatement:

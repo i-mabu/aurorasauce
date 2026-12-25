@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # ⚙️ 週次でも回し、push が無い期間の依存関係の脆弱性も拾う
+  schedule:
+    - cron: "17 3 * * 1"
 
 permissions:
   contents: read
@@ -33,6 +36,8 @@ jobs:
             python-version: "3.12"
           - os: ubuntu-latest
             python-version: "3.13"
+          - os: ubuntu-latest
+            python-version: "3.14"
           - os: windows-latest
             python-version: "3.12"
           - os: macos-latest
@@ -40,6 +45,8 @@ jobs:
     steps:
       - name: 📥 ソース取得
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: 🐍 Python セットアップ
         uses: actions/setup-python@v7
         with:

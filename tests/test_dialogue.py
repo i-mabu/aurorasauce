@@ -187,7 +187,7 @@ def test_incomplete_input_continues(source: str):
 
 @pytest.mark.parametrize(
     "source",
-    ['say "こんにちは";', "add x = 1", "if true { say 1; }", "}", ""],
+    ['say "こんにちは";', "add x = 1", "if true { say 1; } else { say 2; }", "}", ""],
 )
 def test_complete_input_runs(source: str):
     assert not _is_incomplete(source)
