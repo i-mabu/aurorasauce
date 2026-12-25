@@ -9,6 +9,7 @@
 | 項目 | 内容 |
 |---|---|
 | 状態 | 開発中（初期開発段階） |
+| 公式サイト | https://aurorasauce.vercel.app |
 | 入手先 | GitHub（i-mabu/aurorasauce） |
 | 実装 | Python 3.11+ |
 | 更新履歴 | [CHANGELOG.md](CHANGELOG.md) |

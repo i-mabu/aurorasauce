@@ -10,6 +10,7 @@ in Python.
 | Item | Detail |
 |---|---|
 | Status | In development (pre-alpha; the language is not yet stable) |
+| Official site | https://aurorasauce.vercel.app |
 | Source | GitHub (`i-mabu/aurorasauce`) |
 | Implementation | Python 3.11+ |
 | Changelog | [CHANGELOG.md](CHANGELOG.md) |
