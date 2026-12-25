@@ -1856,6 +1856,21 @@ EXPECTED = {
         "AURORA: 2000\n"
         "AURORA: 曜日番号は 1 から 7 です\n"
     ),
+    "roaming.asl": (
+        'AURORA: ["journal", "26"]\n'
+        'AURORA: ["spring-notes", "memo.txt"]\n'
+        'AURORA: ["archive", "2026"]\n'
+        'AURORA: ["final"]\n'
+        "AURORA: 4\n"
+        "AURORA: 3\n"
+        'AURORA: ["journal", "spring-notes", "memo.txt", '
+        '"archive"]\n'
+        'AURORA: ["26", "2026"]\n'
+        "AURORA: [7, 12, 12, 8, 7, 5]\n"
+        "AURORA: [2, 2, 8, 7, 4, 4]\n"
+        "AURORA: [4.5, 7.0, 10.0, 7.5, 5.5, 4.5]\n"
+        "AURORA: 境界は 0 以上です\n"
+    ),
     "recording.asl": (
         'AURORA: egg = "3"\n'
         'name = "aurora"\n'
