@@ -53,7 +53,7 @@ messages are in Japanese.
   numeric conversion,
   rounding and math, integer sequences and ratio conversions,
   seeded randomness, sorting, set operations,
-  date/time, file and path operations, JSON / CSV and other data
+  date/time period years, file and path operations, JSON / CSV and other data
   formats, regular expressions, hashing and encoding, and statistics
 - **Programs**: splitting code across files (imports), command-line
   arguments, reading environment variables, and waiting/sleeping

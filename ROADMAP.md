@@ -3234,3 +3234,28 @@
   境界そのものを含む上・下の文字
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📅 Phase 164: 日付と時刻の拡充 14
+
+- ✅ `decade_end_year(日付)` /
+  `century_end_year(日付)` /
+  `millennium_end_year(日付)`：年代・世紀・
+  千年紀の終わる年
+- ✅ `year_in_decade(日付)` /
+  `year_in_century(日付)` /
+  `year_in_millennium(日付)`：年代・世紀・
+  千年紀の何年目か
+- ✅ `years_elapsed_in_decade(日付)` /
+  `years_elapsed_in_century(日付)` /
+  `years_elapsed_in_millennium(日付)`：年代・世紀・
+  千年紀で過ぎた年数
+- ✅ `years_remaining_in_decade(日付)` /
+  `years_remaining_in_century(日付)` /
+  `years_remaining_in_millennium(日付)`：年代・世紀・
+  千年紀の残り年数
+- ✅ `leap_years_in_decade(日付)` /
+  `leap_years_in_century(日付)` /
+  `leap_years_in_millennium(日付)`：年代・世紀・
+  千年紀のうるう年の数
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
