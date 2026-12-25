@@ -21,13 +21,15 @@ html[data-theme="light"]{
   --accent:#d96c4f; --accent2:#0e8a68; --border:#f0d9c8; --code:#14231f; --code-text:#c8ffe2;
 }
 *{box-sizing:border-box}
+html{scroll-padding-top:76px}
 body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--text);line-height:1.8}
-a{color:var(--accent)}
+a{color:var(--accent);overflow-wrap:anywhere}
 .wrap{max-width:960px;margin:0 auto;padding:0 20px}
 header{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);z-index:10}
 nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 0}
 nav .brand{font-weight:700;margin-right:auto}
 nav a{text-decoration:none;color:var(--text);font-size:.95rem}
+.nav-links{display:contents}
 button#theme{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:.9rem}
 .hero{text-align:center;padding:48px 0 40px;position:relative;overflow:hidden}
 .hero-art{width:min(680px,100%);height:auto;display:block;margin:0 auto 8px}
@@ -45,7 +47,8 @@ h2{font-size:1.6rem;border-bottom:3px solid transparent;border-image:linear-grad
 .card h3{margin-top:0}
 pre{background:var(--code);color:var(--code-text);border-radius:12px;padding:16px;overflow-x:auto;line-height:1.6}
 code{font-family:"SFMono-Regular",Consolas,"Noto Sans Mono",monospace;font-size:.92em}
-p code,li code{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:1px 6px}
+p code,li code,td code{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
+td code{background:none;border:none;padding:0}
 pre code{background:none;border:none;padding:0}
 ol.steps li{margin-bottom:14px}
 table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
@@ -59,16 +62,55 @@ footer{border-top:1px solid var(--border);padding:32px 0 48px;color:var(--muted)
 .err{background:var(--code);color:#ffb59e;border-radius:12px;padding:14px 16px;overflow-x:auto;line-height:1.6;font-family:"SFMono-Regular",Consolas,"Noto Sans Mono",monospace;font-size:.92em;white-space:pre-wrap;word-break:break-word}
 .table-wrap{overflow-x:auto;border-radius:12px}
 .table-wrap table{min-width:520px}
-@media (max-width:560px){.hero{padding:32px 0}nav{gap:10px}th,td{padding:8px}}
+@media (max-width:640px){
+  html{scroll-padding-top:118px}
+  body{line-height:1.75}
+  .wrap{padding:0 16px}
+  nav{gap:4px 12px;padding:10px 0 6px}
+  nav .brand{font-size:.98rem}
+  button#theme{min-height:40px;padding:6px 14px;order:2}
+  .nav-links{display:flex;order:3;flex-basis:100%;gap:2px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .nav-links::-webkit-scrollbar{display:none}
+  .nav-links a{flex:0 0 auto;padding:9px 10px;border-radius:999px;background:var(--card);border:1px solid var(--border);font-size:.9rem;line-height:1.3}
+  .hero{padding:28px 0 32px}
+  .hero-art{margin-bottom:0}
+  h1{font-size:1.85rem}
+  .tagline{font-size:1rem}
+  .lead{text-align:left;margin:14px auto}
+  .facts{gap:6px}
+  .facts span{padding:3px 11px;font-size:.85rem}
+  .cta{width:calc(50% - 10px);margin:8px 3px;padding:12px 6px;text-align:center}
+  section{padding:28px 0}
+  h2{font-size:1.42rem;line-height:1.45}
+  h3{line-height:1.5}
+  .grid{gap:12px}
+  .card{padding:16px}
+  .card p{margin-bottom:0}
+  pre{padding:12px 14px;font-size:.86rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+  .err{padding:12px 14px;font-size:.86rem}
+  ol.steps,section ul{padding-left:1.35em}
+  .table-wrap{overflow:visible}
+  .table-wrap table{min-width:0;table-layout:fixed}
+  th,td{padding:8px 10px;font-size:.92rem;line-height:1.6;overflow-wrap:anywhere}
+  th:first-child,td:first-child{width:44%}
+  footer{padding:26px 0 40px}
+}
+@media (max-width:380px){
+  nav .brand{font-size:.88rem}
+  button#theme{padding:6px 10px;font-size:.85rem}
+  h1{font-size:1.65rem}
+}
 </style>
 </head>
 <body>
 <header><div class="wrap"><nav>
   <span class="brand">🍅 Aurora Sauce Language</span>
-  <a href="#about">概要</a><a href="#install">導入</a><a href="#write">構文</a>
-  <a href="#samples">サンプル</a><a href="#builtins">組み込み</a>
-  <a href="#trouble">つまずき</a><a href="#history">更新履歴</a>
-  <a href="https://github.com/i-mabu/aurorasauce">GitHub</a>
+  <span class="nav-links">
+    <a href="#about">概要</a><a href="#install">導入</a><a href="#write">構文</a>
+    <a href="#samples">サンプル</a><a href="#builtins">組み込み</a>
+    <a href="#trouble">つまずき</a><a href="#history">更新履歴</a>
+    <a href="https://github.com/i-mabu/aurorasauce">GitHub</a>
+  </span>
   <button id="theme" type="button" aria-label="テーマ切替">☀️ 明るく</button>
 </nav></div></header>
 
