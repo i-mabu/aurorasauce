@@ -1939,6 +1939,22 @@ EXPECTED = {
         "AURORA: [4.0, 4.5, 3.0]\n"
         "AURORA: 境界の種類が違います\n"
     ),
+    "wordsmithing.asl": (
+        "AURORA: abc\n"
+        "AURORA: de\n"
+        "AURORA: fg\n"
+        "AURORA: hi\n"
+        "AURORA: 3\n"
+        "AURORA: 3\n"
+        'AURORA: ["ccc", "dddd", "eeeee"]\n'
+        'AURORA: ["a", "bb", "ccc"]\n'
+        "AURORA: [6, 6, 3]\n"
+        "AURORA: [2, 3, 3]\n"
+        "AURORA: [4.0, 4.5, 3.0]\n"
+        "AURORA: bnn\n"
+        "AURORA: baaa\n"
+        "AURORA: 境界は 0 以上で書いてください\n"
+    ),
     "assorting.asl": (
         'AURORA: {"a": 1, "b": 2, "c": 3}\n'
         'AURORA: {"d": 4, "e": 5}\n'

@@ -1855,6 +1855,23 @@ def run_repl(
                     "求められます。"
                 )
                 print(
+                    "first_quarter_chars / "
+                    "second_quarter_chars / "
+                    "third_quarter_chars / "
+                    "fourth_quarter_chars で 4 等分した文字、"
+                    "count_words_at_least_length / "
+                    "count_words_at_most_length"
+                    "(文字列, 境界) で長さが境界以上・以下の"
+                    "単語の件数、words_longer_than / "
+                    "words_shorter_than で境界より長い・短い"
+                    "単語、adjacent_word_length_maxima / "
+                    "adjacent_word_length_minima / "
+                    "adjacent_word_length_averages で隣り合う"
+                    "単語の長さの大きい方・小さい方と平均、"
+                    "chars_above / chars_below(文字列, 境界) で"
+                    "境界より上・下の文字が求められます。"
+                )
+                print(
                     "is_valid_date / is_valid_datetime(文字列) で"
                     "日付・日時の形の判定、is_before / is_after / "
                     "is_same_day で前後と同日の判定、"

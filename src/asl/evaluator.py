@@ -481,6 +481,23 @@ _BUILTIN_ARITY = {
     "count_words_shorter_than": 2,
     "chars_between": 3,
     "count_chars_between": 3,
+    # 🔤 文字列の拡充 14（Phase 159）。4 等分した文字、
+    # 長さの境界以上・以下で数える単語、境界より長い・
+    # 短い単語、隣り合う単語の長さの大きい方・小さい方
+    # と平均、境界より上・下の文字。
+    "first_quarter_chars": 1,
+    "second_quarter_chars": 1,
+    "third_quarter_chars": 1,
+    "fourth_quarter_chars": 1,
+    "count_words_at_least_length": 2,
+    "count_words_at_most_length": 2,
+    "words_longer_than": 2,
+    "words_shorter_than": 2,
+    "adjacent_word_length_maxima": 1,
+    "adjacent_word_length_minima": 1,
+    "adjacent_word_length_averages": 1,
+    "chars_above": 2,
+    "chars_below": 2,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -6216,6 +6233,95 @@ class Evaluator:
             if name == "chars_between":
                 return kept
             return len(kept)
+        if name in (
+            "first_quarter_chars",
+            "second_quarter_chars",
+            "third_quarter_chars",
+            "fourth_quarter_chars",
+        ):
+            # 🔤 大きさの差は 1 文字までで、余りは先の部分
+            # から順に 1 文字ずつ多くする（3 等分と同じ
+            # 流儀）。3 文字以下では後の部分が空になる。
+            base, extra = divmod(len(text), 4)
+            sizes = [
+                base + (1 if index < extra else 0)
+                for index in range(4)
+            ]
+            starts = [0]
+            for size in sizes[:-1]:
+                starts.append(starts[-1] + size)
+            index = (
+                "first_quarter_chars",
+                "second_quarter_chars",
+                "third_quarter_chars",
+                "fourth_quarter_chars",
+            ).index(name)
+            return text[starts[index] : starts[index] + sizes[index]]
+        if name in (
+            "count_words_at_least_length",
+            "count_words_at_most_length",
+            "words_longer_than",
+            "words_shorter_than",
+        ):
+            # 🔤 長さの境界で単語を数え・絞る。以上・以下は
+            # 境界そのものも数え、より長い・短いは含めない。
+            # 境界は 0 以上で、単語の分け方は split_words と
+            # 同じ。絞った単語は元の順のリストで返す。
+            bound = self._require_integer(
+                values[1], line, name, "境界"
+            )
+            if bound < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の境界は "
+                    "0 以上で書いてください"
+                )
+            words = text.split()
+            if name == "count_words_at_least_length":
+                return sum(
+                    1 for word in words if len(word) >= bound
+                )
+            if name == "count_words_at_most_length":
+                return sum(
+                    1 for word in words if len(word) <= bound
+                )
+            if name == "words_longer_than":
+                return [
+                    word for word in words if len(word) > bound
+                ]
+            return [word for word in words if len(word) < bound]
+        if name in (
+            "adjacent_word_length_maxima",
+            "adjacent_word_length_minima",
+            "adjacent_word_length_averages",
+        ):
+            # 🔤 隣り合う単語の長さの大きい方・小さい方と
+            # 平均。単語が 1 個以下なら空のリスト。平均の
+            # 合計は math.fsum 経由で求める。
+            lengths = [len(word) for word in text.split()]
+            pairs = list(zip(lengths, lengths[1:]))
+            if name == "adjacent_word_length_maxima":
+                return [max(before, after) for before, after in pairs]
+            if name == "adjacent_word_length_minima":
+                return [min(before, after) for before, after in pairs]
+            return [
+                self._sum_statistic([before, after]) / 2
+                for before, after in pairs
+            ]
+        if name in ("chars_above", "chars_below"):
+            # 🔤 境界より上・下の文字コードの文字を元の順で
+            # つないだ文字列。境界は 1 文字で、境界そのもの
+            # は含めない。大文字小文字は区別する。
+            bound = self._require_string(values[1], line, name)
+            if len(bound) != 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の境界は "
+                    "1 文字で書いてください"
+                )
+            if name == "chars_above":
+                return "".join(
+                    char for char in text if char > bound
+                )
+            return "".join(char for char in text if char < bound)
         if name == "count_distinct_chars":
             # 🔤 文字の種類数（count_unique_words の文字版）。
             # 大文字小文字は区別し、空の文字列は 0。
