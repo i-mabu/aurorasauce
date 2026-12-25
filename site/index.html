@@ -62,6 +62,107 @@ footer{border-top:1px solid var(--border);padding:32px 0 48px;color:var(--muted)
 .err{background:var(--code);color:#ffb59e;border-radius:12px;padding:14px 16px;overflow-x:auto;line-height:1.6;font-family:"SFMono-Regular",Consolas,"Noto Sans Mono",monospace;font-size:.92em;white-space:pre-wrap;word-break:break-word}
 .table-wrap{overflow-x:auto;border-radius:12px}
 .table-wrap table{min-width:520px}
+
+/* 🌌 ここからモーション（オーロラとソースの動き） */
+html{scroll-behavior:smooth}
+::selection{background:#39e6a3;color:#06281c}
+a{transition:color .25s ease}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent2);outline-offset:3px;border-radius:6px}
+/* 🎨 テーマ切替のクロスフェード（初回表示では動かさない） */
+html.theme-anim body,html.theme-anim header,html.theme-anim .card,html.theme-anim .facts span,
+html.theme-anim button#theme,html.theme-anim th,html.theme-anim table,html.theme-anim p code,
+html.theme-anim li code,html.theme-anim .cta.sub,html.theme-anim nav a,html.theme-anim footer{
+  transition:background-color .5s ease,color .5s ease,border-color .5s ease,box-shadow .35s ease,transform .35s ease}
+header{transition:box-shadow .3s ease}
+header.scrolled{box-shadow:0 6px 24px rgba(2,20,28,.28)}
+/* 🧭 ナビゲーションの下線がオーロラ色に伸びる */
+nav a{background-image:linear-gradient(90deg,#39e6a3,#4fc3ff,#9a6bff);background-repeat:no-repeat;background-position:0 100%;background-size:0% 2px;padding-bottom:2px;transition:background-size .35s ease,color .25s ease}
+nav a:hover{background-size:100% 2px;color:var(--accent2)}
+button#theme{transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+button#theme:hover{transform:translateY(-1px);border-color:var(--accent2);box-shadow:0 4px 14px rgba(57,230,163,.25)}
+button#theme:active{transform:scale(.96)}
+button#theme.pop{animation:pop .45s ease}
+@keyframes pop{40%{transform:scale(1.12) rotate(-2deg)}}
+/* 🌠 ヒーローの登場（下から順に浮かび上がる） */
+.hero>*{animation:rise .8s cubic-bezier(.2,.7,.3,1) both}
+.hero>*:nth-child(2){animation-delay:.08s}.hero>*:nth-child(3){animation-delay:.16s}
+.hero>*:nth-child(4){animation-delay:.24s}.hero>*:nth-child(5){animation-delay:.32s}
+.hero>*:nth-child(6){animation-delay:.4s}.hero>*:nth-child(7){animation-delay:.48s}
+.hero>*:nth-child(8){animation-delay:.56s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.hero-art{animation:rise .9s cubic-bezier(.2,.7,.3,1) both,floaty 9s 1s ease-in-out infinite alternate}
+@keyframes floaty{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+/* 🌌 オーロラの帯が帯ごとに違う速さでゆらめく */
+.band{transform-box:fill-box;transform-origin:center}
+.band.b1{animation:sway1 11s ease-in-out infinite alternate}
+.band.b2{animation:sway2 8s ease-in-out infinite alternate}
+.band.b3{animation:sway3 6.5s ease-in-out infinite alternate}
+@keyframes sway1{from{transform:translate(-10px,5px) rotate(-.7deg);opacity:.42;stroke-width:30}to{transform:translate(12px,-6px) rotate(.7deg);opacity:.62;stroke-width:40}}
+@keyframes sway2{from{transform:translate(9px,-4px);opacity:.65;stroke-width:15}to{transform:translate(-11px,6px);opacity:.92;stroke-width:21}}
+@keyframes sway3{from{transform:translate(-7px,3px);opacity:.7}to{transform:translate(8px,-5px);opacity:1}}
+/* 🎨 オーロラの色が緑から青、紫へ移ろう */
+.gs1{animation:hue1 13s ease-in-out infinite alternate}
+.gs2{animation:hue2 13s ease-in-out infinite alternate}
+.gs3{animation:hue3 13s ease-in-out infinite alternate}
+@keyframes hue1{from{stop-color:#39e6a3}to{stop-color:#2ee6c8}}
+@keyframes hue2{from{stop-color:#4fc3ff}to{stop-color:#6f8dff}}
+@keyframes hue3{from{stop-color:#9a6bff}to{stop-color:#c86bff}}
+/* ✨ 星が瞬く */
+.star{transform-box:fill-box;transform-origin:center;animation:twinkle 3.2s ease-in-out infinite alternate}
+.star:nth-child(2){animation-delay:.7s}.star:nth-child(3){animation-delay:1.3s}
+.star:nth-child(4){animation-delay:.4s}.star:nth-child(5){animation-delay:1.8s}
+@keyframes twinkle{from{opacity:.35;transform:scale(.75)}to{opacity:1;transform:scale(1.2)}}
+/* 🍮 ソースのとろみが揺れ、しずくが伸び縮みする */
+.sauce-blob{transform-box:fill-box;transform-origin:50% 100%;animation:wobble 5.5s ease-in-out infinite alternate}
+@keyframes wobble{from{transform:scale(1,1)}to{transform:scale(1.016,.955)}}
+.drip{transform-box:fill-box;transform-origin:50% 0}
+.drip.d1{animation:drip 4.6s ease-in-out infinite alternate}
+.drip.d2{animation:drip 5.9s .9s ease-in-out infinite alternate}
+@keyframes drip{from{transform:scaleY(.92)}to{transform:scaleY(1.24)}}
+.garnish{animation:bob 4.2s ease-in-out infinite alternate}
+.garnish.g2{animation-delay:1.1s}.garnish.g3{animation-delay:2s}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3.5px)}}
+/* 🌈 見出しとタグラインをオーロラ色が流れる */
+.tagline{background-image:linear-gradient(90deg,#39e6a3,#4fc3ff,#9a6bff,#39e6a3);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 9s linear infinite}
+html[data-theme="light"] .tagline{background-image:linear-gradient(90deg,#0e8a68,#1d7fc4,#7a4fd0,#0e8a68)}
+@keyframes flow{to{background-position:200% 0}}
+h2{border-bottom:none;background-image:linear-gradient(90deg,#39e6a3,#4fc3ff,#9a6bff,#ff9e7d,#39e6a3);background-repeat:repeat-x;background-position:0 100%;background-size:200% 3px;animation:flow-line 11s linear infinite}
+@keyframes flow-line{to{background-position:200% 100%}}
+/* 🃏 カードとボタンが浮き上がり、縁が光る */
+.card{transition:transform .35s ease,box-shadow .35s ease,border-color .35s ease}
+.cta{transition:transform .3s ease,box-shadow .3s ease,background-position .5s ease,border-color .3s ease,color .3s ease;background-size:180% 100%}
+.cta:not(.sub){background-image:linear-gradient(90deg,#ffb59e,#ffd9a0,#ffb59e)}
+.cta:hover{background-position:100% 0}
+.cta:active{transform:scale(.97)}
+.facts span{transition:transform .3s ease,border-color .3s ease}
+pre{transition:box-shadow .35s ease}
+@media (hover:hover){
+  .card:hover{transform:translateY(-5px);border-color:var(--accent2);box-shadow:0 14px 30px rgba(2,24,32,.32),0 0 0 1px rgba(57,230,163,.25),0 6px 22px rgba(79,195,255,.18)}
+  .cta:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(255,158,125,.35)}
+  .cta.sub:hover{border-color:var(--accent2);box-shadow:0 8px 20px rgba(57,230,163,.2)}
+  .facts span:hover{transform:translateY(-2px);border-color:var(--accent2)}
+  pre:hover{box-shadow:0 8px 26px rgba(57,230,163,.14)}
+  tbody tr{transition:background-color .25s ease}
+  tbody tr:hover{background:color-mix(in srgb,var(--accent2) 8%,transparent)}
+}
+/* 📜 スクロールで節とカードが浮かび上がる */
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.3,1)}
+.reveal.in{opacity:1;transform:none}
+.reveal .card{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s ease,box-shadow .35s ease,border-color .35s ease;transition-delay:calc(var(--i,0)*80ms),calc(var(--i,0)*80ms),0s,0s}
+.reveal.in .card{opacity:1;transform:none}
+.reveal.in .card:hover{transform:translateY(-5px)}
+.reveal.settled .card{transition-delay:0s}
+/* 📋 コードのコピーボタン */
+.code-wrap{position:relative;margin:1em 0}
+.code-wrap pre{margin:0;padding-top:38px}
+.hero-code .code-wrap{margin:0}
+ol.steps .code-wrap{margin:.5em 0}
+.copy-btn{position:absolute;top:8px;right:8px;background:rgba(18,37,57,.85);color:#c8ffe2;border:1px solid #23415c;border-radius:999px;padding:3px 12px;font:inherit;font-size:.8rem;line-height:1.6;cursor:pointer;opacity:.55;transition:opacity .25s ease,transform .25s ease,border-color .25s ease}
+.code-wrap:hover .copy-btn,.copy-btn:focus-visible{opacity:1}
+.copy-btn:hover{border-color:#39e6a3;transform:translateY(-1px)}
+.copy-btn:active{transform:scale(.95)}
+.copy-btn.done{border-color:#39e6a3;color:#7bf1c0;animation:pop .45s ease}
+@media (hover:none){.copy-btn{opacity:.85}}
 @media (max-width:640px){
   html{scroll-padding-top:118px}
   body{line-height:1.75}
@@ -100,6 +201,13 @@ footer{border-top:1px solid var(--border);padding:32px 0 48px;color:var(--muted)
   button#theme{padding:6px 10px;font-size:.85rem}
   h1{font-size:1.65rem}
 }
+
+/* 🛑 動きを減らす設定ではアニメーションを止める */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .reveal,.reveal .card{opacity:1!important;transform:none!important}
+}
 </style>
 </head>
 <body>
@@ -119,23 +227,23 @@ footer{border-top:1px solid var(--border);padding:32px 0 48px;color:var(--muted)
     <svg class="hero-art" viewBox="0 0 680 300" role="img" aria-label="オーロラの光の帯が皿の上のソースにかかるイラスト">
       <defs>
         <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#39e6a3"/><stop offset=".5" stop-color="#4fc3ff"/><stop offset="1" stop-color="#9a6bff"/>
+          <stop class="gs1" offset="0" stop-color="#39e6a3"/><stop class="gs2" offset=".5" stop-color="#4fc3ff"/><stop class="gs3" offset="1" stop-color="#9a6bff"/>
         </linearGradient>
         <linearGradient id="sauce" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#ff9e7d"/>
         </linearGradient>
       </defs>
       <g fill="none" stroke-linecap="round">
-        <path d="M20 150 C150 40 260 190 400 80 S610 30 665 110" stroke="url(#aurora)" stroke-width="34" opacity=".55"/>
-        <path d="M10 180 C160 80 300 220 450 110 S620 70 670 140" stroke="url(#aurora)" stroke-width="18" opacity=".8"/>
-        <path d="M60 120 C200 30 330 150 480 60" stroke="#7bf1c0" stroke-width="7" opacity=".9"/>
+        <path class="band b1" d="M20 150 C150 40 260 190 400 80 S610 30 665 110" stroke="url(#aurora)" stroke-width="34" opacity=".55"/>
+        <path class="band b2" d="M10 180 C160 80 300 220 450 110 S620 70 670 140" stroke="url(#aurora)" stroke-width="18" opacity=".8"/>
+        <path class="band b3" d="M60 120 C200 30 330 150 480 60" stroke="#7bf1c0" stroke-width="7" opacity=".9"/>
       </g>
-      <g fill="#dffcf0"><circle cx="90" cy="46" r="3"/><circle cx="210" cy="30" r="2.4"/><circle cx="520" cy="40" r="3"/><circle cx="610" cy="70" r="2.2"/><circle cx="360" cy="26" r="2"/></g>
+      <g fill="#dffcf0"><circle class="star" cx="90" cy="46" r="3"/><circle class="star" cx="210" cy="30" r="2.4"/><circle class="star" cx="520" cy="40" r="3"/><circle class="star" cx="610" cy="70" r="2.2"/><circle class="star" cx="360" cy="26" r="2"/></g>
       <ellipse cx="340" cy="248" rx="190" ry="34" fill="#f4fbff"/>
       <ellipse cx="340" cy="242" rx="150" ry="25" fill="#dceef7"/>
-      <path d="M225 240 q30-26 66-12 q34-20 66-4 q38-16 66 2 q34-8 52 14 q-40 20-125 20 q-85 0-125-20z" fill="url(#sauce)"/>
-      <path d="M300 232 q6 26-4 34 q-12-8-6-34zM392 230 q8 24-2 34 q-13-9-7-34z" fill="#ffb59e"/>
-      <circle cx="290" cy="228" r="7" fill="#39e6a3" opacity=".85"/><circle cx="355" cy="222" r="6" fill="#9a6bff" opacity=".8"/><circle cx="415" cy="230" r="5" fill="#4fc3ff" opacity=".85"/>
+      <path class="sauce-blob" d="M225 240 q30-26 66-12 q34-20 66-4 q38-16 66 2 q34-8 52 14 q-40 20-125 20 q-85 0-125-20z" fill="url(#sauce)"/>
+      <path class="drip d1" d="M300 232 q6 26-4 34 q-12-8-6-34z" fill="#ffb59e"/><path class="drip d2" d="M392 230 q8 24-2 34 q-13-9-7-34z" fill="#ffb59e"/>
+      <circle class="garnish g1" cx="290" cy="228" r="7" fill="#39e6a3" opacity=".85"/><circle class="garnish g2" cx="355" cy="222" r="6" fill="#9a6bff" opacity=".8"/><circle class="garnish g3" cx="415" cy="230" r="5" fill="#4fc3ff" opacity=".85"/>
     </svg>
     <h1>Aurora Sauce Language</h1>
     <p class="tagline">Code it. Mix it. Taste it.</p>
@@ -195,11 +303,11 @@ asl repl</code></pre></li>
     <p>配布ファイル（wheel / sdist）は <a href="https://github.com/i-mabu/aurorasauce/releases">GitHubのリリース</a> からも取得できます。</p>
     <h3>コマンド一覧</h3>
     <div class="table-wrap"><table>
-      <tr><th>コマンド</th><th>意味</th></tr>
+      <tbody><tr><th>コマンド</th><th>意味</th></tr>
       <tr><td><code>asl run ファイル.asl</code></td><td>ファイルを実行する</td></tr>
       <tr><td><code>asl repl</code></td><td>対話モード。1行ずつ実行し、変数とレシピを保持する。<code>:help</code> で使い方、<code>:quit</code> で終了</td></tr>
       <tr><td><code>asl check ファイル...</code></td><td>実行せずに構文だけを確かめる。複数ファイルの失敗をまとめて報告する</td></tr>
-      <tr><td><code>asl --version</code> / <code>asl --help</code></td><td>版数と使い方を表示する</td></tr>
+      <tr><td><code>asl --version</code> / <code>asl --help</code></td><td>版数と使い方を表示する</td></tr></tbody>
     </table></div>
   </section>
 
@@ -225,7 +333,7 @@ recipe pancake(flour, eggs) {
 
 say pancake(flour, eggs);</code></pre>
     <div class="table-wrap"><table>
-      <tr><th>書き方</th><th>意味</th></tr>
+      <tbody><tr><th>書き方</th><th>意味</th></tr>
       <tr><td><code># コメント</code></td><td>行の終わりまでコメント</td></tr>
       <tr><td><code>say "…";</code></td><td>表示する</td></tr>
       <tr><td><code>add 名前 = 式;</code> / <code>名前 = 式;</code></td><td>変数の宣言と書き換え</td></tr>
@@ -237,7 +345,7 @@ say pancake(flour, eggs);</code></pre>
       <tr><td><code>recipe 名前(引数) { … }</code> / <code>serve 値;</code></td><td>レシピ（関数）の定義と戻り値。引数と中で <code>add</code> した変数はローカルで、再帰もできる</td></tr>
       <tr><td><code>ask "質問"</code></td><td>入力を文字列として受け取る式。計算に使うときは <code>number(ask "個数は？")</code></td></tr>
       <tr><td><code>try { … } rescue { … }</code></td><td>実行エラーを受け止める。<code>rescue 名前 { … }</code> でエラーメッセージを文字列として受け取れる</td></tr>
-      <tr><td><code>import "recipes.asl";</code></td><td>別ファイルを取り込む</td></tr>
+      <tr><td><code>import "recipes.asl";</code></td><td>別ファイルを取り込む</td></tr></tbody>
     </table></div>
     <h3>エラー表示の例</h3>
     <p>名前を間違えると、行番号と「もしかして」候補が添えられます。</p>
@@ -332,6 +440,70 @@ say sugarr;</code></pre>
   if(saved==='light'||saved==='dark'){apply(saved);}
   btn.addEventListener('click',function(){
     apply(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+    // 💡 切替のたびにボタンが小さく弾む
+    btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+  });
+  // 🎨 初回表示が終わってから色の遷移を有効にする
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+    document.documentElement.classList.add('theme-anim');
+  });});
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 🧭 スクロールするとヘッダーに影が付く
+  var header=document.querySelector('header'), ticking=false;
+  function onScroll(){
+    header.classList.toggle('scrolled',window.scrollY>8);
+    ticking=false;
+  }
+  window.addEventListener('scroll',function(){
+    if(!ticking){ticking=true;requestAnimationFrame(onScroll);}
+  },{passive:true});
+  onScroll();
+  // 📜 節が画面に入ったら浮かび上がらせる
+  var sections=document.querySelectorAll('main section');
+  if(reduce||!('IntersectionObserver' in window)){
+    sections.forEach(function(sec){sec.classList.add('in');});
+  }else{
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);
+          setTimeout(function(){en.target.classList.add('settled');},1100);}
+      });
+    },{threshold:.08,rootMargin:'0px 0px -6% 0px'});
+    sections.forEach(function(sec){
+      sec.querySelectorAll('.card').forEach(function(card,i){
+        card.style.setProperty('--i',i);
+      });
+      sec.classList.add('reveal');
+      io.observe(sec);
+    });
+  }
+  // 📋 コード例にコピーボタンを付ける
+  document.querySelectorAll('pre').forEach(function(pre){
+    var wrap=document.createElement('div');
+    wrap.className='code-wrap';
+    pre.parentNode.insertBefore(wrap,pre);
+    wrap.appendChild(pre);
+    var copy=document.createElement('button');
+    copy.type='button'; copy.className='copy-btn'; copy.textContent='コピー';
+    copy.setAttribute('aria-label','コードをコピー');
+    copy.addEventListener('click',function(){
+      function done(){
+        copy.textContent='コピー済み ✓'; copy.classList.add('done');
+        setTimeout(function(){copy.textContent='コピー';copy.classList.remove('done');},1600);
+      }
+      var text=pre.innerText;
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done,function(){fallback();});
+      }else{fallback();}
+      function fallback(){
+        var ta=document.createElement('textarea');
+        ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+        document.body.appendChild(ta); ta.select();
+        try{document.execCommand('copy');done();}catch(e){}
+        document.body.removeChild(ta);
+      }
+    });
+    wrap.appendChild(copy);
   });
 })();
 </script>
