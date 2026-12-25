@@ -46,6 +46,38 @@ Types in use: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`.
 - Never commit secrets, tokens, or real operational data.
 - Tests must keep the coverage floor (90%) green.
 
+## Dependencies
+
+- Runtime dependencies are zero. Development and build dependencies
+  are pinned exactly (direct and transitive) in
+  `requirements.lock.txt`; the ranges in `pyproject.toml` stay the
+  declaration of record.
+- CI checks the lock against `pyproject.toml`
+  (`python scripts/check_lock.py`), installs exactly the lock
+  (`python -m pip install -r requirements.lock.txt`), and audits the
+  installed environment with pip-audit via `scripts/verify.py`.
+- Dependabot proposes weekly updates: minor/patch updates are grouped
+  into one PR per ecosystem, major updates arrive as separate PRs and
+  are reviewed one by one. A pip PR may need the lock regenerated
+  (the consistency check fails until it matches).
+- To update, change the range in `pyproject.toml` if needed, then
+  regenerate the lock in a clean virtual environment:
+
+  ```bash
+  python -m venv .venv-lock
+  .venv-lock/bin/pip install --upgrade pip "setuptools>=83,<100"
+  .venv-lock/bin/pip install -e ".[dev]"
+  .venv-lock/bin/pip freeze --exclude-editable
+  ```
+
+  Write the freeze output (plus the `pip==...` line for the pip used)
+  into `requirements.lock.txt`, run `python scripts/check_lock.py`
+  and `python scripts/verify.py`, and commit `pyproject.toml` and
+  `requirements.lock.txt` together.
+- To roll back a dependency update, revert the update commit (both
+  `pyproject.toml` and `requirements.lock.txt`) and reinstall from
+  the lock.
+
 ## Releases
 
 Releases are cut from `main`: bump the version in `pyproject.toml`,

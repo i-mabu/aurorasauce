@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 追加
+
+- 📦 依存関係の安定化（#174）。開発・ビルド依存（直接・間接、pip / setuptools 含む）を `requirements.lock.txt` に完全固定し、CI はロックと `pyproject.toml` の一致検査（`scripts/check_lock.py`）を通してからロックどおりにインストールする形にした。Dependabot を追加し、週次で minor/patch を生態系ごとにグループ化・major は個別 PR とした。更新・戻し手順を CONTRIBUTING（英日）に明記。実行時依存ゼロとバージョン表記は不変
+
 ### 変更
 
 - 📖 README を英日二本立てにした（`README.md` 英語・`README.ja.md` 日本語、冒頭に言語切替リンク）。CONTRIBUTING / SECURITY も英日二本立てにし、陳腐化した版数表記を README から外した（版数は `pyproject.toml` と本ファイルが正本）

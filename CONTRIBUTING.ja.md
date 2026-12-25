@@ -44,6 +44,36 @@ chore: update CI actions
 - 秘密情報、トークン、実運用データをコミットしません。
 - テストのカバレッジ下限（90%）を緑に保ちます。
 
+## 依存関係
+
+- 実行時依存はゼロです。開発・ビルド依存は直接・間接とも
+  `requirements.lock.txt` に完全固定し、範囲の宣言は
+  `pyproject.toml` が正本です。
+- CI はロックと `pyproject.toml` の一致を検査し
+  （`python scripts/check_lock.py`）、ロックどおりにインストールして
+  （`python -m pip install -r requirements.lock.txt`）、
+  `scripts/verify.py` 経由の pip-audit で環境を監査します。
+- Dependabot は週次で更新を提案します。minor/patch は生態系ごとに
+  1 PR へまとめ、major は個別 PR で1件ずつ確認します。pip の PR では
+  ロックの再生成が要る場合があります（一致するまで検査が失敗します）。
+- 更新時は必要なら `pyproject.toml` の範囲を変え、きれいな仮想環境で
+  ロックを再生成します。
+
+  ```bash
+  python -m venv .venv-lock
+  .venv-lock/bin/pip install --upgrade pip "setuptools>=83,<100"
+  .venv-lock/bin/pip install -e ".[dev]"
+  .venv-lock/bin/pip freeze --exclude-editable
+  ```
+
+  freeze の出力（使った pip の `pip==...` 行も加える）を
+  `requirements.lock.txt` へ書き、`python scripts/check_lock.py` と
+  `python scripts/verify.py` を通して、`pyproject.toml` と
+  `requirements.lock.txt` を同じコミットに入れます。
+- 戻す場合は更新コミット（`pyproject.toml` と
+  `requirements.lock.txt` の両方）を revert し、ロックから
+  入れ直します。
+
 ## リリース
 
 リリースは `main` から切ります。`pyproject.toml` のバージョンを上げ、
