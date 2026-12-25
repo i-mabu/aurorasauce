@@ -3350,3 +3350,25 @@
   年代・世紀・千年紀の最初のうるう年
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📁 Phase 169: ファイルとパスの拡充 16
+
+- ✅ `first_sixth_path_parts(パス)` /
+  `second_sixth_path_parts(パス)` /
+  `third_sixth_path_parts(パス)` /
+  `fourth_sixth_path_parts(パス)` /
+  `fifth_sixth_path_parts(パス)` /
+  `sixth_sixth_path_parts(パス)`：6 等分した各部分
+- ✅ `path_parts_not_exactly_length(パス, 境界)` /
+  `count_path_parts_not_exactly_length(パス, 境界)`：
+  ちょうどでない長さの部分とその件数
+- ✅ `shortest_path_part_length(パス)` /
+  `longest_path_part_length(パス)`：
+  最短・最長の部分の長さ
+- ✅ `adjacent_path_part_length_products(パス)`：
+  隣り合う部分の長さの積
+- ✅ `list_files_not_exactly_size(フォルダ, 境界)` /
+  `count_files_not_exactly_size(フォルダ, 境界)`：
+  ちょうどでない大きさの直下ファイルの一覧と件数
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

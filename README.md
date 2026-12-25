@@ -57,7 +57,7 @@ messages are in Japanese.
   conversions (down to parts per quintillion),
   seeded randomness, sorting, set operations,
   date/time (period progress, common years and first leap years),
-  file and path fifths, bound extraction and size bounds,
+  file and path sixths, not-exactly extraction and size bounds,
   JSON / CSV and other data
   formats, regular expressions, hashing and encoding, and statistics
 - **Programs**: splitting code across files (imports), command-line
