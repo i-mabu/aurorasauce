@@ -163,8 +163,9 @@ def test_unterminated_string_is_rejected():
         Lexer('say "Hello').tokenize()
 
 
-def test_unterminated_string_reports_advanced_line():
-    with pytest.raises(SyntaxError, match="line 2"):
+def test_unterminated_string_reports_opening_line():
+    # 📌 複数行にまたがっても、開いた引用符の行を指す。
+    with pytest.raises(SyntaxError, match="line 1"):
         Lexer('say "Hello\nWorld').tokenize()
 
 

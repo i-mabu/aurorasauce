@@ -19,7 +19,11 @@ if not exist .venv\Scripts\python.exe (
   python -m venv .venv
   if errorlevel 1 goto fail_venv
 )
-.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.venv\Scripts\python.exe scripts\check_lock.py
+if errorlevel 1 goto fail_install
+.venv\Scripts\python.exe -m pip install -r requirements.lock.txt
+if errorlevel 1 goto fail_install
+.venv\Scripts\python.exe -m pip install -e . --no-deps --no-build-isolation
 if errorlevel 1 goto fail_install
 
 echo.
@@ -36,7 +40,7 @@ echo ERROR: ステップが失敗しました: 依存関係のインストール
 exit /b 1
 
 :fail_install
-echo ERROR: ステップが失敗しました: 依存関係のインストール (pip install -e ".[dev]") 1>&2
+echo ERROR: ステップが失敗しました: 依存関係のインストール (ロックどおり) 1>&2
 exit /b 1
 
 :fail_verify

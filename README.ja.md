@@ -965,13 +965,32 @@ asl run examples/storage.asl
 asl run examples/distribution.asl
 asl run examples/exchange.asl
 asl run examples/finding.asl
+asl run examples/bracket.asl
+asl run examples/cabinet.asl
+asl run examples/chronicle.asl
+asl run examples/collecting.asl
+asl run examples/dealing.asl
+asl run examples/filtering.asl
+asl run examples/labeling.asl
+asl run examples/naming.asl
+asl run examples/recording.asl
+asl run examples/robustness.asl
+asl run examples/seasons.asl
+asl run examples/selecting.asl
+asl run examples/sequences.asl
+asl run examples/signaling.asl
+asl run examples/trailblazing.asl
+asl run examples/transcribing.asl
+asl run examples/typesetting.asl
+asl run examples/winnowing.asl
 asl repl
 ```
 
 `asl repl` では文を 1 行ずつ入力して実行できます。式だけの入力
 （例: `1 + 2`）は値を表示し、末尾の `;` は省略できます。
 `if` / `repeat` / `recipe` / `try` / `while` の複数行ブロックは閉じ括弧が揃うまで
-読み続け、エラーが出てもセッションは続きます。`:quit`（または
+読み続け、`else` は次の行に書けます（else の無い `if` は空行で
+確定します）。エラーが出てもセッションは続きます。`:quit`（または
 入力の終わり）で終了し、`:help` で使い方を表示します。
 
 ## 🚀 セットアップ

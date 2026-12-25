@@ -7,10 +7,12 @@
 """
 
 import argparse
+import os
 import sys
 from collections.abc import Callable
 
 from . import __version__
+from .ast import IfStatement
 from .evaluator import Evaluator, InputEndedError
 from .lexer import Lexer
 from .parser import Parser
@@ -33,9 +35,14 @@ def run_source_file(
     arguments はファイル名の後ろに書かれたコマンドライン引数で、
     プログラムからは args() で受け取れる。
     """
-    program = Parser(Lexer(_read_source(path)).tokenize()).parse()
+    program = _load_source_file(path)
     # 📚 import の相対パスは、このファイルのあるフォルダを基準にする。
     Evaluator(source_path=path, arguments=arguments).evaluate(program)
+
+
+def _load_source_file(path: str) -> list[object]:
+    """📖 ソースファイルを読んで構文解析まで行う。"""
+    return Parser(Lexer(_read_source(path)).tokenize()).parse()
 
 
 def check_source_file(path: str) -> None:
@@ -163,6 +170,20 @@ def _is_incomplete(source: str) -> bool:
     if depth > 0:
         return True
 
+    # 🔀 else の無い if で終わる入力は、次の行に else が続く
+    # 可能性があるため続きとして読む。空行で確定して実行する。
+    if not source.endswith("\n"):
+        try:
+            program = Parser(tokens, expression_statements=True).parse()
+        except SyntaxError:
+            program = []
+        if (
+            program
+            and isinstance(program[-1], IfStatement)
+            and program[-1].else_branch is None
+        ):
+            return True
+
     # 💡 末尾の EOF を除いた最後のトークンで判定する。
     meaningful = [token for token in tokens if token.type is not TokenType.EOF]
     return bool(meaningful) and meaningful[-1].type in _CONTINUATION_TAILS
@@ -184,6 +205,35 @@ def run_repl(
     print(f"🍅 Aurora Sauce Language {__version__} 対話モード")
     print("文を入力してください。:quit で終了、:help で使い方を表示します。")
 
+    def execute(source: str) -> int | None:
+        # 💬 実行してセッションを終える場合は終了コードを返す。
+        try:
+            program = Parser(
+                Lexer(source).tokenize(), expression_statements=True
+            ).parse()
+            evaluator.evaluate(program)
+        except InputEndedError as error:
+            # 💬 ask の入力が尽きたらセッションも終わらせる。
+            print(f"❌ 実行エラー: {error}", file=sys.stderr)
+            return 0
+        except SyntaxError as error:
+            print(f"❌ 構文エラー: {error}", file=sys.stderr)
+        except RecursionError:
+            print("❌ 入れ子が深すぎます", file=sys.stderr)
+        except KeyboardInterrupt:
+            print("\n❌ 中断しました", file=sys.stderr)
+        except BrokenPipeError:
+            return 1
+        except UnicodeDecodeError:
+            print(
+                "❌ 入力の文字コードが UTF-8 ではありません",
+                file=sys.stderr,
+            )
+            return 1
+        except RuntimeError as error:
+            print(f"❌ 実行エラー: {error}", file=sys.stderr)
+        return None
+
     buffer: list[str] = []
     while True:
         prompt = "...> " if buffer else "asl> "
@@ -191,7 +241,28 @@ def run_repl(
             line = read_line(prompt)
         except EOFError:
             print()
+            if buffer and not _is_incomplete("\n".join(buffer) + "\n"):
+                # 🔀 else 待ちの if は、入力が終わったらそのまま実行する。
+                result = execute("\n".join(buffer))
+                return 0 if result is None else result
+            if buffer:
+                # 💬 閉じていないブロックなどを黙って捨てず、
+                # 未完成の入力として知らせる。
+                print(
+                    "❌ 入力が途中で終わりました"
+                    "（括弧や rescue / else が閉じていません）",
+                    file=sys.stderr,
+                )
+                return 1
             return 0
+        except UnicodeDecodeError:
+            print(
+                "❌ 入力の文字コードが UTF-8 ではありません",
+                file=sys.stderr,
+            )
+            return 1
+        except BrokenPipeError:
+            return 1
         except KeyboardInterrupt:
             # 💬 入力途中の Ctrl-C はその入力を捨て、空の状態での
             # Ctrl-C は終了として扱う。
@@ -208,12 +279,44 @@ def run_repl(
             if command == ":help":
                 print("say \"こんにちは\"; のように文を入力すると実行されます。")
                 print("式だけ（例: 1 + 2）でも値を表示します。';' は省略できます。")
-                print("if / repeat / recipe / try / while は複数行で入力できます。")
+                print(
+                    "if / repeat / recipe / try / while は複数行で入力できます。"
+                    "else の無い if は空行で確定します。"
+                )
                 print('import "recipes.asl"; で別ファイルを取り込めます。')
                 print("args() で起動時の引数をリストとして受け取れます。")
                 print('env("名前") で環境変数を文字列として読み取れます。')
                 print("wait(秒数) で指定した秒数だけ待てます。")
                 print("type_of(値) で型名、is_number(値) などで型を確かめられます。")
+                print(
+                    "push(リスト, 値) / pop(リスト) で末尾の追加と"
+                    "取り出し、even_index_entries / "
+                    "rotate_range_entries / count_values_between で"
+                    "辞書の組の抽出・回転・集計ができます。"
+                )
+                print(
+                    "floor / ceil / asin / acos / atan / atan2 / "
+                    "hypot / degrees / radians / log10 で"
+                    "数値の計算ができます。"
+                )
+                print(
+                    "today() / now() で今日と現在日時、add_days / "
+                    "add_hours / add_minutes / add_seconds / "
+                    "seconds_between / format_date で日時の"
+                    "加減と整形ができます。"
+                )
+                print(
+                    "read_file / write_file / append_file で"
+                    "ファイルの読み書き、file_exists / "
+                    "folder_exists で存在確認、"
+                    "pattern_full_matches で正規表現の全体一致、"
+                    "symmetric_difference でリストの対称差、"
+                    "has_env で環境変数の有無が確かめられます。"
+                )
+                print(
+                    "is_text / is_boolean / is_list / is_dict / "
+                    "is_integer / is_decimal で型を確かめられます。"
+                )
                 print('format("卵は{}個", 3) のように文字列へ値を埋め込めます。')
                 print(
                     'sort(list, "desc") で降順、'
@@ -2305,29 +2408,24 @@ def run_repl(
             if not command:
                 continue
 
+        if (
+            buffer
+            and line.strip() == ":quit"
+            and not _is_incomplete("\n".join(buffer) + "\n")
+        ):
+            # 🔀 else 待ちの if は、終了前にそのまま実行する。
+            result = execute("\n".join(buffer))
+            return 0 if result is None else result
+
         buffer.append(line)
         source = "\n".join(buffer)
         if _is_incomplete(source):
             continue
         buffer = []
 
-        try:
-            program = Parser(
-                Lexer(source).tokenize(), expression_statements=True
-            ).parse()
-            evaluator.evaluate(program)
-        except InputEndedError as error:
-            # 💬 ask の入力が尽きたらセッションも終わらせる。
-            print(f"❌ 実行エラー: {error}", file=sys.stderr)
-            return 0
-        except SyntaxError as error:
-            print(f"❌ 構文エラー: {error}", file=sys.stderr)
-        except RecursionError:
-            print("❌ 入れ子が深すぎます", file=sys.stderr)
-        except KeyboardInterrupt:
-            print("\n❌ 中断しました", file=sys.stderr)
-        except RuntimeError as error:
-            print(f"❌ 実行エラー: {error}", file=sys.stderr)
+        result = execute(source)
+        if result is not None:
+            return result
 
 
 def _configure_streams() -> None:
@@ -2400,15 +2498,24 @@ def main(argv: list[str] | None = None) -> int:
     args = argument_parser.parse_args(argv)
 
     if args.command == "repl":
-        return run_repl(arguments=_program_arguments(args.arguments))
+        try:
+            return run_repl(
+                arguments=_program_arguments(args.arguments)
+            )
+        except BrokenPipeError:
+            return 1
 
     if args.command == "check":
-        return _check_files(args.files)
+        try:
+            return _check_files(args.files)
+        except BrokenPipeError:
+            return 1
 
+    # 📖 読込・構文解析と実行を分ける。実行中の入出力エラーや
+    # ask の入力デコード失敗を、ソースファイルの問題として
+    # 誤って表示しないため。
     try:
-        run_source_file(
-            args.file, arguments=_program_arguments(args.arguments)
-        )
+        program = _load_source_file(args.file)
     except FileNotFoundError:
         return _fail(f"ファイルが見つかりません: {args.file}")
     except IsADirectoryError:
@@ -2420,11 +2527,34 @@ def main(argv: list[str] | None = None) -> int:
     except SyntaxError as error:
         return _fail(f"構文エラー: {error}")
     except RecursionError:
+        return _fail("入れ子が深すぎます")
+
+    try:
+        Evaluator(
+            source_path=args.file,
+            arguments=_program_arguments(args.arguments),
+        ).evaluate(program)
+    except BrokenPipeError:
+        # ⌨️ 出力先が閉じられた（パイプの受け手が終わった）。
+        # 終了時の flush で再度出ないよう標準出力を付け替える。
+        try:
+            devnull = open(os.devnull, "w", encoding="utf-8")
+            sys.stdout = devnull
+        except OSError:
+            pass
+        return 1
+    except UnicodeDecodeError:
+        return _fail("入力の文字コードが UTF-8 ではありません")
+    except SyntaxError as error:
+        return _fail(f"構文エラー: {error}")
+    except RecursionError:
         # 🔁 RuntimeError のサブクラスだが、そのまま出すと英語の
         # "maximum recursion depth exceeded" になってしまう。
         return _fail("入れ子が深すぎます")
     except KeyboardInterrupt:
         return _fail("中断しました")
+    except OSError as error:
+        return _fail(f"実行中に入出力エラーが起きました ({error})")
     except RuntimeError as error:
         return _fail(f"実行エラー: {error}")
 

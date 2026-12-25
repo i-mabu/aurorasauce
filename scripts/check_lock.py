@@ -21,63 +21,142 @@ def normalize(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-# 📌 版の数値タプル化
-def version_tuple(version: str) -> tuple[int, ...]:
-    """版文字列を比較用の数値タプルへ変換する（前置きの数字部分のみ）。"""
-    parts = []
-    for piece in version.split("."):
-        match = re.match(r"\d+", piece)
-        parts.append(int(match.group()) if match else 0)
-    return tuple(parts)
+# 📌 版の比較キー化（PEP 440 の要点）
+_PRE_ORDER = {"a": 0, "alpha": 0, "b": 1, "beta": 1, "c": 2, "rc": 2,
+              "pre": 2, "preview": 2}
+
+
+def _version_key(version: str) -> tuple:
+    """版文字列を PEP 440 の順序で比べられるキーへ変換する。
+
+    epoch、release、pre / post / dev、local の順に見る。
+    解釈できない形は ValueError にする。
+    """
+    text = version.strip().lower()
+    epoch = 0
+    if "!" in text:
+        epoch_text, text = text.split("!", 1)
+        epoch = int(epoch_text)
+    local: tuple = ()
+    if "+" in text:
+        text, local_text = text.split("+", 1)
+        local = tuple(
+            (0, int(piece), "") if piece.isdigit() else (1, 0, piece)
+            for piece in re.split(r"[._-]", local_text)
+        )
+    match = re.fullmatch(
+        r"(\d+(?:\.\d+)*)"
+        r"(?:[-_.]?(a|alpha|b|beta|c|rc|pre|preview)[-_.]?(\d*))?"
+        r"(?:[-_.]?post[-_.]?(\d*))?"
+        r"(?:[-_.]?dev[-_.]?(\d*))?",
+        text,
+    )
+    if match is None:
+        raise ValueError(f"解釈できない版: {version}")
+    release = tuple(int(piece) for piece in match.group(1).split("."))
+    while release and release[-1] == 0:
+        release = release[:-1]
+    pre_label, pre_num, post_num, dev_num = match.groups()[1:]
+    if pre_label is None and post_num is None and dev_num is not None:
+        pre_key: tuple = (-1, 0)  # 1.0.dev1 は 1.0a1 より前
+    elif pre_label is None:
+        pre_key = (3, 0)  # 通常版は pre 版より後
+    else:
+        pre_key = (_PRE_ORDER[pre_label], int(pre_num or 0))
+    post_key = -1 if post_num is None else int(post_num or 0)
+    dev_key = (1, 0) if dev_num is None else (0, int(dev_num or 0))
+    return (epoch, release, pre_key, post_key, dev_key, local)
+
+
+def _release_prefix(version: str, width: int) -> tuple[int, ...]:
+    """版の release 部分の先頭 width 個（足りない分は 0）。"""
+    text = version.strip().lower().split("!", 1)[-1]
+    match = re.match(r"\d+(?:\.\d+)*", text)
+    release = (
+        tuple(int(piece) for piece in match.group().split("."))
+        if match
+        else ()
+    )
+    return release[:width] + (0,) * max(0, width - len(release))
 
 
 # 📌 範囲指定への適合判定
 def satisfies(version: str, specifiers: str) -> bool:
-    """固定版がカンマ区切りの範囲指定（>=, <=, >, <, ==, ~=）に合うか判定する。"""
-    locked = version_tuple(version)
+    """固定版がカンマ区切りの範囲指定に合うか判定する（PEP 440）。"""
+    try:
+        locked = _version_key(version)
+    except ValueError:
+        return False
     for spec in specifiers.split(","):
         spec = spec.strip()
         if not spec:
             continue
-        match = re.match(r"(>=|<=|==|~=|>|<)\s*(.+)", spec)
+        match = re.match(r"(>=|<=|==|!=|~=|>|<)\s*(.+)", spec)
         if match is None:
             return False
-        operator, target = match.group(1), version_tuple(match.group(2).strip())
-        width = max(len(locked), len(target))
-        left = locked + (0,) * (width - len(locked))
-        right = target + (0,) * (width - len(target))
-        if operator == ">=" and not left >= right:
+        operator, target_text = match.group(1), match.group(2).strip()
+        if operator in ("==", "!=") and target_text.endswith(".*"):
+            base = target_text[:-2]
+            width = len(base.split("."))
+            matched = _release_prefix(version, width) == _release_prefix(
+                base, width
+            )
+            if matched != (operator == "=="):
+                return False
+            continue
+        try:
+            target = _version_key(target_text)
+        except ValueError:
             return False
-        if operator == "<=" and not left <= right:
+        if operator == ">=" and not locked >= target:
             return False
-        if operator == ">" and not left > right:
+        if operator == "<=" and not locked <= target:
             return False
-        if operator == "<" and not left < right:
+        if operator == ">" and not locked > target:
             return False
-        if operator == "==" and not left == right:
+        if operator == "<" and not locked < target:
             return False
-        if operator == "~=" and not (left >= right and left[:-1] == right[:-1]):
+        if operator == "==" and not locked == target:
             return False
+        if operator == "!=" and not locked != target:
+            return False
+        if operator == "~=":
+            # 📌 ~=2 は >=2 かつ ==2.*、~=2.2 は >=2.2 かつ ==2.*
+            if locked < target:
+                return False
+            width = len(target_text.split(".")) - 1
+            if width > 0 and _release_prefix(version, width) != _release_prefix(
+                target_text, width
+            ):
+                return False
     return True
 
 
 # 📌 ロックファイルの読み取り
 def parse_lock(text: str) -> tuple[dict[str, str], list[str]]:
-    """ロック本文から {正規化名: 版} と問題一覧を返す。"""
+    """ロック本文から {正規化名: 版} と問題一覧を返す。
+
+    環境マーカー付きの固定（Windows 専用依存など）と、行末の
+    コメントを認める。同じ名前でもマーカーが違えば別に数える。
+    """
     locked: dict[str, str] = {}
     problems: list[str] = []
+    seen: set[tuple[str, str]] = set()
     for line in text.splitlines():
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
-        match = re.match(r"^([^=<>~!\s]+)==([^\s;]+)$", stripped)
+        body = re.split(r"\s+#", stripped, maxsplit=1)[0].strip()
+        match = re.match(r"^([^=<>~!\s;]+)==([^\s;]+)(?:\s*;\s*(.+))?$", body)
         if match is None:
             problems.append(f"完全固定でない行: {stripped}")
             continue
         name = normalize(match.group(1))
-        if name in locked:
+        marker = (match.group(3) or "").strip()
+        if (name, marker) in seen:
             problems.append(f"重複した固定: {match.group(1)}")
-        locked[name] = match.group(2)
+        seen.add((name, marker))
+        locked.setdefault(name, match.group(2))
     return locked, problems
 
 

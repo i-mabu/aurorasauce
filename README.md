@@ -92,8 +92,9 @@ defined names when there are any (for example, `sugarr` suggests
 In `asl repl`, enter one statement at a time. A bare expression such
 as `1 + 2` prints its value, the trailing `;` may be omitted,
 multi-line blocks (`if` / `repeat` / `recipe` / `try` / `while`) are
-read until the closing brace, and the session continues after an
-error. `:quit` (or end of input) exits; `:help` shows usage.
+read until the closing brace, `else` may start on the next line (an
+`if` without `else` is confirmed with a blank line), and the session
+continues after an error. `:quit` (or end of input) exits; `:help` shows usage.
 
 ## 🚀 Setup
 

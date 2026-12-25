@@ -76,7 +76,7 @@ class Lexer:
             char = self.source[self.pos]
 
             if char.isspace():
-                if char == "\n":
+                if char in "\n\u2028\u2029\u0085":
                     self.line += 1
                 self.pos += 1
                 continue
@@ -130,7 +130,10 @@ class Lexer:
 
     def _skip_to_line_end(self) -> None:
         # 🔧 改行そのものは消費しない（行番号の加算を空白処理に任せる）。
-        while self.pos < len(self.source) and self.source[self.pos] != "\n":
+        while (
+            self.pos < len(self.source)
+            and self.source[self.pos] not in "\n\u2028\u2029\u0085"
+        ):
             self.pos += 1
 
     def _read_word(self) -> str:
@@ -166,6 +169,7 @@ class Lexer:
         return Token(TokenType.NUMBER, self.source[start : self.pos], self.line)
 
     def _read_string(self) -> Token:
+        start_line = self.line
         self.pos += 1  # 開く引用符を読み飛ばす
         start = self.pos
 
@@ -174,9 +178,9 @@ class Lexer:
             if char == '"':
                 text = self.source[start : self.pos]
                 self.pos += 1
-                return Token(TokenType.STRING, text, self.line)
-            if char == "\n":
+                return Token(TokenType.STRING, text, start_line)
+            if char in "\n\u2028\u2029\u0085":
                 self.line += 1
             self.pos += 1
 
-        raise SyntaxError(f"line {self.line}: unterminated string")
+        raise SyntaxError(f"line {start_line}: unterminated string")

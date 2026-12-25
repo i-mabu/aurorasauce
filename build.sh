@@ -23,7 +23,9 @@ step "1/2 依存関係のインストール"
 if [ ! -x .venv/bin/python ]; then
   python3 -m venv .venv || fail "依存関係のインストール (.venv の作成)"
 fi
-.venv/bin/python -m pip install -e ".[dev]" || fail "依存関係のインストール (pip install -e \".[dev]\")"
+.venv/bin/python scripts/check_lock.py || fail "依存関係のインストール (ロック一致検査)"
+.venv/bin/python -m pip install -r requirements.lock.txt || fail "依存関係のインストール (ロックどおり)"
+.venv/bin/python -m pip install -e . --no-deps --no-build-isolation || fail "依存関係のインストール (本体)"
 
 step "2/2 一括検証 (scripts/verify.py)"
 .venv/bin/python scripts/verify.py || fail "一括検証 (scripts/verify.py)"
