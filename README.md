@@ -52,9 +52,9 @@ messages are in Japanese.
   examples: string handling (sixths, exact-length words and lines,
   adjacent length sums and differences), formatting,
   numeric conversion,
-  rounding and math, integer sequences (figurate and powerful
-  numbers, Hofstadter Q, integer partitions) and ratio
-  conversions (down to parts per quintillion),
+  rounding and math, integer sequences (figurate and Kaprekar
+  numbers, derangements, Euler up/down numbers) and ratio
+  conversions (down to parts per sextillion),
   seeded randomness, sorting, set operations,
   date/time (period progress, common years and first leap years),
   file and path sixths, not-exactly extraction and size bounds,

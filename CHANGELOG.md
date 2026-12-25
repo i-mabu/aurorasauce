@@ -4,12 +4,17 @@
 
 ## [Unreleased]
 
+## v2.67.0（2026-12-25）
+
 ### 追加
 
+- 🔢 整数と割合の拡充 14（Phase 170）：判定は `is_henicosagonal_number(整数)` で二十一角数か（0 と 1 も `true`、負の数は `false`）、`is_docosagonal_number(整数)` で二十二角数か（0 と 1 も `true`、負の数は `false`）、`is_kaprekar_number(整数)` でカプレカ数か（2 乗を途中で分けて足すと元の数に戻る数。1、9、45、55、99、297 は `true`、10、46、0 以下は `false`。右側が 0 の分け方は数えない）が分かります。数列は `henicosagonal_number(整数)` で二十一角数（0 番目は 0）、`docosagonal_number(整数)` で二十二角数（0 番目は 0）、`decagonal_pyramidal_number(整数)` で十角数を積み重ねた十角錐数（0 番目は 0）が求められます（いずれも 0 から 1000000 まで）。`derangement_number(整数)` で完全順列の数（0 番目は 1、1 番目は 0。0 から 10000 まで）、`euler_up_down_number(整数)` でオイラー上下数（0 番目は 1。0 から 1000 まで）が求められます。割合は `ratio_to_parts_per_sextillion(比)` / `parts_per_sextillion_to_ratio(値)` で比と parts per sextillion（10 垓分の 1 単位。比 0.00000000000000000125 は 1250）、`percent_to_parts_per_sextillion(割合)` / `parts_per_sextillion_to_percent(値)` で割合と parts per sextillion（0.000000000000000125% は 1250）を変換でき、`fraction_to_parts_per_sextillion(分子, 分母)` で分数を parts per sextillion へ直せます（1/800000000000000000 は 1250。分母に 0 は渡せない）。整数まわりは整数値の小数も受け付け、割合まわりは有限の数値だけを扱います。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#176）
+- 🧪 サンプル `examples/permuting.asl` を追加
 - 📦 依存関係の安定化（#174）。開発・ビルド依存（直接・間接、pip / setuptools 含む）を `requirements.lock.txt` に完全固定し、CI はロックと `pyproject.toml` の一致検査（`scripts/check_lock.py`）を通してからロックどおりにインストールする形にした。Dependabot を追加し、週次で minor/patch を生態系ごとにグループ化・major は個別 PR とした。更新・戻し手順を CONTRIBUTING（英日）に明記。実行時依存ゼロとバージョン表記は不変
 
 ### 変更
 
+- 🔢 バージョンを `2.66.0` から `2.67.0` に更新（`asl --version` の表示も `asl 2.67.0` になる）
 - 📖 README を英日二本立てにした（`README.md` 英語・`README.ja.md` 日本語、冒頭に言語切替リンク）。CONTRIBUTING / SECURITY も英日二本立てにし、陳腐化した版数表記を README から外した（版数は `pyproject.toml` と本ファイルが正本）
 
 ### 修正

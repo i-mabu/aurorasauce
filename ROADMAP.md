@@ -3372,3 +3372,23 @@
   ちょうどでない大きさの直下ファイルの一覧と件数
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔢 Phase 170: 整数と割合の拡充 14
+
+- ✅ `is_henicosagonal_number(整数)` /
+  `is_docosagonal_number(整数)` /
+  `is_kaprekar_number(整数)`：二十一角数・二十二角数・
+  カプレカ数の判定
+- ✅ `henicosagonal_number(整数)` /
+  `docosagonal_number(整数)` /
+  `decagonal_pyramidal_number(整数)` /
+  `derangement_number(整数)` /
+  `euler_up_down_number(整数)`：数列の値
+- ✅ `ratio_to_parts_per_sextillion(比)` /
+  `parts_per_sextillion_to_ratio(値)` /
+  `percent_to_parts_per_sextillion(割合)` /
+  `parts_per_sextillion_to_percent(値)` /
+  `fraction_to_parts_per_sextillion(分子, 分母)`：
+  比・割合・分数と parts per sextillion の変換
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
