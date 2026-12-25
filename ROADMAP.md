@@ -3123,3 +3123,26 @@
   隣り合う値の大きい方・小さい方と平均
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔤 Phase 159: 文字列の拡充 14
+
+- ✅ `first_quarter_chars(文字列)` /
+  `second_quarter_chars(文字列)` /
+  `third_quarter_chars(文字列)` /
+  `fourth_quarter_chars(文字列)`：
+  4 等分の文字の抽出
+- ✅ `count_words_at_least_length(文字列, 境界)` /
+  `count_words_at_most_length(文字列, 境界)`：
+  長さが境界以上・以下の単語の件数
+- ✅ `words_longer_than(文字列, 境界)` /
+  `words_shorter_than(文字列, 境界)`：
+  境界より長い・短い単語
+- ✅ `adjacent_word_length_maxima(文字列)` /
+  `adjacent_word_length_minima(文字列)` /
+  `adjacent_word_length_averages(文字列)`：
+  隣り合う単語の長さの大きい方・小さい方と平均
+- ✅ `chars_above(文字列, 境界)` /
+  `chars_below(文字列, 境界)`：
+  境界より上・下の文字
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
