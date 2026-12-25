@@ -176,6 +176,10 @@ class AslRuntimeError(RuntimeError):
     エラー境界（日本語表示＋終了コード 1）はそのまま働く。
     """
 
+    # 📚 エラーの発生源（ファイル名）が確定済みかどうか。
+    # import の包み直しで別のファイル名に化けるのを防ぐ。
+    source_attributed = False
+
 
 class InputEndedError(AslRuntimeError):
     """ask の入力が終わっていた（EOF）ことを表す実行エラー。
@@ -214,14 +218,30 @@ class Environment:
             names.extend(self.parent.names())
         return names
 
-    def define(self, name: str, value: object, line: int) -> None:
+    def check_define(self, name: str, line: int) -> None:
         # 🍳 同じスコープでの再宣言だけを弾く。レシピ内で外と同名の
         # 材料を用意するのは、ローカルで隠す形として認める。
+        # 右辺を評価する前に呼ぶ（ask の入力を無駄に消費しないため）。
         if name in self.bindings:
             raise AslRuntimeError(
                 f"line {line}: 変数 '{name}' はすでに定義されています"
             )
+
+    def define(self, name: str, value: object, line: int) -> None:
+        self.check_define(name, line)
         self.bindings[name] = value
+
+    def check_assign(self, name: str, line: int) -> None:
+        # 💡 代入先が無い場合は右辺を評価する前に弾く
+        # （ask の入力や副作用を無駄にしないため）。
+        if name in self.bindings:
+            return
+        if self.parent is not None and name in self.parent.bindings:
+            return
+        raise AslRuntimeError(
+            f"line {line}: 変数 '{name}' は定義されていません"
+            f"{_suggestion(name, self.names())}"
+        )
 
     def assign(self, name: str, value: object, line: int) -> None:
         if name in self.bindings:
@@ -4311,6 +4331,13 @@ _URL_SAFE = frozenset(
 )
 
 
+def _path_suffix(path: Path) -> str:
+    # 📁 Python 3.14 では「memo.」の suffix が「.」になるため、
+    # 末尾の点だけの場合は拡張子なしとしてそろえる。
+    suffix = path.suffix
+    return "" if suffix == "." else suffix
+
+
 def _is_number(value: object) -> bool:
     # 🔧 bool は数値として数えない（True を 1 として計算させない）。
     return isinstance(value, (int, float)) and not isinstance(value, bool)
@@ -4364,10 +4391,12 @@ class Evaluator:
         main_path = (
             None if source_path is None else Path(source_path).resolve()
         )
-        self._import_stack: list[Path] = (
-            [] if main_path is None else [main_path]
+        self._import_stack: list[tuple[Path, tuple]] = (
+            []
+            if main_path is None
+            else [(main_path, self._file_identity(main_path))]
         )
-        self._imported: set[Path] = set()
+        self._imported: set[tuple] = set()
         self._dir_stack: list[Path] = (
             [] if main_path is None else [main_path.parent]
         )
@@ -4405,6 +4434,7 @@ class Evaluator:
             print(f"AURORA: {self._display(value)}")
             return
         if isinstance(statement, AddStatement):
+            env.check_define(statement.name, statement.line)
             env.define(
                 statement.name,
                 self._value(statement.expression, env),
@@ -4412,6 +4442,7 @@ class Evaluator:
             )
             return
         if isinstance(statement, AssignStatement):
+            env.check_assign(statement.name, statement.line)
             env.assign(
                 statement.name,
                 self._value(statement.expression, env),
@@ -4439,7 +4470,17 @@ class Evaluator:
             # （ask の入力を無駄に消費しないため）。辞書は無いキーへの
             # 代入で新しい組が増え、あるキーでは値だけが変わる。
             assert isinstance(target, (list, dict))
-            target[index] = self._value(statement.expression, env)
+            value = self._value(statement.expression, env)
+            if isinstance(target, list) and not (
+                isinstance(index, int) and 0 <= index < len(target)
+            ):
+                # 🧺 右辺の評価中の副作用でリストが縮んだ場合。
+                # 確認済みの添字が無効になっているので日本語エラーにする。
+                raise AslRuntimeError(
+                    f"line {statement.line}: 添字 {index} は範囲外です"
+                    f"（要素は {len(target)} 個です）"
+                )
+            target[index] = value
             return
         if isinstance(statement, IfStatement):
             self._execute_if(statement, env)
@@ -4529,20 +4570,29 @@ class Evaluator:
             raise AslRuntimeError(
                 f"line {line}: import のファイル名は空にできません"
             )
+        if "\x00" in statement.path:
+            raise AslRuntimeError(
+                f"line {line}: import のパスに使えない文字が"
+                "含まれています"
+            )
         candidate = Path(statement.path)
-        if not candidate.suffix:
-            # 📚 拡張子を省略したら .asl を補う。
+        if not _path_suffix(candidate) and candidate.name not in ("", ".", ".."):
+            # 📚 拡張子を省略したら .asl を補う。ルートや
+            # 「.」「..」はファイル名が無いので補わず、後の
+            # ディレクトリ判定で日本語エラーにする。
             candidate = candidate.with_suffix(".asl")
         base = self._dir_stack[-1] if self._dir_stack else Path.cwd()
         resolved = (
             candidate if candidate.is_absolute() else base / candidate
         ).resolve()
-        if resolved in self._imported:
+        identity = self._file_identity(resolved)
+        if identity in self._imported:
             # 📚 同じファイルは 1 回だけ取り込む（2 回目は何もしない）。
+            # ハードリンクや大文字小文字違いの表記でも実体で見る。
             return
-        if resolved in self._import_stack:
+        if identity in [item[1] for item in self._import_stack]:
             chain = " → ".join(
-                [path.name for path in self._import_stack]
+                [path.name for path, _ in self._import_stack]
                 + [resolved.name]
             )
             raise AslRuntimeError(
@@ -4589,24 +4639,65 @@ class Evaluator:
             raise SyntaxError(
                 self._with_source(str(error), display)
             ) from None
-        self._import_stack.append(resolved)
+        self._import_stack.append((resolved, identity))
         self._dir_stack.append(resolved.parent)
         self._source_stack.append(display)
+        # 📚 失敗したら、途中まで定義された変数・レシピと
+        # 入れ子で取り込み済みになった記録を戻す。直してから
+        # もう一度取り込めるようにするため（リストの中身への
+        # 書き換えのような参照先の変更までは戻せない）。
+        saved_bindings = dict(env.bindings)
+        saved_recipes = dict(self.recipes)
+        saved_sources = dict(self._recipe_sources)
+        saved_imported = set(self._imported)
         try:
             self._execute_all(program, env)
         except AslRuntimeError as error:
+            env.bindings.clear()
+            env.bindings.update(saved_bindings)
+            self.recipes.clear()
+            self.recipes.update(saved_recipes)
+            self._recipe_sources.clear()
+            self._recipe_sources.update(saved_sources)
+            self._imported.clear()
+            self._imported.update(saved_imported)
             # 📚 実行エラーもファイル名付きにする。入力終了などの
             # 種類は保つ（対話モードの終了判定に使うため）。
-            raise type(error)(
+            # すでに発生源が確定しているエラー（本体定義レシピの
+            # 中で起きたものなど）は上書きしない。
+            if error.source_attributed:
+                raise
+            wrapped = type(error)(
                 self._with_source(str(error), display)
-            ) from None
+            )
+            wrapped.source_attributed = True
+            raise wrapped from None
+        except BaseException:
+            env.bindings.clear()
+            env.bindings.update(saved_bindings)
+            self.recipes.clear()
+            self.recipes.update(saved_recipes)
+            self._recipe_sources.clear()
+            self._recipe_sources.update(saved_sources)
+            self._imported.clear()
+            self._imported.update(saved_imported)
+            raise
         finally:
             self._import_stack.pop()
             self._dir_stack.pop()
             self._source_stack.pop()
         # 📚 成功したときだけ取り込み済みにする。失敗した場合は
         # 直してからもう一度取り込める（対話モードでも同じ）。
-        self._imported.add(resolved)
+        self._imported.add(identity)
+
+    @staticmethod
+    def _file_identity(path: Path) -> tuple:
+        """📚 ファイルの実体の識別子（無ければ解決済みパス）。"""
+        try:
+            stat = path.stat()
+        except OSError:
+            return ("path", str(path))
+        return ("inode", stat.st_dev, stat.st_ino)
 
     @staticmethod
     def _display_path(resolved: Path) -> str:
@@ -4645,7 +4736,23 @@ class Evaluator:
     def _call(self, call: CallExpr, env: Environment) -> object:
         recipe = self.recipes.get(call.name)
         if recipe is None and call.name in _BUILTIN_ARITY:
-            return self._builtin(call, env)
+            try:
+                return self._builtin(call, env)
+            except OverflowError:
+                # 🔢 巨大な整数を C の long や float へ変換する
+                # 組み込み（日付・乱数など）のあふれを、行番号付き
+                # 日本語エラーへそろえる（トレースバックにしない）。
+                raise AslRuntimeError(
+                    f"line {call.line}: 計算結果が大きすぎます"
+                ) from None
+            except ValueError as error:
+                # 🔢 巨大な整数の文字列化の上限超過も同じ扱いにする。
+                if "Exceeds the limit" not in str(error):
+                    raise
+                raise AslRuntimeError(
+                    f"line {call.line}: 桁数が大きすぎて表示できません"
+                    "（4300 桁を超える整数です）"
+                ) from None
         if recipe is None:
             raise AslRuntimeError(
                 f"line {call.line}: "
@@ -4668,11 +4775,15 @@ class Evaluator:
         except AslRuntimeError as error:
             # 📚 取り込んだファイルのレシピで起きたエラーは、その
             # ファイル名と行番号で示す（呼び出し元の try でも同じ）。
-            raise type(error)(
+            # 本体定義のレシピは行番号のみが正しく、呼び出し元の
+            # import 先ファイル名で上書きされないよう印を付ける。
+            wrapped = type(error)(
                 self._with_source(
                     str(error), self._recipe_sources.get(call.name)
                 )
-            ) from None
+            )
+            wrapped.source_attributed = True
+            raise wrapped from None
         except (_BreakSignal, _ContinueSignal) as signal:
             # 🔁 レシピの中の break / continue は、呼び出し元の
             # 繰り返しには効かない（Parser が弾く形の保険）。
@@ -4762,8 +4873,17 @@ class Evaluator:
             return target.pop()
         if name in _FILE_BUILTINS:
             result = self._file_builtin(name, values, line)
-            if name in ("read_file", "read_lines"):
-                # 📁 ファイルの中身はそのまま返す。
+            if name in (
+                "read_file",
+                "read_lines",
+                "write_file",
+                "append_file",
+                "write_lines",
+                "append_lines",
+                "append_line",
+            ):
+                # 📁 ファイルの中身と書いた内容はそのまま返す
+                # （パスの区切りとして書き換えない）。
                 return result
             # 📁 パスの文字列は OS によらず「/」区切りで返す
             # （Windows の「\\」もそろえる。入力はどちらでも読める）。
@@ -7231,7 +7351,9 @@ class Evaluator:
                 return "文字列"
             if isinstance(value, list):
                 return "リスト"
-            return "辞書"
+            if isinstance(value, dict):
+                return "辞書"
+            return "なし"
         if name == "is_number":
             return _is_number(value)
         if name == "is_text":
@@ -7242,7 +7364,9 @@ class Evaluator:
             return isinstance(value, list)
         if name == "is_dict":
             return isinstance(value, dict)
-        if not _is_number(value) or not math.isfinite(value):
+        if not _is_number(value) or (
+            isinstance(value, float) and not math.isfinite(value)
+        ):
             return False
         integral = isinstance(value, int) or value.is_integer()
         return integral if name == "is_integer" else not integral
@@ -7254,7 +7378,9 @@ class Evaluator:
         # 負の数・上限（3600 秒）超え・数値でない値は行番号付き
         # 日本語エラーで、try / rescue で受け止められる。
         # 待っている間の Ctrl-C は中断としてそのまま外へ出す。
-        if not _is_number(value) or not math.isfinite(value):
+        if not _is_number(value) or (
+            isinstance(value, float) and not math.isfinite(value)
+        ):
             raise AslRuntimeError(
                 f"line {line}: wait の秒数は数値で書いてください"
             )
@@ -22459,6 +22585,10 @@ class Evaluator:
     def _normalize_path_result(cls, result: object) -> object:
         # 📁 パス結果の区切りを「/」にそろえる（リストの中も）。
         if isinstance(result, str):
+            if os.name != "nt":
+                # 📁 POSIX では「\\」は区切りではなく名前の一部
+                # なので、そのまま返す。
+                return result
             # 📁 Windows の拡張パス接頭辞（\\?\）も取り除く。
             return result.replace("\\", "/").removeprefix("//?/")
         if isinstance(result, list):
@@ -22507,13 +22637,13 @@ class Evaluator:
             if name == "path_extension":
                 # 📁 拡張子は点なしで返す。隠しファイルの先頭の
                 # 点や末尾の点は拡張子として扱わない。
-                return target.suffix.removeprefix(".")
+                return _path_suffix(target).removeprefix(".")
             if name == "path_stem":
                 # 📁 末尾の点だけの名前は点を取り除く
                 # （"memo." は "memo"）。隠しファイルの先頭の
                 # 点は名前の一部として残す。
                 if (
-                    not target.suffix
+                    not _path_suffix(target)
                     and target.name.endswith(".")
                     and target.name not in (".", "..")
                 ):
@@ -22677,9 +22807,17 @@ class Evaluator:
         ):
             return self._path_expansion15(name, values, line)
         if name in ("current_folder", "home_folder"):
-            return str(
-                Path.cwd() if name == "current_folder" else Path.home()
-            )
+            try:
+                return str(
+                    Path.cwd()
+                    if name == "current_folder"
+                    else Path.home()
+                )
+            except (OSError, RuntimeError) as error:
+                raise AslRuntimeError(
+                    f"line {line}: {name} のフォルダを"
+                    f"確かめられません ({error})"
+                ) from None
         if name in (
             "is_valid_file_name",
             "ensure_extension",
@@ -22770,7 +22908,7 @@ class Evaluator:
                 }
                 return (
                     path.is_file()
-                    and path.suffix.lower() in extensions
+                    and _path_suffix(path).lower() in extensions
                 )
             return os.access(path, os.X_OK)
         if name == "is_broken_symlink":
@@ -22883,7 +23021,11 @@ class Evaluator:
             return self._delete_folder(path, path_text, line)
         if name == "file_modified":
             self._require_file(
-                path, path_text, line, "更新日時を読めません"
+                path,
+                path_text,
+                line,
+                "更新日時を読めません",
+                follow_symlink=True,
             )
             try:
                 moment = datetime.datetime.fromtimestamp(
@@ -22909,7 +23051,10 @@ class Evaluator:
                 ) from None
             return path_text
         if name == "file_size":
-            self._require_file(path, path_text, line, "大きさを読めません")
+            self._require_file(
+                path, path_text, line, "大きさを読めません",
+                follow_symlink=True,
+            )
             try:
                 return path.stat().st_size
             except OSError as error:
@@ -22927,7 +23072,7 @@ class Evaluator:
                     f"line {line}: {self._file_error('読めません', path_text, error)}"
                 ) from None
             try:
-                text = data.decode("utf-8")
+                text = data.decode("utf-8-sig")
             except UnicodeDecodeError:
                 raise AslRuntimeError(
                     f"line {line}: ファイルの文字コードが "
@@ -23071,6 +23216,15 @@ class Evaluator:
             )
         try:
             path.mkdir()
+        except FileExistsError:
+            # 📁 確認と作成の間に別プロセスがフォルダを作った
+            # 場合は、すでにフォルダがある形として成功にする。
+            if path.is_dir() and not path.is_symlink():
+                return path_text
+            raise AslRuntimeError(
+                f"line {line}: フォルダを作れません"
+                f"（同じ名前のファイルがあります）: {path_text}"
+            ) from None
         except OSError as error:
             raise AslRuntimeError(
                 f"line {line}: "
@@ -23153,7 +23307,11 @@ class Evaluator:
         try:
             path.rmdir()
         except OSError as error:
-            if isinstance(error, OSError) and any(path.iterdir()):
+            try:
+                has_entries = any(path.iterdir())
+            except OSError:
+                has_entries = False
+            if has_entries:
                 raise AslRuntimeError(
                     f"line {line}: フォルダを削除できません"
                     f"（中身があります）: {path_text}"
@@ -23167,7 +23325,7 @@ class Evaluator:
     # 📁 入れ子のファイル一覧（Phase 40）。指定フォルダからの
     # 相対パスを文字コード順に並べて返す。隠しファイルも含み、
     # フォルダへのリンクはたどらない（輪にならないため）。
-    # リンク自体はファイルとして数える。件数は上限まで。
+    # 件数は上限まで。
     def _list_files_recursive(
         self, path: Path, path_text: str, line: int
     ) -> list[str]:
@@ -23269,7 +23427,7 @@ class Evaluator:
         # 📁 末尾の点だけの名前は path_stem と同じく点を取り除く。
         stem = target.stem
         if (
-            not target.suffix
+            not _path_suffix(target)
             and target.name.endswith(".")
             and target.name not in (".", "..")
         ):
@@ -23337,12 +23495,13 @@ class Evaluator:
             return [
                 suffix.removeprefix(".")
                 for suffix in target.suffixes
+                if suffix != "."
             ]
         if name == "strip_extensions":
             if not target.name or target.name in (".", ".."):
                 return target_text
             stripped = target
-            while stripped.suffix:
+            while _path_suffix(stripped):
                 stripped = stripped.with_suffix("")
             if (
                 stripped.name.endswith(".")
@@ -23364,7 +23523,7 @@ class Evaluator:
             )
         if name == "has_extension":
             if len(values) == 1:
-                return bool(target.suffix)
+                return bool(_path_suffix(target))
             extension = values[1]
             if not isinstance(extension, str):
                 raise AslRuntimeError(
@@ -23381,7 +23540,7 @@ class Evaluator:
                     f"line {line}: has_extension の拡張子に"
                     "区切りや点や空白は入れられません"
                 )
-            return target.suffix == f".{extension}"
+            return _path_suffix(target) == f".{extension}"
         if name in ("is_same_path", "is_path_inside", "common_path"):
             other_text = self._require_path(values[1], line, name)
             other_normalized = os.path.normpath(other_text)
@@ -23469,7 +23628,7 @@ class Evaluator:
                 "名前が必要です"
             )
         stem = target.stem
-        extension = target.suffix
+        extension = _path_suffix(target)
         if (
             not extension
             and target.name.endswith(".")
@@ -23724,10 +23883,19 @@ class Evaluator:
         target_text = self._require_path(values[0], line, name)
         target = Path(target_text)
         if name == "expand_home_path":
-            if target_text == "~":
-                return str(Path.home())
-            if target_text.startswith(("~/", "~\\")):
-                return str(Path(Path.home(), target_text[2:]))
+            if target_text == "~" or target_text.startswith(
+                ("~/", "~\\")
+            ):
+                try:
+                    home = Path.home()
+                except (OSError, RuntimeError) as error:
+                    raise AslRuntimeError(
+                        f"line {line}: ホームフォルダを"
+                        f"確かめられません ({error})"
+                    ) from None
+                if target_text == "~":
+                    return str(home)
+                return str(Path(home, target_text[2:]))
             if target_text.startswith("~"):
                 raise AslRuntimeError(
                     f"line {line}: expand_home_path は先頭の"
@@ -23742,7 +23910,7 @@ class Evaluator:
         parent = str(target.parent)
         if name == "ensure_extension":
             extension = self._require_extension(values[1], line, name)
-            if target.suffix == f".{extension}":
+            if _path_suffix(target) == f".{extension}":
                 return target_text
             base = target_text
             if target.name.endswith("."):
@@ -23751,7 +23919,7 @@ class Evaluator:
         if name == "remove_extension":
             stem = target.stem
             if (
-                not target.suffix
+                not _path_suffix(target)
                 and target.name.endswith(".")
                 and target.name not in (".", "..")
             ):
@@ -23780,7 +23948,7 @@ class Evaluator:
                 f"line {line}: with_path_stem の名前に"
                 "区切りは入れられません"
             )
-        suffix = target.suffix
+        suffix = _path_suffix(target)
         if (
             not suffix
             and target.name.endswith(".")
@@ -23830,7 +23998,7 @@ class Evaluator:
             for entry in entries
             if entry.is_file()
             and not entry.is_symlink()
-            and entry.suffix == f".{extension}"
+            and _path_suffix(entry) == f".{extension}"
         )
 
     # 📁 名前の安全化とパス文字列の変換（Phase 84）。
@@ -23885,7 +24053,13 @@ class Evaluator:
             if not target.is_absolute():
                 return target_text
             normalized = Path(os.path.normpath(target_text))
-            home = Path(os.path.normpath(str(Path.home())))
+            try:
+                home = Path(os.path.normpath(str(Path.home())))
+            except (OSError, RuntimeError) as error:
+                raise AslRuntimeError(
+                    f"line {line}: ホームフォルダを"
+                    f"確かめられません ({error})"
+                ) from None
             if normalized == home:
                 return "~"
             try:
@@ -23899,12 +24073,12 @@ class Evaluator:
             )
         parent = str(target.parent)
         if name in ("lower_path_extension", "upper_path_extension"):
-            if not target.suffix:
+            if not _path_suffix(target):
                 return target_text
             suffix = (
-                target.suffix.lower()
+                _path_suffix(target).lower()
                 if name == "lower_path_extension"
-                else target.suffix.upper()
+                else _path_suffix(target).upper()
             )
             new_name = f"{target.stem}{suffix}"
             return (
@@ -23916,7 +24090,7 @@ class Evaluator:
         if not target.is_symlink() and not target.exists():
             return target_text
         stem = target.stem
-        suffix = target.suffix
+        suffix = _path_suffix(target)
         if (
             not suffix
             and target.name.endswith(".")
@@ -23985,7 +24159,7 @@ class Evaluator:
         counts: dict[str, int] = {}
         for entry in entries:
             if entry.is_file() and not entry.is_symlink():
-                extension = entry.suffix.removeprefix(".")
+                extension = _path_suffix(entry).removeprefix(".")
                 counts[extension] = counts.get(extension, 0) + 1
         return {key: counts[key] for key in sorted(counts)}
 
@@ -24007,7 +24181,7 @@ class Evaluator:
             other_text = self._require_path(values[1], line, name)
             other = Path(other_text)
             if name == "has_same_extension":
-                return target.suffix == other.suffix
+                return _path_suffix(target) == _path_suffix(other)
             if target.is_absolute() != other.is_absolute():
                 return False
             other_normalized = Path(os.path.normpath(other_text))
@@ -24306,7 +24480,7 @@ class Evaluator:
             return sum(size for _entry, size in files) / len(files)
         totals: dict[str, int] = {}
         for entry, size in files:
-            extension = entry.suffix.removeprefix(".")
+            extension = _path_suffix(entry).removeprefix(".")
             totals[extension] = totals.get(extension, 0) + size
         return {key: totals[key] for key in sorted(totals)}
 
@@ -24344,7 +24518,7 @@ class Evaluator:
                     if not path.name:
                         return ""
                     if (
-                        not path.suffix
+                        not _path_suffix(path)
                         and path.name.endswith(".")
                         and path.name not in (".", "..")
                     ):
@@ -24663,7 +24837,7 @@ class Evaluator:
         totals: dict[str, int] = {}
         counts: dict[str, int] = {}
         for entry, size in files:
-            extension = entry.suffix.removeprefix(".")
+            extension = _path_suffix(entry).removeprefix(".")
             totals[extension] = totals.get(extension, 0) + size
             counts[extension] = counts.get(extension, 0) + 1
         return {
@@ -25410,7 +25584,13 @@ class Evaluator:
         action = "名前を変更できません" if name == "rename_file" else "複写できません"
         dest_text = self._require_path(values[1], line, name)
         dest = Path(dest_text)
-        self._require_file(path, path_text, line, action)
+        self._require_file(
+            path,
+            path_text,
+            line,
+            action,
+            follow_symlink=name == "copy_file",
+        )
         if dest.is_symlink() or dest.exists():
             raise AslRuntimeError(
                 f"line {line}: ファイル{action}"
@@ -25418,18 +25598,50 @@ class Evaluator:
             )
         try:
             if name == "rename_file":
-                path.rename(dest)
+                self._rename_no_overwrite(path, dest)
             else:
                 # 📁 "xb" で開くので、確認の後で作られたファイルも
-                # 上書きしない。内容はバイト列のまま写す。
-                data = path.read_bytes()
-                with dest.open("xb") as file:
-                    file.write(data)
+                # 上書きしない。内容は少しずつ写し、途中で失敗
+                # したら中途半端な複写先を残さない。
+                try:
+                    with path.open("rb") as source, dest.open(
+                        "xb"
+                    ) as target:
+                        while chunk := source.read(1024 * 1024):
+                            target.write(chunk)
+                except OSError:
+                    dest.unlink(missing_ok=True)
+                    raise
         except OSError as error:
             raise AslRuntimeError(
                 f"line {line}: {self._file_error(action, dest_text, error)}"
             ) from None
         return dest_text
+
+    @staticmethod
+    def _rename_no_overwrite(path: Path, dest: Path) -> None:
+        # 📁 確認と実行の間に移動先が作られても上書きしない。
+        # 同じファイルシステムではリンクを作ってから元を消す
+        # （リンク作成は移動先があると失敗する）。使えない
+        # 環境では空ファイルで移動先を確保してから置き換える。
+        try:
+            os.link(path, dest, follow_symlinks=False)
+        except FileExistsError:
+            raise
+        except (OSError, NotImplementedError):
+            with dest.open("xb"):
+                pass
+            try:
+                os.replace(path, dest)
+            except OSError:
+                dest.unlink(missing_ok=True)
+                raise
+            return
+        try:
+            path.unlink()
+        except OSError:
+            dest.unlink(missing_ok=True)
+            raise
 
     # 📁 削除・名前変更・複写・大きさの対象がファイルか確かめる
     # （Phase 25）。無い対象とフォルダはエラーで止める。
@@ -25437,9 +25649,19 @@ class Evaluator:
     # リンク先を消したり動かしたりしない）。
     @staticmethod
     def _require_file(
-        path: Path, path_text: str, line: int, action: str
+        path: Path,
+        path_text: str,
+        line: int,
+        action: str,
+        *,
+        follow_symlink: bool = False,
     ) -> None:
-        if path.is_symlink() or path.is_file():
+        # 📁 大きさ・更新日時・複写はリンク先の通常ファイルが
+        # 対象。フォルダへのリンクや特殊ファイルは弾く。
+        if follow_symlink:
+            if path.is_file():
+                return
+        elif path.is_symlink() or path.is_file():
             return
         if path.is_dir():
             raise AslRuntimeError(
@@ -27496,7 +27718,12 @@ class Evaluator:
 
     @staticmethod
     def _format_moment(moment: datetime.datetime) -> str:
-        return moment.strftime("%Y-%m-%d %H:%M:%S")
+        # 📅 %Y の 0 埋めは環境依存のため、年は 4 桁で組み立てる
+        # （1000 年未満でも読み戻せる形にする）。
+        return (
+            f"{moment.year:04d}-{moment.month:02d}-{moment.day:02d} "
+            f"{moment.hour:02d}:{moment.minute:02d}:{moment.second:02d}"
+        )
 
     @staticmethod
     def _make_moment(
@@ -33890,6 +34117,17 @@ class Evaluator:
             # （呼び出しの回数と並びの対応をそろえる）。
             self._next_random()
             return 0
+        if count > (1 << 64):
+            # 🎲 64 ビットに収まらない範囲は複数手をつないで作る
+            # （棄却サンプリングの上限が 0 になって止まらないため）。
+            bits = count.bit_length()
+            while True:
+                value = 0
+                for _ in range((bits + 63) // 64):
+                    value = (value << 64) | self._next_random()
+                value >>= ((bits + 63) // 64) * 64 - bits
+                if value < count:
+                    return value
         limit = (1 << 64) - ((1 << 64) % count)
         while True:
             value = self._next_random()
@@ -34166,8 +34404,12 @@ class Evaluator:
         if position < 0 or position >= len(target):
             unit = "文字" if isinstance(target, str) else "個"
             noun = "文字" if isinstance(target, str) else "要素"
+            # 🔢 巨大な整数は文字列化自体が失敗するため伏せる。
+            shown = (
+                position if position.bit_length() <= 200 else "大きすぎる数"
+            )
             raise AslRuntimeError(
-                f"line {line}: 添字 {position} は範囲外です"
+                f"line {line}: 添字 {shown} は範囲外です"
                 f"（{noun}は {len(target)} {unit}です）"
             )
         return position
@@ -34289,7 +34531,21 @@ class Evaluator:
                 )
             return value
         if isinstance(expression, BinaryExpr):
-            return self._binary(expression, env)
+            # 🧮 左結合の平坦な式（1 + 1 + 1 + ...）は項数分の
+            # 再帰にならないよう、左の背骨を反復でたどる。
+            # 評価順序は再帰版と同じ（左から順に右辺を評価する）。
+            spine: list[BinaryExpr] = []
+            node: object = expression
+            while isinstance(node, BinaryExpr):
+                spine.append(node)
+                node = node.left
+            result = self._value(node, env)
+            for binary in reversed(spine):
+                right = self._value(binary.right, env)
+                result = self._binary_values(
+                    result, right, binary.operator, binary.line
+                )
+            return result
 
         raise RuntimeError("unknown AST node")
 
@@ -34306,13 +34562,9 @@ class Evaluator:
         # number(ask "個数は？") のように明示して変換する。
         return answer if isinstance(answer, str) else str(answer)
 
-    def _binary(
-        self, expression: BinaryExpr, env: Environment
+    def _binary_values(
+        self, left: object, right: object, operator: str, line: int
     ) -> object:
-        left = self._value(expression.left, env)
-        right = self._value(expression.right, env)
-        operator = expression.operator
-        line = expression.line
 
         if operator == "+":
             # 🧵 どちらかが文字列なら、もう一方を表示形式に直して結合する。
@@ -34462,6 +34714,13 @@ class Evaluator:
             finally:
                 seen.discard(id(value))
             return f"[{items}]"
+        if isinstance(value, int) and value.bit_length() > 14000:
+            # 🔢 4300 桁を超える整数は文字列化自体が失敗するため、
+            # トレースバックではなく日本語エラーにする。
+            raise AslRuntimeError(
+                "桁数が大きすぎて表示できません"
+                "（4300 桁を超える整数です）"
+            )
         return str(value)
 
     @classmethod

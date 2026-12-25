@@ -121,6 +121,8 @@ def run_audit(python: str) -> None:
         cwd=ROOT,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
         env=_child_env(),
     )
@@ -174,29 +176,36 @@ def check_build_artifacts() -> list[Path]:
                 f"（バージョン {version} と一致するものが必要です）"
             )
 
-    # 📦 wheel: パッケージ本体とエントリポイントとバージョン表記。
+    # 📦 wheel: パッケージ本体の全モジュールとエントリポイント
+    # とバージョン表記（部分一致ではなく行単位で確かめる）。
+    modules = sorted(
+        f"asl/{path.name}"
+        for path in (ROOT / "src" / "asl").glob("*.py")
+    )
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
         metadata_name = f"{name}-{version}.dist-info/METADATA"
         entry_points_name = f"{name}-{version}.dist-info/entry_points.txt"
-        for required in ("asl/__init__.py", "asl/cli.py",
-                         metadata_name, entry_points_name):
+        for required in (*modules, metadata_name, entry_points_name):
             if required not in names:
                 raise SystemExit(
                     f"❌ wheel に {required} が含まれていません"
                 )
         metadata = archive.read(metadata_name).decode("utf-8")
-        if f"Version: {version}" not in metadata:
+        if f"Version: {version}" not in metadata.splitlines():
             raise SystemExit("❌ wheel のバージョン表記が一致しません")
         entry_points = archive.read(entry_points_name).decode("utf-8")
-        if "asl" not in entry_points:
+        if "asl = asl.cli:main" not in entry_points.splitlines():
             raise SystemExit("❌ wheel に asl コマンドの登録がありません")
 
     # 📦 sdist: ソースとサンプル（examples/*.asl）が入っていること。
     with tarfile.open(sdist, "r:gz") as archive:
         names = archive.getnames()
     prefix = f"{name}-{version}/"
-    for required in ("pyproject.toml", "src/asl/cli.py"):
+    for required in (
+        "pyproject.toml",
+        *(f"src/{module}" for module in modules),
+    ):
         if prefix + required not in names:
             raise SystemExit(f"❌ sdist に {required} が含まれていません")
     if not any(
@@ -219,11 +228,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     python = sys.executable
+    run_step(python, "scripts/check_lock.py")
+    run_step(python, "-m", "pip", "check")
     run_step(python, "-m", "pytest", "-q")
     run_step(python, "-m", "ruff", "check", ".")
     if not args.skip_audit:
         run_audit(python)
-    run_step(python, "-m", "build")
+    # 📦 ロック済みの setuptools でビルドする（分離ビルドで
+    # ネットワークから範囲内の最新版を取り直さない）。
+    run_step(python, "-m", "build", "--no-isolation")
     artifacts = check_build_artifacts()
     print("\n✅ ASL のテスト・Lint・Build が完了しました")
     for artifact in artifacts:
