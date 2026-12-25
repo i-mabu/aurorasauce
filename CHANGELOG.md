@@ -22,6 +22,17 @@
 - 📁 パスの文字列は OS によらず「/」区切りで返すようにし、「/」始まりも絶対パスとして扱うようにした（入力は「/」でも「\\」でも読める。ファイルの中身はそのまま）。ディレクトリへの読み書き・取り込みのエラー表示が Windows でも「ディレクトリです」になるようにし、取り込みエラーの場所表示で Windows パスの「\\U」などを正規表現のエスケープと誤読して落ちる不具合を直した
 - 📦 Build 確認を強化し、バージョンと一致する wheel / sdist の有無と中身（パッケージ、エントリポイント、sdist のサンプル）まで見るようにした。sdist にサンプル（examples/*.asl）を含めるようにした
 
+## v2.65.0（2026-12-25）
+
+### 追加
+
+- 📅 日付と時刻の拡充 15（Phase 168）：過ぎた日数は `days_elapsed_in_decade(日付)` / `days_elapsed_in_century(日付)` / `days_elapsed_in_millennium(日付)` で年代・世紀・千年紀の初めから過ぎた日数（初めの日は 0、2026-12-23 なら 2548・9853・9853）、過ぎた月数は `months_elapsed_in_decade(日付)` / `months_elapsed_in_century(日付)` / `months_elapsed_in_millennium(日付)` で初めから過ぎた月数（初めの月は 0、その月自身は数えず 83・323・323）、残り月数は `months_remaining_in_decade(日付)` / `months_remaining_in_century(日付)` / `months_remaining_in_millennium(日付)` で終わりまでの残り月数（終わりの月は 0、その月自身は数えず 36・876・11676）、平年の数は `common_years_in_decade(日付)` / `common_years_in_century(日付)` / `common_years_in_millennium(日付)` でうるう年ではない年の数（2026 年なら 7・75・757）、最初のうるう年は `first_leap_year_in_decade(日付)` / `first_leap_year_in_century(日付)` / `first_leap_year_in_millennium(日付)` で期間の最初のうるう年（2026 年なら 2020 年・2000 年・2000 年）が求められます。年代は西暦の末尾が 0 の年から 9 の年まで、世紀は末尾が 00 の年から 99 の年まで、千年紀は末尾が 000 の年から 999 の年までで、時刻は見ません。始まりが 0 年になる年も月数は同じ流儀で数えますが、日数・平年の数・最初のうるう年は期間の日付が表せないため範囲外です。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#172）
+- 🧪 サンプル `examples/period_progress.asl` を追加
+
+### 変更
+
+- 📅 バージョンを `2.64.0` から `2.65.0` に更新（`asl --version` の表示も `asl 2.65.0` になる）
+
 ## v2.64.0（2026-12-25）
 
 ### 追加

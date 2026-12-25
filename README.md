@@ -56,7 +56,8 @@ messages are in Japanese.
   numbers, Hofstadter Q, integer partitions) and ratio
   conversions (down to parts per quintillion),
   seeded randomness, sorting, set operations,
-  date/time, file and path fifths, bound extraction and size bounds,
+  date/time (period progress, common years and first leap years),
+  file and path fifths, bound extraction and size bounds,
   JSON / CSV and other data
   formats, regular expressions, hashing and encoding, and statistics
 - **Programs**: splitting code across files (imports), command-line

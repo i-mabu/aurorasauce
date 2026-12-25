@@ -3325,3 +3325,28 @@
   隣り合う単語・行の長さの和と行の長さの差
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📅 Phase 168: 日付と時刻の拡充 15
+
+- ✅ `days_elapsed_in_decade(日付)` /
+  `days_elapsed_in_century(日付)` /
+  `days_elapsed_in_millennium(日付)`：
+  年代・世紀・千年紀で過ぎた日数
+- ✅ `months_elapsed_in_decade(日付)` /
+  `months_elapsed_in_century(日付)` /
+  `months_elapsed_in_millennium(日付)`：
+  年代・世紀・千年紀で過ぎた月数
+- ✅ `months_remaining_in_decade(日付)` /
+  `months_remaining_in_century(日付)` /
+  `months_remaining_in_millennium(日付)`：
+  年代・世紀・千年紀の残り月数
+- ✅ `common_years_in_decade(日付)` /
+  `common_years_in_century(日付)` /
+  `common_years_in_millennium(日付)`：
+  年代・世紀・千年紀の平年の数
+- ✅ `first_leap_year_in_decade(日付)` /
+  `first_leap_year_in_century(日付)` /
+  `first_leap_year_in_millennium(日付)`：
+  年代・世紀・千年紀の最初のうるう年
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
