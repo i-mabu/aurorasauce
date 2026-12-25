@@ -2007,6 +2007,22 @@ def run_repl(
                     "文字が求められます。"
                 )
                 print(
+                    "first_sixth_chars / second_sixth_chars / "
+                    "third_sixth_chars / fourth_sixth_chars / "
+                    "fifth_sixth_chars / sixth_sixth_chars で "
+                    "6 等分した文字、words_exactly_length / "
+                    "count_words_exactly_length(文字列, 境界) で"
+                    "ちょうどの長さの単語とその件数、"
+                    "lines_exactly_length / "
+                    "count_lines_exactly_length でちょうどの"
+                    "長さの行とその件数、"
+                    "adjacent_word_length_sums / "
+                    "adjacent_line_length_sums で隣り合う"
+                    "単語・行の長さの和、"
+                    "adjacent_line_length_differences で"
+                    "隣り合う行の長さの差が求められます。"
+                )
+                print(
                     "is_valid_date / is_valid_datetime(文字列) で"
                     "日付・日時の形の判定、is_before / is_after / "
                     "is_same_day で前後と同日の判定、"

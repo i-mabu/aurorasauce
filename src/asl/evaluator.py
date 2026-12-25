@@ -538,6 +538,22 @@ _BUILTIN_ARITY = {
     "adjacent_line_length_averages": 1,
     "chars_at_or_above": 2,
     "chars_at_or_below": 2,
+    # 🔤 文字列の拡充 16（Phase 167）。6 等分した文字、
+    # ちょうどの長さの単語・行とその件数、隣り合う
+    # 単語・行の長さの和、隣り合う行の長さの差。
+    "first_sixth_chars": 1,
+    "second_sixth_chars": 1,
+    "third_sixth_chars": 1,
+    "fourth_sixth_chars": 1,
+    "fifth_sixth_chars": 1,
+    "sixth_sixth_chars": 1,
+    "words_exactly_length": 2,
+    "count_words_exactly_length": 2,
+    "lines_exactly_length": 2,
+    "count_lines_exactly_length": 2,
+    "adjacent_word_length_sums": 1,
+    "adjacent_line_length_sums": 1,
+    "adjacent_line_length_differences": 1,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -6635,6 +6651,87 @@ class Evaluator:
                     char for char in text if char >= bound
                 )
             return "".join(char for char in text if char <= bound)
+        if name in (
+            "first_sixth_chars",
+            "second_sixth_chars",
+            "third_sixth_chars",
+            "fourth_sixth_chars",
+            "fifth_sixth_chars",
+            "sixth_sixth_chars",
+        ):
+            # 🔤 大きさの差は 1 文字までで、余りは先の部分
+            # から順に 1 文字ずつ多くする（5 等分と同じ
+            # 流儀）。5 文字以下では後の部分が空になる。
+            base, extra = divmod(len(text), 6)
+            sizes = [
+                base + (1 if index < extra else 0)
+                for index in range(6)
+            ]
+            starts = [0]
+            for size in sizes[:-1]:
+                starts.append(starts[-1] + size)
+            index = (
+                "first_sixth_chars",
+                "second_sixth_chars",
+                "third_sixth_chars",
+                "fourth_sixth_chars",
+                "fifth_sixth_chars",
+                "sixth_sixth_chars",
+            ).index(name)
+            return text[starts[index] : starts[index] + sizes[index]]
+        if name in (
+            "words_exactly_length",
+            "count_words_exactly_length",
+            "lines_exactly_length",
+            "count_lines_exactly_length",
+        ):
+            # 🔤 長さが境界ちょうどの単語・行を元の順で
+            # 取り出し、件数も数える。境界は 0 以上で、
+            # 単語と行の分け方は split_words / split_lines
+            # と同じ。
+            bound = self._require_integer(
+                values[1], line, name, "境界"
+            )
+            if bound < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の境界は "
+                    "0 以上で書いてください"
+                )
+            if name in (
+                "words_exactly_length",
+                "count_words_exactly_length",
+            ):
+                items = text.split()
+            else:
+                items = self._split_lines(text)
+            matched = [
+                item for item in items if len(item) == bound
+            ]
+            if name.startswith("count_"):
+                return len(matched)
+            return matched
+        if name in (
+            "adjacent_word_length_sums",
+            "adjacent_line_length_sums",
+            "adjacent_line_length_differences",
+        ):
+            # 🔤 隣り合う単語・行の長さの和と、行の長さの
+            # 差の絶対値。対象が 1 個以下なら空のリスト。
+            if name == "adjacent_word_length_sums":
+                lengths = [len(word) for word in text.split()]
+            else:
+                lengths = [
+                    len(row) for row in self._split_lines(text)
+                ]
+            pairs = list(zip(lengths, lengths[1:]))
+            if name == "adjacent_line_length_differences":
+                return [
+                    abs(before - after)
+                    for before, after in pairs
+                ]
+            return [
+                before + after for before, after in pairs
+            ]
         if name == "count_distinct_chars":
             # 🔤 文字の種類数（count_unique_words の文字版）。
             # 大文字小文字は区別し、空の文字列は 0。

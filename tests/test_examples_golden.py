@@ -2056,6 +2056,22 @@ EXPECTED = {
         "AURORA: aaa\n"
         "AURORA: 境界は 0 以上で書いてください\n"
     ),
+    "sixthing.asl": (
+        "AURORA: abc\n"
+        "AURORA: de\n"
+        "AURORA: fg\n"
+        "AURORA: hi\n"
+        "AURORA: jk\n"
+        "AURORA: lm\n"
+        'AURORA: ["bb", "dd"]\n'
+        "AURORA: 2\n"
+        'AURORA: ["bb", "dd"]\n'
+        "AURORA: 1\n"
+        "AURORA: [5, 4, 5]\n"
+        "AURORA: [8, 9, 6]\n"
+        "AURORA: [4, 3, 0]\n"
+        "AURORA: 境界は 0 以上で書いてください\n"
+    ),
     "period_years.asl": (
         "AURORA: 2029\n"
         "AURORA: 2099\n"
