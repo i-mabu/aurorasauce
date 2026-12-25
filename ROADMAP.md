@@ -3414,3 +3414,28 @@
   隣り合う単語・行の長さの積
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📅 Phase 172: 日付と時刻の拡充 16
+
+- ✅ `months_in_decade(日付)` /
+  `months_in_century(日付)` /
+  `months_in_millennium(日付)`：
+  年代・世紀・千年紀の月数
+- ✅ `weeks_elapsed_in_decade(日付)` /
+  `weeks_elapsed_in_century(日付)` /
+  `weeks_elapsed_in_millennium(日付)`：
+  年代・世紀・千年紀で過ぎた週数
+- ✅ `weeks_remaining_in_decade(日付)` /
+  `weeks_remaining_in_century(日付)` /
+  `weeks_remaining_in_millennium(日付)`：
+  年代・世紀・千年紀の残り週数
+- ✅ `business_days_elapsed_in_decade(日付)` /
+  `business_days_elapsed_in_century(日付)` /
+  `business_days_elapsed_in_millennium(日付)`：
+  年代・世紀・千年紀で過ぎた営業日
+- ✅ `weekend_days_elapsed_in_decade(日付)` /
+  `weekend_days_elapsed_in_century(日付)` /
+  `weekend_days_elapsed_in_millennium(日付)`：
+  年代・世紀・千年紀で過ぎた週末の日数
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

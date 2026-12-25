@@ -2275,6 +2275,24 @@ def run_repl(
                     "first_leap_year_in_millennium で最初の"
                     "うるう年が求められます。"
                 )
+                print(
+                    "months_in_decade / months_in_century / "
+                    "months_in_millennium で年代・世紀・"
+                    "千年紀の月数、weeks_elapsed_in_decade / "
+                    "weeks_elapsed_in_century / "
+                    "weeks_elapsed_in_millennium で過ぎた"
+                    "週数、weeks_remaining_in_decade / "
+                    "weeks_remaining_in_century / "
+                    "weeks_remaining_in_millennium で残り"
+                    "週数、business_days_elapsed_in_decade / "
+                    "business_days_elapsed_in_century / "
+                    "business_days_elapsed_in_millennium で"
+                    "過ぎた営業日、"
+                    "weekend_days_elapsed_in_decade / "
+                    "weekend_days_elapsed_in_century / "
+                    "weekend_days_elapsed_in_millennium で"
+                    "過ぎた週末の日数が求められます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):
