@@ -3303,3 +3303,25 @@
   比・割合・分数と parts per quintillion の変換
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔤 Phase 167: 文字列の拡充 16
+
+- ✅ `first_sixth_chars(文字列)` /
+  `second_sixth_chars(文字列)` /
+  `third_sixth_chars(文字列)` /
+  `fourth_sixth_chars(文字列)` /
+  `fifth_sixth_chars(文字列)` /
+  `sixth_sixth_chars(文字列)`：
+  6 等分の文字の抽出
+- ✅ `words_exactly_length(文字列, 境界)` /
+  `count_words_exactly_length(文字列, 境界)`：
+  ちょうどの長さの単語とその件数
+- ✅ `lines_exactly_length(文字列, 境界)` /
+  `count_lines_exactly_length(文字列, 境界)`：
+  ちょうどの長さの行とその件数
+- ✅ `adjacent_word_length_sums(文字列)` /
+  `adjacent_line_length_sums(文字列)` /
+  `adjacent_line_length_differences(文字列)`：
+  隣り合う単語・行の長さの和と行の長さの差
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

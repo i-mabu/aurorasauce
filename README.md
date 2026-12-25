@@ -49,7 +49,8 @@ messages are in Japanese.
   `pop`) and dictionaries (`{"egg": 2}`, string keys, `keys` /
   `values` / `has` / `remove`), passed by reference
 - **Built-in library**, grown phase by phase and covered by the
-  examples: string handling, line-length bounds and formatting,
+  examples: string handling (sixths, exact-length words and lines,
+  adjacent length sums and differences), formatting,
   numeric conversion,
   rounding and math, integer sequences (figurate and powerful
   numbers, Hofstadter Q, integer partitions) and ratio
