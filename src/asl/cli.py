@@ -1530,6 +1530,21 @@ def run_repl(
                     "元のリストは変わりません。"
                 )
                 print(
+                    "first_quarter / second_quarter / "
+                    "third_quarter / fourth_quarter(list) で "
+                    "4 等分、count_at_least_value / "
+                    "count_at_most_value(list, 境界) で境界"
+                    "以上・以下の件数、indices_above / "
+                    "indices_below(list, 境界) で境界より"
+                    "上・下の位置、elements_above / "
+                    "elements_below(list, 境界) で境界より"
+                    "上・下の要素、adjacent_maxima / "
+                    "adjacent_minima(list) で隣り合う要素の"
+                    "大きい方・小さい方、adjacent_averages"
+                    "(list) で隣り合う数値の平均ができます。"
+                    "元のリストは変わりません。"
+                )
+                print(
                     "map_values(dict, \"text\") で値の変換、"
                     "filter_type / keep_value / drop_value で"
                     "絞り込み、invert_dict(dict) でキーと値の"

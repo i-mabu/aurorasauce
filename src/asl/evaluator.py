@@ -874,6 +874,22 @@ _BUILTIN_ARITY = {
     "indices_between": 3,
     "elements_between": 3,
     "reverse_sort_range": 3,
+    # 🧺 リストの拡充 13（Phase 157）。4 等分の抽出、
+    # 境界以上・以下の件数、境界より上・下の位置と要素、
+    # 隣り合う大きい方・小さい方と平均。
+    "first_quarter": 1,
+    "second_quarter": 1,
+    "third_quarter": 1,
+    "fourth_quarter": 1,
+    "count_at_least_value": 2,
+    "count_at_most_value": 2,
+    "indices_above": 2,
+    "indices_below": 2,
+    "elements_above": 2,
+    "elements_below": 2,
+    "adjacent_maxima": 1,
+    "adjacent_minima": 1,
+    "adjacent_averages": 1,
     "floor": 1,
     "ceil": 1,
     "trunc": 1,
@@ -3783,6 +3799,19 @@ _COLLECTION_BUILTINS = frozenset(
         "indices_between",
         "elements_between",
         "reverse_sort_range",
+        "first_quarter",
+        "second_quarter",
+        "third_quarter",
+        "fourth_quarter",
+        "count_at_least_value",
+        "count_at_most_value",
+        "indices_above",
+        "indices_below",
+        "elements_above",
+        "elements_below",
+        "adjacent_maxima",
+        "adjacent_minima",
+        "adjacent_averages",
     }
 )
 
@@ -9972,6 +10001,22 @@ class Evaluator:
             "reverse_sort_range",
         ):
             return self._list_expansion12_builtin(name, values, line)
+        if name in (
+            "first_quarter",
+            "second_quarter",
+            "third_quarter",
+            "fourth_quarter",
+            "count_at_least_value",
+            "count_at_most_value",
+            "indices_above",
+            "indices_below",
+            "elements_above",
+            "elements_below",
+            "adjacent_maxima",
+            "adjacent_minima",
+            "adjacent_averages",
+        ):
+            return self._list_expansion13_builtin(name, values, line)
         if name == "range_list":
             return self._range_list_builtin(values, line)
         if name == "repeat_value":
@@ -12202,6 +12247,142 @@ class Evaluator:
         return [
             item for item in target if low <= item <= high
         ]
+
+    def _list_expansion13_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🧺 抽出・変換・集計まわり。元のリストは変えず、
+        # 新しいリストや値を返す。
+        target = self._require_list(values[0], line, name)
+        if name in (
+            "first_quarter",
+            "second_quarter",
+            "third_quarter",
+            "fourth_quarter",
+        ):
+            # 🧺 4 つに分けたときの大きさの差は 1 個までで、
+            # 余りは先の部分から順に 1 個ずつ多くする
+            # （3 等分と同じ流儀）。
+            base, extra = divmod(len(target), 4)
+            sizes = [
+                base + (1 if index < extra else 0)
+                for index in range(4)
+            ]
+            starts = [0]
+            for size in sizes[:-1]:
+                starts.append(starts[-1] + size)
+            index = (
+                "first_quarter",
+                "second_quarter",
+                "third_quarter",
+                "fourth_quarter",
+            ).index(name)
+            start = starts[index]
+            return list(target[start : start + sizes[index]])
+        if name == "adjacent_averages":
+            # 🧺 数値だけのリストが対象。有限でない数値は
+            # 平均を決められないため受け付けない。
+            for item in target:
+                if not _is_number(item):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} できるのは"
+                        "数値だけのリストです"
+                    )
+                if isinstance(item, float) and not math.isfinite(item):
+                    raise AslRuntimeError(
+                        f"line {line}: {name} できるのは"
+                        "有限の数値だけのリストです"
+                    )
+            # 🧺 隣り合う数値の平均。合計は math.fsum 経由で
+            # 求め、版によらず同じ結果にする。要素が 1 個
+            # 以下なら空のリスト。
+            result = []
+            for left, right in zip(
+                target, target[1:], strict=False
+            ):
+                try:
+                    value = self._sum_statistic([left, right]) / 2
+                except OverflowError:
+                    raise AslRuntimeError(
+                        f"line {line}: 計算結果が大きすぎます"
+                    ) from None
+                if isinstance(value, float) and not math.isfinite(
+                    value
+                ):
+                    raise AslRuntimeError(
+                        f"line {line}: 計算結果が大きすぎます"
+                    )
+                result.append(value)
+            return result
+        # 🧺 ここから先は順番を比べるもの。対象は数値だけか
+        # 文字列だけのリストで、有限でない数値は受け付けない。
+        self._require_orderable(target, line, name)
+        for item in target:
+            if isinstance(item, float) and not math.isfinite(item):
+                raise AslRuntimeError(
+                    f"line {line}: {name} できるのは"
+                    "有限の数値だけか文字列だけのリストです"
+                )
+        if name in ("adjacent_maxima", "adjacent_minima"):
+            # 🧺 隣り合う要素の大きい方・小さい方。要素が
+            # 1 個以下なら空のリスト。
+            pick = max if name == "adjacent_maxima" else min
+            return [
+                pick(left, right)
+                for left, right in zip(
+                    target, target[1:], strict=False
+                )
+            ]
+        # 🧺 境界は要素と同じ種類で書く。空のリストでは、
+        # 数値同士か文字列同士のどちらでも受け付ける。
+        bound = values[1]
+        if target and all(_is_number(item) for item in target):
+            bound_ok = _is_number(bound) and not (
+                isinstance(bound, float)
+                and not math.isfinite(bound)
+            )
+        elif target:
+            bound_ok = isinstance(bound, str)
+        else:
+            bound_ok = (
+                _is_number(bound)
+                and not (
+                    isinstance(bound, float)
+                    and not math.isfinite(bound)
+                )
+            ) or isinstance(bound, str)
+        if not bound_ok:
+            raise AslRuntimeError(
+                f"line {line}: {name} の境界は"
+                "要素と同じ種類で書いてください"
+            )
+        if name == "count_at_least_value":
+            # 🧺 境界以上の要素の件数（境界そのものも数える）。
+            return sum(1 for item in target if item >= bound)
+        if name == "count_at_most_value":
+            # 🧺 境界以下の要素の件数（境界そのものも数える）。
+            return sum(1 for item in target if item <= bound)
+        if name == "indices_above":
+            # 🧺 境界より厳密に大きい要素の位置を、現れた
+            # 順に返す。
+            return [
+                index
+                for index, item in enumerate(target)
+                if item > bound
+            ]
+        if name == "indices_below":
+            # 🧺 境界より厳密に小さい要素の位置を、現れた
+            # 順に返す。
+            return [
+                index
+                for index, item in enumerate(target)
+                if item < bound
+            ]
+        if name == "elements_above":
+            # 🧺 境界より厳密に大きい要素を、現れた順に返す。
+            return [item for item in target if item > bound]
+        # 🧺 境界より厳密に小さい要素を、現れた順に返す。
+        return [item for item in target if item < bound]
 
     @staticmethod
     def _require_orderable(

@@ -1923,6 +1923,22 @@ EXPECTED = {
         "AURORA: 125.0\n"
         "AURORA: 大きすぎます\n"
     ),
+    "quartering.asl": (
+        "AURORA: [1, 2, 3]\n"
+        "AURORA: [4, 5]\n"
+        "AURORA: [6, 7]\n"
+        "AURORA: [8, 9]\n"
+        "AURORA: 3\n"
+        "AURORA: 3\n"
+        "AURORA: [0, 2, 4]\n"
+        "AURORA: [1, 2, 3]\n"
+        "AURORA: [5, 3, 4]\n"
+        "AURORA: [1, 3, 2]\n"
+        "AURORA: [6, 6, 3]\n"
+        "AURORA: [2, 3, 3]\n"
+        "AURORA: [4.0, 4.5, 3.0]\n"
+        "AURORA: 境界の種類が違います\n"
+    ),
     "piling.asl": (
         "AURORA: true\n"
         "AURORA: false\n"
