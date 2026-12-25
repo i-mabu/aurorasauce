@@ -2059,6 +2059,21 @@ def run_repl(
                     "隣り合う行の長さの差が求められます。"
                 )
                 print(
+                    "first_seventh_chars / second_seventh_chars / "
+                    "third_seventh_chars / fourth_seventh_chars / "
+                    "fifth_seventh_chars / sixth_seventh_chars / "
+                    "seventh_seventh_chars で 7 等分した文字、"
+                    "words_not_exactly_length / "
+                    "count_words_not_exactly_length(文字列, 境界) で"
+                    "ちょうどでない長さの単語とその件数、"
+                    "lines_not_exactly_length / "
+                    "count_lines_not_exactly_length でちょうどで"
+                    "ない長さの行とその件数、"
+                    "adjacent_word_length_products / "
+                    "adjacent_line_length_products で隣り合う"
+                    "単語・行の長さの積が求められます。"
+                )
+                print(
                     "is_valid_date / is_valid_datetime(文字列) で"
                     "日付・日時の形の判定、is_before / is_after / "
                     "is_same_day で前後と同日の判定、"

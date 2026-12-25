@@ -1903,6 +1903,22 @@ EXPECTED = {
         "AURORA: 1250.0\n"
         "AURORA: 大きすぎます\n"
     ),
+    "seventhing.asl": (
+        "AURORA: abc\n"
+        "AURORA: def\n"
+        "AURORA: gh\n"
+        "AURORA: ij\n"
+        "AURORA: kl\n"
+        "AURORA: mn\n"
+        "AURORA: op\n"
+        'AURORA: ["a", "ccc", "e"]\n'
+        "AURORA: 3\n"
+        'AURORA: ["a", "", "ccc"]\n'
+        "AURORA: 4\n"
+        "AURORA: [6, 3, 4]\n"
+        "AURORA: [12, 18, 9]\n"
+        "AURORA: 境界は 0 以上で書いてください\n"
+    ),
     "roving.asl": (
         'AURORA: ["journal", "26"]\n'
         'AURORA: ["spring-notes"]\n'
