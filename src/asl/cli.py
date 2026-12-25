@@ -2021,6 +2021,23 @@ def run_repl(
                     "日数、weekday_count_in_century(日付, "
                     "曜日番号) で世紀の曜日の数が求められます。"
                 )
+                print(
+                    "is_first_day_of_millennium / "
+                    "is_last_day_of_millennium で千年紀の"
+                    "初めと終わりの判定、is_same_millennium で"
+                    "同じ千年紀かの判定、start_of_millennium / "
+                    "end_of_millennium で千年紀の初めと"
+                    "終わり、days_in_millennium / "
+                    "days_remaining_in_millennium で千年紀の"
+                    "日数と残り日数、"
+                    "business_days_in_millennium / "
+                    "weekend_days_in_millennium で営業日と"
+                    "週末の日数、weekday_count_in_millennium"
+                    "(日付, 曜日番号) で千年紀の曜日の数、"
+                    "decade_start_year / century_start_year / "
+                    "millennium_start_year で年代・世紀・"
+                    "千年紀の始まる年が求められます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

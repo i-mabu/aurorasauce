@@ -1837,6 +1837,25 @@ EXPECTED = {
         "AURORA: 5217\n"
         "AURORA: 曜日番号は 1 から 7 です\n"
     ),
+    "epochs.asl": (
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 2000-01-01\n"
+        "AURORA: 2999-12-31\n"
+        "AURORA: 365243\n"
+        "AURORA: 355389\n"
+        "AURORA: 260887\n"
+        "AURORA: 104356\n"
+        "AURORA: 52178\n"
+        "AURORA: 52177\n"
+        "AURORA: 2020\n"
+        "AURORA: 2000\n"
+        "AURORA: 2000\n"
+        "AURORA: 曜日番号は 1 から 7 です\n"
+    ),
     "recording.asl": (
         'AURORA: egg = "3"\n'
         'name = "aurora"\n'

@@ -1499,6 +1499,23 @@ _BUILTIN_ARITY = {
     "business_days_in_century": 1,
     "weekend_days_in_century": 1,
     "weekday_count_in_century": 2,
+    # 📅 日付と時刻の拡充 13（Phase 160）。千年紀の初めと
+    # 終わりの判定、同じ千年紀かの判定、千年紀の初めと
+    # 終わり・日数・残り日数・営業日と週末の日数、千年紀の
+    # 曜日の数、年代・世紀・千年紀の始まる年。
+    "is_first_day_of_millennium": 1,
+    "is_last_day_of_millennium": 1,
+    "is_same_millennium": 2,
+    "start_of_millennium": 1,
+    "end_of_millennium": 1,
+    "days_in_millennium": 1,
+    "days_remaining_in_millennium": 1,
+    "business_days_in_millennium": 1,
+    "weekend_days_in_millennium": 1,
+    "weekday_count_in_millennium": 2,
+    "decade_start_year": 1,
+    "century_start_year": 1,
+    "millennium_start_year": 1,
     "read_file": 1,
     "write_file": 2,
     "append_file": 2,
@@ -3039,6 +3056,19 @@ _DATE_BUILTINS = frozenset(
         "business_days_in_century",
         "weekend_days_in_century",
         "weekday_count_in_century",
+        "is_first_day_of_millennium",
+        "is_last_day_of_millennium",
+        "is_same_millennium",
+        "start_of_millennium",
+        "end_of_millennium",
+        "days_in_millennium",
+        "days_remaining_in_millennium",
+        "business_days_in_millennium",
+        "weekend_days_in_millennium",
+        "weekday_count_in_millennium",
+        "decade_start_year",
+        "century_start_year",
+        "millennium_start_year",
     }
 )
 
@@ -26099,6 +26129,112 @@ class Evaluator:
                 if (first.weekday() + offset) % 7 >= 5
             )
             if name == "weekend_days_in_century":
+                return weekend
+            return period_days - weekend
+        if name in (
+            "is_first_day_of_millennium",
+            "is_last_day_of_millennium",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 千年紀は西暦の末尾が 000 の年から 999 の年まで
+            # （2026 年なら 2000〜2999 年。時刻は見ない）。
+            if name == "is_first_day_of_millennium":
+                return (
+                    moment.year % 1000 == 0
+                    and moment.month == 1
+                    and moment.day == 1
+                )
+            return (
+                moment.year % 1000 == 999
+                and moment.month == 12
+                and moment.day == 31
+            )
+        if name == "is_same_millennium":
+            start, _ = self._parse_moment(values[0], line, name)
+            end, _ = self._parse_moment(values[1], line, name)
+            # 📅 千年紀の区切りは初めと終わりの判定と同じ
+            # 流儀（時刻は見ない）。
+            return start.year // 1000 == end.year // 1000
+        if name in (
+            "decade_start_year",
+            "century_start_year",
+            "millennium_start_year",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 年代・世紀・千年紀の始まる年（2026 年なら
+            # 2020 年・2000 年・2000 年。時刻は見ない。
+            # 始まりが 0 年になる年は 0 を返す）。
+            span = {
+                "decade_start_year": 10,
+                "century_start_year": 100,
+                "millennium_start_year": 1000,
+            }[name]
+            return moment.year // span * span
+        if name in (
+            "start_of_millennium",
+            "end_of_millennium",
+            "days_in_millennium",
+            "days_remaining_in_millennium",
+            "business_days_in_millennium",
+            "weekend_days_in_millennium",
+            "weekday_count_in_millennium",
+        ):
+            moment, has_time = self._parse_moment(
+                values[0], line, name
+            )
+            weekday = None
+            if name == "weekday_count_in_millennium":
+                weekday = self._require_integer(
+                    values[1], line, name, "曜日番号"
+                )
+                if not 1 <= weekday <= 7:
+                    raise AslRuntimeError(
+                        f"line {line}: {name} の曜日番号は月曜が 1、"
+                        "日曜が 7 の範囲で書いてください"
+                    )
+            # 📅 千年紀は西暦の末尾が 000 の年から 999 の年まで
+            # （2026 年なら 2000〜2999 年）。営業日は土日を
+            # 除く日数、週末は土日の日数（祝日と時刻は
+            # 見ない）。残り日数はその日自身を数えず、
+            # 終わりの日は 0。1〜999 年の千年紀は 0 年から
+            # 始まるため範囲外とする。
+            start_year = moment.year // 1000 * 1000
+            if start_year < 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            first = datetime.date(start_year, 1, 1)
+            last = datetime.date(start_year + 999, 12, 31)
+            if name in ("start_of_millennium", "end_of_millennium"):
+                target = (
+                    first if name == "start_of_millennium" else last
+                )
+                shifted = moment.replace(
+                    year=target.year,
+                    month=target.month,
+                    day=target.day,
+                )
+                if has_time:
+                    return self._format_moment(shifted)
+                return shifted.date().isoformat()
+            period_days = (last - first).days + 1
+            if name == "days_in_millennium":
+                return period_days
+            if name == "days_remaining_in_millennium":
+                return (last - moment.date()).days
+            if weekday is not None:
+                offset = (weekday - first.isoweekday()) % 7
+                return (period_days - 1 - offset) // 7 + 1
+            # 💡 週末の日数は週の数と余りから数え、千年紀の
+            # 全日を数え上げない。
+            full_weeks, rest = divmod(period_days, 7)
+            weekend = full_weeks * 2 + sum(
+                1
+                for offset in range(rest)
+                if (first.weekday() + offset) % 7 >= 5
+            )
+            if name == "weekend_days_in_millennium":
                 return weekend
             return period_days - weekend
         if name in ("days_between", "seconds_between"):
