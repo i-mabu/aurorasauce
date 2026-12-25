@@ -2024,6 +2024,24 @@ EXPECTED = {
         "AURORA: aaa\n"
         "AURORA: 境界は 0 以上で書いてください\n"
     ),
+    "period_years.asl": (
+        "AURORA: 2029\n"
+        "AURORA: 2099\n"
+        "AURORA: 2999\n"
+        "AURORA: 7\n"
+        "AURORA: 27\n"
+        "AURORA: 27\n"
+        "AURORA: 6\n"
+        "AURORA: 26\n"
+        "AURORA: 26\n"
+        "AURORA: 3\n"
+        "AURORA: 73\n"
+        "AURORA: 973\n"
+        "AURORA: 3\n"
+        "AURORA: 25\n"
+        "AURORA: 243\n"
+        "AURORA: 日付の形で書いてください\n"
+    ),
     "assorting.asl": (
         'AURORA: {"a": 1, "b": 2, "c": 3}\n'
         'AURORA: {"d": 4, "e": 5}\n'

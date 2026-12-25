@@ -2090,6 +2090,22 @@ def run_repl(
                     "millennium_start_year で年代・世紀・"
                     "千年紀の始まる年が求められます。"
                 )
+                print(
+                    "decade_end_year / century_end_year / "
+                    "millennium_end_year で年代・世紀・"
+                    "千年紀の終わる年、year_in_decade / "
+                    "year_in_century / year_in_millennium で"
+                    "何年目か、years_elapsed_in_decade / "
+                    "years_elapsed_in_century / "
+                    "years_elapsed_in_millennium で過ぎた"
+                    "年数、years_remaining_in_decade / "
+                    "years_remaining_in_century / "
+                    "years_remaining_in_millennium で残り"
+                    "年数、leap_years_in_decade / "
+                    "leap_years_in_century / "
+                    "leap_years_in_millennium でうるう年の"
+                    "数が求められます。"
+                )
                 print(":quit で終了します。")
                 continue
             if command.startswith(":"):

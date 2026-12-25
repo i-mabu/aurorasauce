@@ -1548,6 +1548,24 @@ _BUILTIN_ARITY = {
     "decade_start_year": 1,
     "century_start_year": 1,
     "millennium_start_year": 1,
+    # 📅 日付と時刻の拡充 14（Phase 164）。年代・世紀・
+    # 千年紀の終わる年、何年目か、過ぎた年数、残り年数、
+    # うるう年の数。
+    "decade_end_year": 1,
+    "century_end_year": 1,
+    "millennium_end_year": 1,
+    "year_in_decade": 1,
+    "year_in_century": 1,
+    "year_in_millennium": 1,
+    "years_elapsed_in_decade": 1,
+    "years_elapsed_in_century": 1,
+    "years_elapsed_in_millennium": 1,
+    "years_remaining_in_decade": 1,
+    "years_remaining_in_century": 1,
+    "years_remaining_in_millennium": 1,
+    "leap_years_in_decade": 1,
+    "leap_years_in_century": 1,
+    "leap_years_in_millennium": 1,
     "read_file": 1,
     "write_file": 2,
     "append_file": 2,
@@ -3131,6 +3149,21 @@ _DATE_BUILTINS = frozenset(
         "decade_start_year",
         "century_start_year",
         "millennium_start_year",
+        "decade_end_year",
+        "century_end_year",
+        "millennium_end_year",
+        "year_in_decade",
+        "year_in_century",
+        "year_in_millennium",
+        "years_elapsed_in_decade",
+        "years_elapsed_in_century",
+        "years_elapsed_in_millennium",
+        "years_remaining_in_decade",
+        "years_remaining_in_century",
+        "years_remaining_in_millennium",
+        "leap_years_in_decade",
+        "leap_years_in_century",
+        "leap_years_in_millennium",
     }
 )
 
@@ -26557,6 +26590,59 @@ class Evaluator:
             if name == "weekend_days_in_millennium":
                 return weekend
             return period_days - weekend
+        if name in (
+            "decade_end_year",
+            "century_end_year",
+            "millennium_end_year",
+            "year_in_decade",
+            "year_in_century",
+            "year_in_millennium",
+            "years_elapsed_in_decade",
+            "years_elapsed_in_century",
+            "years_elapsed_in_millennium",
+            "years_remaining_in_decade",
+            "years_remaining_in_century",
+            "years_remaining_in_millennium",
+            "leap_years_in_decade",
+            "leap_years_in_century",
+            "leap_years_in_millennium",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 年代・世紀・千年紀は始まる年の末尾が 0 の区切り
+            # （2026 年なら年代は 2020〜2029 年、世紀と千年紀は
+            # 2000 年から。時刻は見ない）。何年目かは始まる年を
+            # 1 年目とし、過ぎた年数は始まる年では 0、残り年数は
+            # 終わる年では 0 とする。始まりが 0 年になる年も
+            # decade_start_year と同じ流儀で数えるが、うるう年の
+            # 数は期間の日付が表せないため範囲外とする。
+            span = 10
+            if "century" in name:
+                span = 100
+            elif "millennium" in name:
+                span = 1000
+            start_year = moment.year // span * span
+            end_year = start_year + span - 1
+            if name.endswith("_end_year"):
+                return end_year
+            if name.startswith("year_in_"):
+                return moment.year - start_year + 1
+            if name.startswith("years_elapsed_in_"):
+                return moment.year - start_year
+            if name.startswith("years_remaining_in_"):
+                return end_year - moment.year
+            if start_year < 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            # 💡 うるう年の数は 4 年・100 年・400 年ごとの
+            # 割り算から数え、期間の全ての年を数え上げない。
+            def leap_years_through(year: int) -> int:
+                return year // 4 - year // 100 + year // 400
+
+            return leap_years_through(
+                end_year
+            ) - leap_years_through(start_year - 1)
         if name in ("days_between", "seconds_between"):
             start, _ = self._parse_moment(values[0], line, name)
             end, _ = self._parse_moment(values[1], line, name)
