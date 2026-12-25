@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Sauce Language 公式サイト</title>
+<meta name="description" content="オーロラソースをテーマにした、料理レシピ風に書ける学習用の小さなプログラミング言語。材料を加えて、かき混ぜて、味見するようにプログラムを書けます。">
+<link rel="canonical" href="https://aurorasauce.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Aurora Sauce Language 公式サイト">
+<meta property="og:description" content="料理レシピ風に書ける学習用の小さなプログラミング言語。addで材料を加え、recipeで手順をまとめ、serveで出来上がりを渡します。">
+<meta property="og:url" content="https://aurorasauce.vercel.app/">
+<meta name="twitter:card" content="summary">
+<style>
+:root{
+  --bg:#071018; --bg2:#0d1b2e; --card:#122539; --text:#eef7f2; --muted:#a9c4bd;
+  --accent:#ffb59e; --accent2:#7bf1c0; --border:#23415c; --code:#050d14; --code-text:#c8ffe2;
+}
+html[data-theme="light"]{
+  --bg:#fff8f1; --bg2:#eaf7f0; --card:#ffffff; --text:#26333a; --muted:#5f7268;
+  --accent:#d96c4f; --accent2:#0e8a68; --border:#f0d9c8; --code:#14231f; --code-text:#c8ffe2;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--text);line-height:1.8}
+a{color:var(--accent)}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);z-index:10}
+nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 0}
+nav .brand{font-weight:700;margin-right:auto}
+nav a{text-decoration:none;color:var(--text);font-size:.95rem}
+button#theme{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:.9rem}
+.hero{text-align:center;padding:48px 0 40px;position:relative;overflow:hidden}
+.hero-art{width:min(680px,100%);height:auto;display:block;margin:0 auto 8px}
+h1{font-size:clamp(1.9rem,6vw,3rem);margin:.2em 0;line-height:1.3}
+.tagline{color:var(--accent2);font-size:1.15rem;letter-spacing:.08em}
+.lead{color:var(--muted);max-width:640px;margin:16px auto}
+.cta{display:inline-block;margin:8px 6px;padding:12px 26px;border-radius:999px;background:linear-gradient(90deg,#ffb59e,#ffd9a0);color:#3a1c10;font-weight:700;text-decoration:none}
+html[data-theme="light"] .cta{color:#3a1c10}
+.cta.sub{background:transparent;color:var(--text);border:1px solid var(--border)}
+html[data-theme="light"] .cta.sub{color:var(--text)}
+section{padding:36px 0}
+h2{font-size:1.6rem;border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#39e6a3,#7c6cff,#ff9e7d) 1;padding-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px}
+.card h3{margin-top:0}
+pre{background:var(--code);color:var(--code-text);border-radius:12px;padding:16px;overflow-x:auto;line-height:1.6}
+code{font-family:"SFMono-Regular",Consolas,"Noto Sans Mono",monospace;font-size:.92em}
+p code,li code{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:1px 6px}
+pre code{background:none;border:none;padding:0}
+ol.steps li{margin-bottom:14px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{border:1px solid var(--border);padding:10px 14px;text-align:left;vertical-align:top}
+th{background:var(--bg2)}
+footer{border-top:1px solid var(--border);padding:32px 0 48px;color:var(--muted);font-size:.92rem}
+.facts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px auto 4px;max-width:760px}
+.facts span{background:var(--card);border:1px solid var(--border);border-radius:999px;padding:4px 14px;font-size:.9rem}
+.hero-code{max-width:560px;margin:22px auto 0;text-align:left}
+.hero-code pre{margin:0}
+.err{background:var(--code);color:#ffb59e;border-radius:12px;padding:14px 16px;overflow-x:auto;line-height:1.6;font-family:"SFMono-Regular",Consolas,"Noto Sans Mono",monospace;font-size:.92em;white-space:pre-wrap;word-break:break-word}
+.table-wrap{overflow-x:auto;border-radius:12px}
+.table-wrap table{min-width:520px}
+@media (max-width:560px){.hero{padding:32px 0}nav{gap:10px}th,td{padding:8px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><nav>
+  <span class="brand">🍅 Aurora Sauce Language</span>
+  <a href="#about">概要</a><a href="#install">導入</a><a href="#write">構文</a>
+  <a href="#samples">サンプル</a><a href="#builtins">組み込み</a>
+  <a href="#trouble">つまずき</a><a href="#history">更新履歴</a>
+  <a href="https://github.com/i-mabu/aurorasauce">GitHub</a>
+  <button id="theme" type="button" aria-label="テーマ切替">☀️ 明るく</button>
+</nav></div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <svg class="hero-art" viewBox="0 0 680 300" role="img" aria-label="オーロラの光の帯が皿の上のソースにかかるイラスト">
+      <defs>
+        <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#39e6a3"/><stop offset=".5" stop-color="#4fc3ff"/><stop offset="1" stop-color="#9a6bff"/>
+        </linearGradient>
+        <linearGradient id="sauce" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#ff9e7d"/>
+        </linearGradient>
+      </defs>
+      <g fill="none" stroke-linecap="round">
+        <path d="M20 150 C150 40 260 190 400 80 S610 30 665 110" stroke="url(#aurora)" stroke-width="34" opacity=".55"/>
+        <path d="M10 180 C160 80 300 220 450 110 S620 70 670 140" stroke="url(#aurora)" stroke-width="18" opacity=".8"/>
+        <path d="M60 120 C200 30 330 150 480 60" stroke="#7bf1c0" stroke-width="7" opacity=".9"/>
+      </g>
+      <g fill="#dffcf0"><circle cx="90" cy="46" r="3"/><circle cx="210" cy="30" r="2.4"/><circle cx="520" cy="40" r="3"/><circle cx="610" cy="70" r="2.2"/><circle cx="360" cy="26" r="2"/></g>
+      <ellipse cx="340" cy="248" rx="190" ry="34" fill="#f4fbff"/>
+      <ellipse cx="340" cy="242" rx="150" ry="25" fill="#dceef7"/>
+      <path d="M225 240 q30-26 66-12 q34-20 66-4 q38-16 66 2 q34-8 52 14 q-40 20-125 20 q-85 0-125-20z" fill="url(#sauce)"/>
+      <path d="M300 232 q6 26-4 34 q-12-8-6-34zM392 230 q8 24-2 34 q-13-9-7-34z" fill="#ffb59e"/>
+      <circle cx="290" cy="228" r="7" fill="#39e6a3" opacity=".85"/><circle cx="355" cy="222" r="6" fill="#9a6bff" opacity=".8"/><circle cx="415" cy="230" r="5" fill="#4fc3ff" opacity=".85"/>
+    </svg>
+    <h1>Aurora Sauce Language</h1>
+    <p class="tagline">Code it. Mix it. Taste it.</p>
+    <p class="lead">オーロラソースをテーマにした、料理レシピ風に書ける学習用の小さなプログラミング言語です。<code>add</code> で材料を加え、<code>recipe</code> で手順をまとめ、<code>serve</code> で出来上がりを渡す。材料を加えて、かき混ぜて、味見するようにプログラムを書けます。</p>
+    <div class="facts">
+      <span>拡張子 <code>.asl</code></span><span>現在の版 v2.69.0</span>
+      <span>Python 3.11 以上</span><span>実行時依存なし</span>
+      <span>サンプル176件</span><span>Apache License 2.0</span>
+    </div>
+    <a class="cta" href="#install">はじめる</a>
+    <a class="cta sub" href="https://github.com/i-mabu/aurorasauce">GitHubで見る</a>
+    <div class="hero-code">
+<pre><code># 最初のプログラム（examples/hello.asl）
+say "Hello, Aurora!";
+
+# 材料を加えて、レシピにまとめる
+add flour = 200;
+add eggs = 2;
+
+recipe pancake(flour, eggs) {
+  serve flour + eggs * 50;
+}
+
+say pancake(flour, eggs);</code></pre>
+    </div>
+  </div>
+
+  <section id="about">
+    <h2>📖 概要</h2>
+    <div class="grid">
+      <div class="card"><h3>🍳 レシピ風の書き方</h3><p><code>add</code> で材料（変数）を加え、<code>recipe</code> で手順をまとめ、<code>serve</code> で出来上がりを渡します。</p></div>
+      <div class="card"><h3>💬 日本語のエラー</h3><p>エラーは行番号付きの日本語で表示され、名前を間違えたときは「もしかして」候補も添えられます。</p></div>
+      <div class="card"><h3>🧪 対話モード</h3><p><code>asl repl</code> で1行ずつ実行できます。<code>:help</code> で使い方を表示し、<code>:quit</code> で終了します。</p></div>
+      <div class="card"><h3>📦 豊富な組み込み</h3><p>文字列、数値と割合、日付と時刻、ファイルとパス、リストと辞書、統計、乱数、正規表現、ハッシュと符号化、JSON・CSVなどのデータ形式まで、分野ごとに組み込みレシピが用意されています。</p></div>
+    </div>
+    <p>現在の版は <strong>v2.69.0</strong>、実装は Python 3.11 以上で、実行時の依存はありません。まだ開発中（pre-alpha）で、言語仕様と実装は変わることがあります。汎用の実務言語ではなく、プログラミングの考え方を小さく試すための学習用言語です。</p>
+  </section>
+
+  <section id="install">
+    <h2>🚀 導入手順</h2>
+    <ol class="steps">
+      <li>Python 3.11 以上を用意し、リポジトリを取得します。
+<pre><code>git clone https://github.com/i-mabu/aurorasauce.git
+cd aurorasauce</code></pre></li>
+      <li>仮想環境を作って有効化します。
+<pre><code>python -m venv .venv
+# macOS / Linux
+source .venv/bin/activate
+# Windows PowerShell
+.venv\Scripts\Activate.ps1</code></pre></li>
+      <li>インストールします（使うだけならこれで十分です。開発する場合は <code>python -m pip install -e ".[dev]"</code>）。
+<pre><code>python -m pip install .</code></pre></li>
+      <li>最初のサンプルを実行します。
+<pre><code>asl run examples/hello.asl
+asl repl</code></pre></li>
+    </ol>
+    <p>配布ファイル（wheel / sdist）は <a href="https://github.com/i-mabu/aurorasauce/releases">GitHubのリリース</a> からも取得できます。</p>
+    <h3>コマンド一覧</h3>
+    <div class="table-wrap"><table>
+      <tr><th>コマンド</th><th>意味</th></tr>
+      <tr><td><code>asl run ファイル.asl</code></td><td>ファイルを実行する</td></tr>
+      <tr><td><code>asl repl</code></td><td>対話モード。1行ずつ実行し、変数とレシピを保持する。<code>:help</code> で使い方、<code>:quit</code> で終了</td></tr>
+      <tr><td><code>asl check ファイル...</code></td><td>実行せずに構文だけを確かめる。複数ファイルの失敗をまとめて報告する</td></tr>
+      <tr><td><code>asl --version</code> / <code>asl --help</code></td><td>版数と使い方を表示する</td></tr>
+    </table></div>
+  </section>
+
+  <section id="write">
+    <h2>✍️ 構文の見取り図</h2>
+    <p>材料を加えて、レシピにまとめ、味見して出す。基本の流れはこれだけです。</p>
+<pre><code># レシピのレッスン
+add flour = 200;
+add eggs = 2;
+
+recipe pancake(flour, eggs) {
+  add total = flour + eggs * 50;
+  if total &gt; 250 {
+    say "生地たっぷり！";
+  } else {
+    say "生地少なめ";
+  }
+  repeat 3 {
+    say "かき混ぜる";
+  }
+  serve total;
+}
+
+say pancake(flour, eggs);</code></pre>
+    <div class="table-wrap"><table>
+      <tr><th>書き方</th><th>意味</th></tr>
+      <tr><td><code># コメント</code></td><td>行の終わりまでコメント</td></tr>
+      <tr><td><code>say "…";</code></td><td>表示する</td></tr>
+      <tr><td><code>add 名前 = 式;</code> / <code>名前 = 式;</code></td><td>変数の宣言と書き換え</td></tr>
+      <tr><td><code>200</code> / <code>3.14</code> / <code>"文字列"</code> / <code>true</code> / <code>false</code></td><td>数値、文字列、真偽値</td></tr>
+      <tr><td><code>+ - * / %</code>、<code>== != &lt; &lt;= &gt; &gt;=</code></td><td>四則演算と余り、比較。文字列同士の <code>+</code> は結合</td></tr>
+      <tr><td><code>[1, 2, 3]</code> / <code>{"卵": 2}</code></td><td>リストと辞書（キーは文字列）。添字は0始まりで、<code>list[0] = 値;</code> のように書き換えられる</td></tr>
+      <tr><td><code>if 条件 { … } else { … }</code></td><td>条件分岐（条件は真偽値でなければならない）</td></tr>
+      <tr><td><code>repeat N { … }</code> / <code>while 条件 { … }</code></td><td>繰り返し。<code>break;</code> で抜け、<code>continue;</code> で次へ進む</td></tr>
+      <tr><td><code>recipe 名前(引数) { … }</code> / <code>serve 値;</code></td><td>レシピ（関数）の定義と戻り値。引数と中で <code>add</code> した変数はローカルで、再帰もできる</td></tr>
+      <tr><td><code>ask "質問"</code></td><td>入力を文字列として受け取る式。計算に使うときは <code>number(ask "個数は？")</code></td></tr>
+      <tr><td><code>try { … } rescue { … }</code></td><td>実行エラーを受け止める。<code>rescue 名前 { … }</code> でエラーメッセージを文字列として受け取れる</td></tr>
+      <tr><td><code>import "recipes.asl";</code></td><td>別ファイルを取り込む</td></tr>
+    </table></div>
+    <h3>エラー表示の例</h3>
+    <p>名前を間違えると、行番号と「もしかして」候補が添えられます。</p>
+<pre><code>add sugar = 1;
+say sugarr;</code></pre>
+    <p class="err">❌ 実行エラー: line 2: 変数 'sugarr' は定義されていません（もしかして 'sugar' ですか）</p>
+    <p>文末の <code>;</code> を忘れた場合も、場所が示されます。</p>
+    <p class="err">❌ 構文エラー: line 2: ';' が必要です</p>
+  </section>
+
+  <section id="samples">
+    <h2>🍽️ サンプルと読む順番</h2>
+    <p><code>examples/</code> に176件のサンプルがあります。まずはこの順番がおすすめです。</p>
+    <ol class="steps">
+      <li><code>hello.asl</code> — 最初の一歩、表示</li>
+      <li><code>ingredients.asl</code> — 変数と計算</li>
+      <li><code>tasting.asl</code> — 条件分岐</li>
+      <li><code>stirring.asl</code> — 繰り返し</li>
+      <li><code>pancake.asl</code> — レシピ（関数）</li>
+      <li><code>chat.asl</code> — 入力と対話</li>
+      <li><code>basket.asl</code> / <code>pantry.asl</code> — リストと辞書</li>
+      <li><code>seasoning.asl</code> — 文字列操作</li>
+      <li><code>calendar.asl</code> — 日付と時刻</li>
+      <li><code>notebook.asl</code> / <code>recipe_card.asl</code> — ファイルとJSON</li>
+    </ol>
+    <p>実行は <code>asl run examples/ファイル名.asl</code> です。全サンプルは
+    <a href="https://github.com/i-mabu/aurorasauce/tree/main/examples">GitHubの examples</a> で見られます。</p>
+  </section>
+
+  <section id="builtins">
+    <h2>🔍 組み込みの探し方</h2>
+    <div class="grid">
+      <div class="card"><h3>対話モードの :help</h3><p><code>asl repl</code> で <code>:help</code> と入力すると、使い方と組み込みの一覧が表示されます。</p></div>
+      <div class="card"><h3>READMEの機能一覧</h3><p><a href="https://github.com/i-mabu/aurorasauce/blob/main/README.ja.md">日本語README</a> に、Phaseごとの機能と対応するサンプルがまとまっています。</p></div>
+      <div class="card"><h3>サンプルから探す</h3><p>やりたいことに近いサンプルを開くと、その分野の組み込みの使い方が分かります。</p></div>
+      <div class="card"><h3>「もしかして」候補</h3><p>名前を間違えると、近い定義済みの名前が候補として添えられます。同名のレシピを定義した場合はそちらが優先されます。</p></div>
+    </div>
+  </section>
+
+  <section id="trouble">
+    <h2>🧭 よくあるつまずき</h2>
+    <div class="grid">
+      <div class="card"><h3><code>asl</code> が見つからない</h3><p>仮想環境を有効化してからインストールしたか確かめます。有効化の手順は導入手順の2番目です。版数は <code>asl --version</code> で確認できます。</p></div>
+      <div class="card"><h3>文末の <code>;</code> 忘れ</h3><p>文の終わりには <code>;</code> が必要です（対話モードでは省略できます）。<code>asl check ファイル.asl</code> で実行前に確かめられます。</p></div>
+      <div class="card"><h3>条件が真偽値でない</h3><p><code>if</code> と <code>while</code> の条件は <code>true</code> / <code>false</code> でなければなりません。数値をそのまま条件には書けず、<code>total &gt; 250</code> のように比較します。</p></div>
+      <div class="card"><h3>名前の間違い</h3><p>未定義の変数・レシピのエラーには、近い定義済みの名前が「もしかして」候補として添えられます。候補が無いときは、宣言した場所とつづりを見比べます。</p></div>
+      <div class="card"><h3>入力を計算に使えない</h3><p><code>ask</code> の戻り値は文字列です。数値として使うときは <code>number(ask "個数は？")</code> のように変換します。</p></div>
+      <div class="card"><h3>組み込みの名前が分からない</h3><p><code>asl repl</code> の <code>:help</code>、日本語READMEの機能一覧、近いサンプルの順に探すと見つかります。</p></div>
+    </div>
+  </section>
+
+  <section id="history">
+    <h2>📜 更新履歴</h2>
+    <ul>
+      <li><strong>v2.69.0</strong>（2026-12-25）— 日付と時刻の拡充16。年代・世紀・千年紀の月数、過ぎた週数と残り週数、過ぎた営業日と週末の日数</li>
+      <li><strong>v2.68.0</strong>（2026-12-25）— 文字列の拡充17。7等分した各部分の抽出、ちょうどでない長さの単語と行、隣り合う長さの積</li>
+      <li><strong>v2.67.0</strong>（2026-12-25）— 整数と割合の拡充14。多角数とカプレカ数の判定、完全順列の数、parts per sextillion への変換</li>
+    </ul>
+    <p>全履歴は <a href="https://github.com/i-mabu/aurorasauce/blob/main/CHANGELOG.md">変更履歴</a>、配布ファイルは <a href="https://github.com/i-mabu/aurorasauce/releases">リリース</a> をご覧ください。</p>
+  </section>
+
+  <section id="links">
+    <h2>🔗 リンクとライセンス</h2>
+    <ul>
+      <li><a href="https://github.com/i-mabu/aurorasauce">GitHub リポジトリ</a></li>
+      <li><a href="https://github.com/i-mabu/aurorasauce/blob/main/README.ja.md">日本語README（マニュアル）</a></li>
+      <li><a href="https://github.com/i-mabu/aurorasauce/blob/main/README.md">English README</a></li>
+      <li><a href="https://github.com/i-mabu/aurorasauce/releases">リリース</a></li>
+      <li><a href="https://github.com/i-mabu/aurorasauce/blob/main/CHANGELOG.md">変更履歴</a></li>
+      <li><a href="https://github.com/i-mabu/aurorasauce/issues">イシュー</a></li>
+      <li><a href="https://github.com/i-mabu/aurorasauce/blob/main/CONTRIBUTING.ja.md">貢献の手引き</a></li>
+    </ul>
+    <p>ライセンスは Apache License 2.0 です。詳しくは
+    <a href="https://github.com/i-mabu/aurorasauce/blob/main/LICENSE">LICENSE</a> をご覧ください。</p>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <p>🍅 Aurora Sauce Language — Code it. Mix it. Taste it.</p>
+</div></footer>
+
+<script>
+(function(){
+  var btn=document.getElementById('theme');
+  function apply(t){
+    document.documentElement.setAttribute('data-theme',t);
+    btn.textContent = t==='dark' ? '☀️ 明るく' : '🌌 夜空';
+    try{localStorage.setItem('asl-site-theme',t);}catch(e){}
+  }
+  var saved=null;
+  try{saved=localStorage.getItem('asl-site-theme');}catch(e){}
+  if(saved==='light'||saved==='dark'){apply(saved);}
+  btn.addEventListener('click',function(){
+    apply(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+  });
+})();
+</script>
+</body>
+</html>
