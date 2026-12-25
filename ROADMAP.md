@@ -3168,3 +3168,25 @@
   千年紀の始まる年
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📁 Phase 161: ファイルとパスの拡充 14
+
+- ✅ `first_quarter_path_parts(パス)` /
+  `second_quarter_path_parts(パス)` /
+  `third_quarter_path_parts(パス)` /
+  `fourth_quarter_path_parts(パス)`：4 等分した各部分
+- ✅ `count_path_parts_at_least_length(パス, 境界)` /
+  `count_path_parts_at_most_length(パス, 境界)`：
+  境界以上・以下の長さの部分の件数
+- ✅ `path_parts_longer_than(パス, 境界)` /
+  `path_parts_shorter_than(パス, 境界)`：
+  境界より長い・短い部分
+- ✅ `adjacent_path_part_length_maxima(パス)` /
+  `adjacent_path_part_length_minima(パス)` /
+  `adjacent_path_part_length_averages(パス)`：
+  隣り合う部分の長さの最大・最小・平均
+- ✅ `list_files_at_least_size(フォルダ, 境界)` /
+  `count_files_at_least_size(フォルダ, 境界)`：
+  指定の大きさ以上の直下ファイルの一覧と件数
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
