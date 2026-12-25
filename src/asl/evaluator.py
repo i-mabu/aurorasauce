@@ -119,6 +119,7 @@ import base64
 import binascii
 import csv
 import datetime
+import difflib
 import hashlib
 import hmac
 import html
@@ -185,6 +186,15 @@ class InputEndedError(AslRuntimeError):
     """
 
 
+def _suggestion(name: str, candidates: Iterable[str]) -> str:
+    """💡 打ち間違いに近い定義済みの名前を候補として添える。"""
+    close = difflib.get_close_matches(name, sorted(set(candidates)), n=3)
+    if not close:
+        return ""
+    joined = "、".join(f"'{candidate}'" for candidate in close)
+    return f"（もしかして {joined} ですか）"
+
+
 class Environment:
     """変数の置き場。定義・代入・参照のたびに存在チェックを行う。
 
@@ -196,6 +206,13 @@ class Environment:
     def __init__(self, parent: "Environment | None" = None) -> None:
         self.bindings: dict[str, object] = {}
         self.parent = parent
+
+    def names(self) -> list[str]:
+        """💡 このスコープと親で見える変数名を集める。"""
+        names = list(self.bindings)
+        if self.parent is not None:
+            names.extend(self.parent.names())
+        return names
 
     def define(self, name: str, value: object, line: int) -> None:
         # 🍳 同じスコープでの再宣言だけを弾く。レシピ内で外と同名の
@@ -217,15 +234,20 @@ class Environment:
             return
         raise AslRuntimeError(
             f"line {line}: 変数 '{name}' は定義されていません"
+            f"{_suggestion(name, self.names())}"
         )
 
     def lookup(self, name: str, line: int) -> object:
         if name in self.bindings:
             return self.bindings[name]
-        if self.parent is not None:
-            return self.parent.lookup(name, line)
+        scope = self.parent
+        while scope is not None:
+            if name in scope.bindings:
+                return scope.bindings[name]
+            scope = scope.parent
         raise AslRuntimeError(
             f"line {line}: 変数 '{name}' は定義されていません"
+            f"{_suggestion(name, self.names())}"
         )
 
 
@@ -4472,6 +4494,7 @@ class Evaluator:
             raise AslRuntimeError(
                 f"line {call.line}: "
                 f"レシピ '{call.name}' は定義されていません"
+                f"{_suggestion(call.name, [*self.recipes, *_BUILTIN_ARITY])}"
             )
         if len(call.arguments) != len(recipe.parameters):
             raise AslRuntimeError(

@@ -17,6 +17,14 @@ from .parser import Parser
 from .tokens import TokenType
 
 
+def _read_source(path: str) -> str:
+    """📖 ソースファイルを読む（BOM 付きでも読める）。"""
+    # ⌨️ BOM 付き（Windows のメモ帳など）でも読めるよう
+    # utf-8-sig で開く（BOM が無ければ通常の UTF-8）。
+    with open(path, encoding="utf-8-sig") as stream:
+        return stream.read()
+
+
 def run_source_file(
     path: str, arguments: list[str] | None = None
 ) -> None:
@@ -25,14 +33,52 @@ def run_source_file(
     arguments はファイル名の後ろに書かれたコマンドライン引数で、
     プログラムからは args() で受け取れる。
     """
-    # ⌨️ BOM 付き（Windows のメモ帳など）でも読めるよう
-    # utf-8-sig で開く（BOM が無ければ通常の UTF-8）。
-    with open(path, encoding="utf-8-sig") as stream:
-        source = stream.read()
-
-    program = Parser(Lexer(source).tokenize()).parse()
+    program = Parser(Lexer(_read_source(path)).tokenize()).parse()
     # 📚 import の相対パスは、このファイルのあるフォルダを基準にする。
     Evaluator(source_path=path, arguments=arguments).evaluate(program)
+
+
+def check_source_file(path: str) -> None:
+    """🔍 実行せず、字句解析と構文解析だけを行う。"""
+    Parser(Lexer(_read_source(path)).tokenize()).parse()
+
+
+def _check_files(paths: list[str]) -> int:
+    """🔍 複数ファイルをまとめて確認し、失敗をすべて報告する。"""
+    failed = False
+    for path in paths:
+        try:
+            check_source_file(path)
+        except FileNotFoundError:
+            print(f"❌ ファイルが見つかりません: {path}", file=sys.stderr)
+            failed = True
+        except IsADirectoryError:
+            print(
+                f"❌ ファイルを開けません（ディレクトリです）: {path}",
+                file=sys.stderr,
+            )
+            failed = True
+        except UnicodeDecodeError:
+            print(
+                f"❌ ファイルの文字コードが UTF-8 ではありません: {path}",
+                file=sys.stderr,
+            )
+            failed = True
+        except OSError as error:
+            print(
+                f"❌ ファイルを開けません: {path} ({error})",
+                file=sys.stderr,
+            )
+            failed = True
+        except SyntaxError as error:
+            print(f"❌ {path}: 構文エラー: {error}", file=sys.stderr)
+            failed = True
+        except RecursionError:
+            print(f"❌ {path}: 入れ子が深すぎます", file=sys.stderr)
+            failed = True
+        else:
+            print(f"✅ {path}")
+    return 1 if failed else 0
 
 
 def _program_arguments(raw: list[str]) -> list[str]:
@@ -2212,11 +2258,28 @@ def main(argv: list[str] | None = None) -> int:
         nargs=argparse.REMAINDER,
         help="対話モードへ渡す引数（args() で受け取る）",
     )
+    check_command = subcommands.add_parser(
+        "check",
+        help="実行せずに構文だけを確かめる",
+        epilog=(
+            "字句解析と構文解析だけを行い、プログラムは実行しません。"
+            "複数ファイルをまとめて確認でき、失敗したファイルは"
+            "すべて報告します。例: asl check examples/hello.asl"
+        ),
+    )
+    check_command.add_argument(
+        "files",
+        nargs="+",
+        help="確認する ASL ファイル",
+    )
 
     args = argument_parser.parse_args(argv)
 
     if args.command == "repl":
         return run_repl(arguments=_program_arguments(args.arguments))
+
+    if args.command == "check":
+        return _check_files(args.files)
 
     try:
         run_source_file(

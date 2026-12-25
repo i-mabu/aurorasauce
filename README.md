@@ -69,6 +69,7 @@ asl run examples/hello.asl
 asl run examples/pancake.asl
 asl run examples/chat.asl
 asl repl
+asl check examples/hello.asl
 ```
 
 `examples/hello.asl` is the smallest program:
@@ -76,6 +77,12 @@ asl repl
 ```asl
 say "Hello, Aurora!";
 ```
+
+`asl check file.asl ...` only lexes and parses the given files
+without running them, reports every failure, and exits non-zero if
+any file fails. Undefined variable and recipe errors suggest close
+defined names when there are any (for example, `sugarr` suggests
+`sugar`).
 
 In `asl repl`, enter one statement at a time. A bare expression such
 as `1 + 2` prints its value, the trailing `;` may be omitted,
