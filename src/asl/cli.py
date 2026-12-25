@@ -1504,6 +1504,26 @@ def run_repl(
                     "求められます。"
                 )
                 print(
+                    "is_henicosagonal_number / "
+                    "is_docosagonal_number / "
+                    "is_kaprekar_number(整数) で二十一角数・"
+                    "二十二角数・カプレカ数の判定、"
+                    "henicosagonal_number / "
+                    "docosagonal_number / "
+                    "decagonal_pyramidal_number / "
+                    "derangement_number / "
+                    "euler_up_down_number(整数) で数列の値、"
+                    "ratio_to_parts_per_sextillion(比) / "
+                    "parts_per_sextillion_to_ratio(値) で比と"
+                    "parts per sextillion の変換、"
+                    "percent_to_parts_per_sextillion(割合) / "
+                    "parts_per_sextillion_to_percent(値) で割合と"
+                    "parts per sextillion の変換、"
+                    "fraction_to_parts_per_sextillion(分子, 分母) で"
+                    "分数を parts per sextillion へ直すことが"
+                    "求められます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "

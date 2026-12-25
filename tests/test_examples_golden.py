@@ -1885,6 +1885,24 @@ EXPECTED = {
         "AURORA: [9, 14, 20, 15, 11, 9]\n"
         "AURORA: 境界は 0 以上です\n"
     ),
+    "permuting.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 118\n"
+        "AURORA: 124\n"
+        "AURORA: 90\n"
+        "AURORA: 44\n"
+        "AURORA: 61\n"
+        "AURORA: 1250.0\n"
+        "AURORA: 1.25e-18\n"
+        "AURORA: 1250.0\n"
+        "AURORA: 1.25e-16\n"
+        "AURORA: 1250.0\n"
+        "AURORA: 大きすぎます\n"
+    ),
     "roving.asl": (
         'AURORA: ["journal", "26"]\n'
         'AURORA: ["spring-notes"]\n'

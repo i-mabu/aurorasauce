@@ -1184,6 +1184,20 @@ _BUILTIN_ARITY = {
     "percent_to_parts_per_quintillion": 1,
     "parts_per_quintillion_to_percent": 1,
     "fraction_to_parts_per_quintillion": 2,
+    # 🔢 整数と割合の拡充 14（Phase 170）。判定、数列、割合。
+    "is_henicosagonal_number": 1,
+    "is_docosagonal_number": 1,
+    "is_kaprekar_number": 1,
+    "henicosagonal_number": 1,
+    "docosagonal_number": 1,
+    "decagonal_pyramidal_number": 1,
+    "derangement_number": 1,
+    "euler_up_down_number": 1,
+    "ratio_to_parts_per_sextillion": 1,
+    "parts_per_sextillion_to_ratio": 1,
+    "percent_to_parts_per_sextillion": 1,
+    "parts_per_sextillion_to_percent": 1,
+    "fraction_to_parts_per_sextillion": 2,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -5067,6 +5081,19 @@ class Evaluator:
             "percent_to_parts_per_quintillion",
             "parts_per_quintillion_to_percent",
             "fraction_to_parts_per_quintillion",
+            "is_henicosagonal_number",
+            "is_docosagonal_number",
+            "is_kaprekar_number",
+            "henicosagonal_number",
+            "docosagonal_number",
+            "decagonal_pyramidal_number",
+            "derangement_number",
+            "euler_up_down_number",
+            "ratio_to_parts_per_sextillion",
+            "parts_per_sextillion_to_ratio",
+            "percent_to_parts_per_sextillion",
+            "parts_per_sextillion_to_percent",
+            "fraction_to_parts_per_sextillion",
             "pi",
             "e",
             "tau",
@@ -30784,6 +30811,22 @@ class Evaluator:
         # 🔢 数値まわりの組み込み。引数は数値だけを受け付け
         # （真偽値・文字列はエラー）、丸めの結果は整数で返す。
         if name in (
+            "is_henicosagonal_number",
+            "is_docosagonal_number",
+            "is_kaprekar_number",
+            "henicosagonal_number",
+            "docosagonal_number",
+            "decagonal_pyramidal_number",
+            "derangement_number",
+            "euler_up_down_number",
+            "ratio_to_parts_per_sextillion",
+            "parts_per_sextillion_to_ratio",
+            "percent_to_parts_per_sextillion",
+            "parts_per_sextillion_to_percent",
+            "fraction_to_parts_per_sextillion",
+        ):
+            return self._integer_percent14_builtin(name, values, line)
+        if name in (
             "is_nonadecagonal_number",
             "is_icosagonal_number",
             "is_powerful_number",
@@ -33017,6 +33060,141 @@ class Evaluator:
                 (2 * index + 3) * current + 3 * index * previous
             ) // (index + 3)
         return current
+
+    def _integer_percent14_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 整数と割合の拡充 14（Phase 170）。判定、数列、割合。
+        # 整数まわりは整数値の小数も受け付け、割合まわりは
+        # 有限の数値だけを扱う決まりはこれまでの拡充と同じ。
+        if name == "fraction_to_parts_per_sextillion":
+            numerator = self._finite_number(values[0], line, name)
+            denominator = self._finite_number(values[1], line, name)
+            if denominator == 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の分母に 0 は渡せません"
+                )
+            # 🔢 分数を parts per sextillion（10 垓分の 1
+            # 単位）へ直す（1/800000000000000000 は 1250）。
+            result = numerator / denominator * 1000000000000000000000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name in (
+            "ratio_to_parts_per_sextillion",
+            "parts_per_sextillion_to_ratio",
+            "percent_to_parts_per_sextillion",
+            "parts_per_sextillion_to_percent",
+        ):
+            value = self._finite_number(values[0], line, name)
+            # 🔢 parts per sextillion は 10 垓分の 1 単位で、
+            # 比 0.00000000000000000125 や
+            # 0.000000000000000125% はどちらも 1250 になる。
+            if name == "ratio_to_parts_per_sextillion":
+                result = value * 1000000000000000000000
+            elif name == "parts_per_sextillion_to_ratio":
+                result = value / 1000000000000000000000
+            elif name == "percent_to_parts_per_sextillion":
+                result = value * 10000000000000000000
+            else:
+                result = value / 10000000000000000000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "is_henicosagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 152n+289 が平方数で、その平方根に 17 を足すと
+            # 38 で割り切れるなら二十一角数（大きな整数でも
+            # 溢れない）。
+            root = math.isqrt(152 * value + 289)
+            return (
+                root * root == 152 * value + 289
+                and (root + 17) % 38 == 0
+            )
+        if name == "is_docosagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 160n+324 が平方数で、その平方根に 18 を足すと
+            # 40 で割り切れるなら二十二角数。
+            root = math.isqrt(160 * value + 324)
+            return (
+                root * root == 160 * value + 324
+                and (root + 18) % 40 == 0
+            )
+        if name == "is_kaprekar_number":
+            if value <= 0:
+                return False
+            if value == 1:
+                return True
+            # 🔢 カプレカ数は、2 乗を途中で分けて足すと元の数に
+            # 戻る整数（45 は 2025 を 20 と 25 に分けて
+            # 20+25=45。右側が 0 の分け方は数えない）。
+            square = value * value
+            divisor = 10
+            while divisor <= square:
+                left, right = divmod(square, divisor)
+                if right > 0 and left + right == value:
+                    return True
+                divisor *= 10
+            return False
+        # 🔢 数列の計算は、結果が大きくなりすぎない範囲に限る。
+        limits = {
+            "henicosagonal_number": 1000000,
+            "docosagonal_number": 1000000,
+            "decagonal_pyramidal_number": 1000000,
+            "derangement_number": 10000,
+            "euler_up_down_number": 1000,
+        }
+        limit = limits[name]
+        if not 0 <= value <= limit:
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は 0 から {limit} までで"
+                "書いてください"
+            )
+        if name == "henicosagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする二十一角数。
+            return value * (19 * value - 17) // 2
+        if name == "docosagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする二十二角数。
+            return value * (10 * value - 9)
+        if name == "decagonal_pyramidal_number":
+            # 🔢 十角数を積み重ねた十角錐数（0 番目は 0）。
+            return value * (value + 1) * (8 * value - 5) // 6
+        if name == "derangement_number":
+            # 🔢 完全順列の数。0 番目は 1、1 番目は 0 とし、
+            # D(n) = (n - 1) * (D(n-1) + D(n-2)) で進む。
+            if value == 0:
+                return 1
+            previous, current = 1, 0
+            for index in range(2, value + 1):
+                previous, current = (
+                    current,
+                    (index - 1) * (current + previous),
+                )
+            return current
+        # 🔢 オイラー上下数。0 番目を 1 とし、偶数番目の項だけを
+        # 二項係数で重み付けして足す漸化式で進む。
+        sequence = [1]
+        for index in range(1, value + 1):
+            sequence.append(
+                sum(
+                    math.comb(index - 1, step)
+                    * sequence[step]
+                    * sequence[index - 1 - step]
+                    for step in range(0, index, 2)
+                )
+            )
+        return sequence[value]
 
     def _integer_percent13_builtin(
         self, name: str, values: list[object], line: int
