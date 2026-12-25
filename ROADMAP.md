@@ -3101,3 +3101,25 @@
   隣り合う大きい方・小さい方と平均
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 📖 Phase 158: 辞書の拡充 13
+
+- ✅ `first_quarter_entries(dict)` /
+  `second_quarter_entries(dict)` /
+  `third_quarter_entries(dict)` /
+  `fourth_quarter_entries(dict)`：
+  4 等分の組の抽出
+- ✅ `count_values_at_least(dict, 境界)` /
+  `count_values_at_most(dict, 境界)`：
+  境界以上・以下の件数
+- ✅ `entries_above_values(dict, 境界)` /
+  `entries_below_values(dict, 境界)` /
+  `values_above_values(dict, 境界)` /
+  `values_below_values(dict, 境界)`：
+  境界より上・下の組と値
+- ✅ `adjacent_value_maxima(dict)` /
+  `adjacent_value_minima(dict)` /
+  `adjacent_value_averages(dict)`：
+  隣り合う値の大きい方・小さい方と平均
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）

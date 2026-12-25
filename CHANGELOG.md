@@ -21,6 +21,17 @@
 - 📁 パスの文字列は OS によらず「/」区切りで返すようにし、「/」始まりも絶対パスとして扱うようにした（入力は「/」でも「\\」でも読める。ファイルの中身はそのまま）。ディレクトリへの読み書き・取り込みのエラー表示が Windows でも「ディレクトリです」になるようにし、取り込みエラーの場所表示で Windows パスの「\\U」などを正規表現のエスケープと誤読して落ちる不具合を直した
 - 📦 Build 確認を強化し、バージョンと一致する wheel / sdist の有無と中身（パッケージ、エントリポイント、sdist のサンプル）まで見るようにした。sdist にサンプル（examples/*.asl）を含めるようにした
 
+## v2.55.0（2026-12-25）
+
+### 追加
+
+- 📖 辞書の拡充 13（Phase 158）：抽出は `first_quarter_entries(dict)` / `second_quarter_entries(dict)` / `third_quarter_entries(dict)` / `fourth_quarter_entries(dict)` で 4 等分した各部分の組が取り出せます（大きさの差は 1 組までで、余りは先の部分から順に 1 組ずつ多くする）。件数は `count_values_at_least(dict, 境界)` / `count_values_at_most(dict, 境界)` で境界以上・以下の値の件数が分かります（境界そのものも数える）。組と値は `entries_above_values(dict, 境界)` / `entries_below_values(dict, 境界)` で境界より上・下の値の組、`values_above_values(dict, 境界)` / `values_below_values(dict, 境界)` で境界より上・下の値が現れた順に得られます（境界そのものは含めない）。隣り合う値は `adjacent_value_maxima(dict)` / `adjacent_value_minima(dict)` で大きい方・小さい方、`adjacent_value_averages(dict)` で数値の平均が得られます（組が 1 組以下なら空のリスト。平均の合計は `math.fsum` 経由）。順番を比べるものは値が有限の数値だけか文字列だけの辞書が対象で、境界は値と同じ種類で書きます。元の辞書は変わりません。範囲外の指定や形の違う入力・引数の個数違いは行番号付きの日本語エラー（`try` / `rescue` で受け止められる）。対話モードでも同じで、`:help` に使い方を表示する。同名のレシピを定義した場合はそちらが優先される（#158）
+- 🧪 サンプル `examples/assorting.asl` を追加
+
+### 変更
+
+- 📖 バージョンを `2.54.0` から `2.55.0` に更新（`asl --version` の表示も `asl 2.55.0` になる）
+
 ## v2.54.0（2026-12-25）
 
 ### 追加
