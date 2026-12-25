@@ -2090,6 +2090,24 @@ EXPECTED = {
         "AURORA: 243\n"
         "AURORA: 日付の形で書いてください\n"
     ),
+    "period_progress.asl": (
+        "AURORA: 2548\n"
+        "AURORA: 9853\n"
+        "AURORA: 9853\n"
+        "AURORA: 83\n"
+        "AURORA: 323\n"
+        "AURORA: 323\n"
+        "AURORA: 36\n"
+        "AURORA: 876\n"
+        "AURORA: 11676\n"
+        "AURORA: 7\n"
+        "AURORA: 75\n"
+        "AURORA: 757\n"
+        "AURORA: 2020\n"
+        "AURORA: 2000\n"
+        "AURORA: 2000\n"
+        "AURORA: 日付の形で書いてください\n"
+    ),
     "assorting.asl": (
         'AURORA: {"a": 1, "b": 2, "c": 3}\n'
         'AURORA: {"d": 4, "e": 5}\n'

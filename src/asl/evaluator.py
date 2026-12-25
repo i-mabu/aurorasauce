@@ -1618,6 +1618,24 @@ _BUILTIN_ARITY = {
     "leap_years_in_decade": 1,
     "leap_years_in_century": 1,
     "leap_years_in_millennium": 1,
+    # 📅 日付と時刻の拡充 15（Phase 168）。年代・世紀・
+    # 千年紀で過ぎた日数と月数、残り月数、平年の数、
+    # 最初のうるう年。
+    "days_elapsed_in_decade": 1,
+    "days_elapsed_in_century": 1,
+    "days_elapsed_in_millennium": 1,
+    "months_elapsed_in_decade": 1,
+    "months_elapsed_in_century": 1,
+    "months_elapsed_in_millennium": 1,
+    "months_remaining_in_decade": 1,
+    "months_remaining_in_century": 1,
+    "months_remaining_in_millennium": 1,
+    "common_years_in_decade": 1,
+    "common_years_in_century": 1,
+    "common_years_in_millennium": 1,
+    "first_leap_year_in_decade": 1,
+    "first_leap_year_in_century": 1,
+    "first_leap_year_in_millennium": 1,
     "read_file": 1,
     "write_file": 2,
     "append_file": 2,
@@ -3248,6 +3266,21 @@ _DATE_BUILTINS = frozenset(
         "leap_years_in_decade",
         "leap_years_in_century",
         "leap_years_in_millennium",
+        "days_elapsed_in_decade",
+        "days_elapsed_in_century",
+        "days_elapsed_in_millennium",
+        "months_elapsed_in_decade",
+        "months_elapsed_in_century",
+        "months_elapsed_in_millennium",
+        "months_remaining_in_decade",
+        "months_remaining_in_century",
+        "months_remaining_in_millennium",
+        "common_years_in_decade",
+        "common_years_in_century",
+        "common_years_in_millennium",
+        "first_leap_year_in_decade",
+        "first_leap_year_in_century",
+        "first_leap_year_in_millennium",
     }
 )
 
@@ -26970,6 +27003,80 @@ class Evaluator:
             return leap_years_through(
                 end_year
             ) - leap_years_through(start_year - 1)
+        if name in (
+            "days_elapsed_in_decade",
+            "days_elapsed_in_century",
+            "days_elapsed_in_millennium",
+            "months_elapsed_in_decade",
+            "months_elapsed_in_century",
+            "months_elapsed_in_millennium",
+            "months_remaining_in_decade",
+            "months_remaining_in_century",
+            "months_remaining_in_millennium",
+            "common_years_in_decade",
+            "common_years_in_century",
+            "common_years_in_millennium",
+            "first_leap_year_in_decade",
+            "first_leap_year_in_century",
+            "first_leap_year_in_millennium",
+        ):
+            moment, _ = self._parse_moment(values[0], line, name)
+            # 📅 年代・世紀・千年紀は始まる年の末尾が 0 の区切り
+            # （2026 年なら年代は 2020〜2029 年、世紀と千年紀は
+            # 2000 年から。時刻は見ない）。過ぎた日数は初めの日
+            # では 0、過ぎた月数は初めの月では 0、残り月数は
+            # 終わりの月では 0 とし、どちらもその月自身は数え
+            # ない。始まりが 0 年になる年も月数は同じ流儀で
+            # 数えるが、日数・平年の数・最初のうるう年は期間の
+            # 日付が表せないため範囲外とする。
+            span = 10
+            if "century" in name:
+                span = 100
+            elif "millennium" in name:
+                span = 1000
+            start_year = moment.year // span * span
+            end_year = start_year + span - 1
+            if name.startswith("months_elapsed_in_"):
+                return (moment.year - start_year) * 12 + moment.month - 1
+            if name.startswith("months_remaining_in_"):
+                return (end_year - moment.year) * 12 + 12 - moment.month
+            if start_year < 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+            if name.startswith("days_elapsed_in_"):
+                return (
+                    moment.date() - datetime.date(start_year, 1, 1)
+                ).days
+
+            # 💡 うるう年かどうかは 4 年・100 年・400 年ごとの
+            # 割り切れ方で判定する。平年の数は期間の年数から
+            # うるう年の数を引いて求める。
+            def is_leap_year(year: int) -> bool:
+                return year % 4 == 0 and (
+                    year % 100 != 0 or year % 400 == 0
+                )
+
+            if name.startswith("first_leap_year_in_"):
+                # 💡 最初のうるう年は始まる年から最大でも
+                # 8 年以内に現れる（世紀の始まりが平年の
+                # 場合）ため、その範囲だけを確かめる。
+                for year in range(start_year, end_year + 1):
+                    if is_leap_year(year):
+                        return year
+                raise AslRuntimeError(
+                    f"line {line}: {name} の結果が日付の範囲を"
+                    "超えました"
+                )
+
+            def leap_years_through(year: int) -> int:
+                return year // 4 - year // 100 + year // 400
+
+            leap_years = leap_years_through(
+                end_year
+            ) - leap_years_through(start_year - 1)
+            return span - leap_years
         if name in ("days_between", "seconds_between"):
             start, _ = self._parse_moment(values[0], line, name)
             end, _ = self._parse_moment(values[1], line, name)
