@@ -3082,3 +3082,22 @@
   比・割合・分数と ppt の変換
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🧺 Phase 157: リストの拡充 13
+
+- ✅ `first_quarter(list)` / `second_quarter(list)` /
+  `third_quarter(list)` / `fourth_quarter(list)`：
+  4 等分の抽出
+- ✅ `count_at_least_value(list, 境界)` /
+  `count_at_most_value(list, 境界)`：
+  境界以上・以下の件数
+- ✅ `indices_above(list, 境界)` /
+  `indices_below(list, 境界)` /
+  `elements_above(list, 境界)` /
+  `elements_below(list, 境界)`：
+  境界より上・下の位置と要素
+- ✅ `adjacent_maxima(list)` / `adjacent_minima(list)` /
+  `adjacent_averages(list)`：
+  隣り合う大きい方・小さい方と平均
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
