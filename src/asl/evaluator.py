@@ -4331,6 +4331,13 @@ _URL_SAFE = frozenset(
 )
 
 
+def _path_suffix(path: Path) -> str:
+    # 📁 Python 3.14 では「memo.」の suffix が「.」になるため、
+    # 末尾の点だけの場合は拡張子なしとしてそろえる。
+    suffix = path.suffix
+    return "" if suffix == "." else suffix
+
+
 def _is_number(value: object) -> bool:
     # 🔧 bool は数値として数えない（True を 1 として計算させない）。
     return isinstance(value, (int, float)) and not isinstance(value, bool)
@@ -4569,7 +4576,7 @@ class Evaluator:
                 "含まれています"
             )
         candidate = Path(statement.path)
-        if not candidate.suffix and candidate.name not in ("", ".", ".."):
+        if not _path_suffix(candidate) and candidate.name not in ("", ".", ".."):
             # 📚 拡張子を省略したら .asl を補う。ルートや
             # 「.」「..」はファイル名が無いので補わず、後の
             # ディレクトリ判定で日本語エラーにする。
@@ -22630,13 +22637,13 @@ class Evaluator:
             if name == "path_extension":
                 # 📁 拡張子は点なしで返す。隠しファイルの先頭の
                 # 点や末尾の点は拡張子として扱わない。
-                return target.suffix.removeprefix(".")
+                return _path_suffix(target).removeprefix(".")
             if name == "path_stem":
                 # 📁 末尾の点だけの名前は点を取り除く
                 # （"memo." は "memo"）。隠しファイルの先頭の
                 # 点は名前の一部として残す。
                 if (
-                    not target.suffix
+                    not _path_suffix(target)
                     and target.name.endswith(".")
                     and target.name not in (".", "..")
                 ):
@@ -22901,7 +22908,7 @@ class Evaluator:
                 }
                 return (
                     path.is_file()
-                    and path.suffix.lower() in extensions
+                    and _path_suffix(path).lower() in extensions
                 )
             return os.access(path, os.X_OK)
         if name == "is_broken_symlink":
@@ -23420,7 +23427,7 @@ class Evaluator:
         # 📁 末尾の点だけの名前は path_stem と同じく点を取り除く。
         stem = target.stem
         if (
-            not target.suffix
+            not _path_suffix(target)
             and target.name.endswith(".")
             and target.name not in (".", "..")
         ):
@@ -23488,12 +23495,13 @@ class Evaluator:
             return [
                 suffix.removeprefix(".")
                 for suffix in target.suffixes
+                if suffix != "."
             ]
         if name == "strip_extensions":
             if not target.name or target.name in (".", ".."):
                 return target_text
             stripped = target
-            while stripped.suffix:
+            while _path_suffix(stripped):
                 stripped = stripped.with_suffix("")
             if (
                 stripped.name.endswith(".")
@@ -23515,7 +23523,7 @@ class Evaluator:
             )
         if name == "has_extension":
             if len(values) == 1:
-                return bool(target.suffix)
+                return bool(_path_suffix(target))
             extension = values[1]
             if not isinstance(extension, str):
                 raise AslRuntimeError(
@@ -23532,7 +23540,7 @@ class Evaluator:
                     f"line {line}: has_extension の拡張子に"
                     "区切りや点や空白は入れられません"
                 )
-            return target.suffix == f".{extension}"
+            return _path_suffix(target) == f".{extension}"
         if name in ("is_same_path", "is_path_inside", "common_path"):
             other_text = self._require_path(values[1], line, name)
             other_normalized = os.path.normpath(other_text)
@@ -23620,7 +23628,7 @@ class Evaluator:
                 "名前が必要です"
             )
         stem = target.stem
-        extension = target.suffix
+        extension = _path_suffix(target)
         if (
             not extension
             and target.name.endswith(".")
@@ -23902,7 +23910,7 @@ class Evaluator:
         parent = str(target.parent)
         if name == "ensure_extension":
             extension = self._require_extension(values[1], line, name)
-            if target.suffix == f".{extension}":
+            if _path_suffix(target) == f".{extension}":
                 return target_text
             base = target_text
             if target.name.endswith("."):
@@ -23911,7 +23919,7 @@ class Evaluator:
         if name == "remove_extension":
             stem = target.stem
             if (
-                not target.suffix
+                not _path_suffix(target)
                 and target.name.endswith(".")
                 and target.name not in (".", "..")
             ):
@@ -23940,7 +23948,7 @@ class Evaluator:
                 f"line {line}: with_path_stem の名前に"
                 "区切りは入れられません"
             )
-        suffix = target.suffix
+        suffix = _path_suffix(target)
         if (
             not suffix
             and target.name.endswith(".")
@@ -23990,7 +23998,7 @@ class Evaluator:
             for entry in entries
             if entry.is_file()
             and not entry.is_symlink()
-            and entry.suffix == f".{extension}"
+            and _path_suffix(entry) == f".{extension}"
         )
 
     # 📁 名前の安全化とパス文字列の変換（Phase 84）。
@@ -24065,12 +24073,12 @@ class Evaluator:
             )
         parent = str(target.parent)
         if name in ("lower_path_extension", "upper_path_extension"):
-            if not target.suffix:
+            if not _path_suffix(target):
                 return target_text
             suffix = (
-                target.suffix.lower()
+                _path_suffix(target).lower()
                 if name == "lower_path_extension"
-                else target.suffix.upper()
+                else _path_suffix(target).upper()
             )
             new_name = f"{target.stem}{suffix}"
             return (
@@ -24082,7 +24090,7 @@ class Evaluator:
         if not target.is_symlink() and not target.exists():
             return target_text
         stem = target.stem
-        suffix = target.suffix
+        suffix = _path_suffix(target)
         if (
             not suffix
             and target.name.endswith(".")
@@ -24151,7 +24159,7 @@ class Evaluator:
         counts: dict[str, int] = {}
         for entry in entries:
             if entry.is_file() and not entry.is_symlink():
-                extension = entry.suffix.removeprefix(".")
+                extension = _path_suffix(entry).removeprefix(".")
                 counts[extension] = counts.get(extension, 0) + 1
         return {key: counts[key] for key in sorted(counts)}
 
@@ -24173,7 +24181,7 @@ class Evaluator:
             other_text = self._require_path(values[1], line, name)
             other = Path(other_text)
             if name == "has_same_extension":
-                return target.suffix == other.suffix
+                return _path_suffix(target) == _path_suffix(other)
             if target.is_absolute() != other.is_absolute():
                 return False
             other_normalized = Path(os.path.normpath(other_text))
@@ -24472,7 +24480,7 @@ class Evaluator:
             return sum(size for _entry, size in files) / len(files)
         totals: dict[str, int] = {}
         for entry, size in files:
-            extension = entry.suffix.removeprefix(".")
+            extension = _path_suffix(entry).removeprefix(".")
             totals[extension] = totals.get(extension, 0) + size
         return {key: totals[key] for key in sorted(totals)}
 
@@ -24510,7 +24518,7 @@ class Evaluator:
                     if not path.name:
                         return ""
                     if (
-                        not path.suffix
+                        not _path_suffix(path)
                         and path.name.endswith(".")
                         and path.name not in (".", "..")
                     ):
@@ -24829,7 +24837,7 @@ class Evaluator:
         totals: dict[str, int] = {}
         counts: dict[str, int] = {}
         for entry, size in files:
-            extension = entry.suffix.removeprefix(".")
+            extension = _path_suffix(entry).removeprefix(".")
             totals[extension] = totals.get(extension, 0) + size
             counts[extension] = counts.get(extension, 0) + 1
         return {
