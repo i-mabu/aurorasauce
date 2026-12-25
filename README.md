@@ -51,7 +51,9 @@ messages are in Japanese.
 - **Built-in library**, grown phase by phase and covered by the
   examples: string handling, line-length bounds and formatting,
   numeric conversion,
-  rounding and math, integer sequences and ratio conversions,
+  rounding and math, integer sequences (figurate and powerful
+  numbers, Hofstadter Q, integer partitions) and ratio
+  conversions (down to parts per quintillion),
   seeded randomness, sorting, set operations,
   date/time, file and path fifths, bound extraction and size bounds,
   JSON / CSV and other data

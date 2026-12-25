@@ -3283,3 +3283,23 @@
   ちょうどの大きさの直下ファイルの一覧と件数
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔢 Phase 166: 整数と割合の拡充 13
+
+- ✅ `is_nonadecagonal_number(整数)` /
+  `is_icosagonal_number(整数)` /
+  `is_powerful_number(整数)`：十九角数・二十角数・
+  冪力数の判定
+- ✅ `nonadecagonal_number(整数)` /
+  `icosagonal_number(整数)` /
+  `nonagonal_pyramidal_number(整数)` /
+  `hofstadter_q_number(整数)` /
+  `integer_partition_number(整数)`：数列の値
+- ✅ `ratio_to_parts_per_quintillion(比)` /
+  `parts_per_quintillion_to_ratio(値)` /
+  `percent_to_parts_per_quintillion(割合)` /
+  `parts_per_quintillion_to_percent(値)` /
+  `fraction_to_parts_per_quintillion(分子, 分母)`：
+  比・割合・分数と parts per quintillion の変換
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
