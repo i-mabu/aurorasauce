@@ -1037,6 +1037,20 @@ _BUILTIN_ARITY = {
     "percent_to_parts_per_billion": 1,
     "parts_per_billion_to_percent": 1,
     "fraction_to_parts_per_billion": 2,
+    # 🔢 整数と割合の拡充 11（Phase 156）。判定、数列、割合。
+    "is_pentadecagonal_number": 1,
+    "is_hexadecagonal_number": 1,
+    "is_happy_number": 1,
+    "pentadecagonal_number": 1,
+    "hexadecagonal_number": 1,
+    "heptagonal_pyramidal_number": 1,
+    "perrin_number": 1,
+    "motzkin_number": 1,
+    "ratio_to_parts_per_trillion": 1,
+    "parts_per_trillion_to_ratio": 1,
+    "percent_to_parts_per_trillion": 1,
+    "parts_per_trillion_to_percent": 1,
+    "fraction_to_parts_per_trillion": 2,
     # 📐 三角関数・指数・対数と定数（Phase 23）。角度はラジアンで
     # 書き、定数も引数なしの組み込みとして呼ぶ（同名レシピ優先）。
     "pi": 0,
@@ -4666,6 +4680,19 @@ class Evaluator:
             "percent_to_parts_per_billion",
             "parts_per_billion_to_percent",
             "fraction_to_parts_per_billion",
+            "is_pentadecagonal_number",
+            "is_hexadecagonal_number",
+            "is_happy_number",
+            "pentadecagonal_number",
+            "hexadecagonal_number",
+            "heptagonal_pyramidal_number",
+            "perrin_number",
+            "motzkin_number",
+            "ratio_to_parts_per_trillion",
+            "parts_per_trillion_to_ratio",
+            "percent_to_parts_per_trillion",
+            "parts_per_trillion_to_percent",
+            "fraction_to_parts_per_trillion",
             "pi",
             "e",
             "tau",
@@ -29282,6 +29309,19 @@ class Evaluator:
             "percent_to_parts_per_billion",
             "parts_per_billion_to_percent",
             "fraction_to_parts_per_billion",
+            "is_pentadecagonal_number",
+            "is_hexadecagonal_number",
+            "is_happy_number",
+            "pentadecagonal_number",
+            "hexadecagonal_number",
+            "heptagonal_pyramidal_number",
+            "perrin_number",
+            "motzkin_number",
+            "ratio_to_parts_per_trillion",
+            "parts_per_trillion_to_ratio",
+            "percent_to_parts_per_trillion",
+            "parts_per_trillion_to_percent",
+            "fraction_to_parts_per_trillion",
         ):
             return self._integer_percent_builtin(name, values, line)
         if name in (
@@ -29720,6 +29760,19 @@ class Evaluator:
             "percent_to_parts_per_billion",
             "parts_per_billion_to_percent",
             "fraction_to_parts_per_billion",
+            "is_pentadecagonal_number",
+            "is_hexadecagonal_number",
+            "is_happy_number",
+            "pentadecagonal_number",
+            "hexadecagonal_number",
+            "heptagonal_pyramidal_number",
+            "perrin_number",
+            "motzkin_number",
+            "ratio_to_parts_per_trillion",
+            "parts_per_trillion_to_ratio",
+            "percent_to_parts_per_trillion",
+            "parts_per_trillion_to_percent",
+            "fraction_to_parts_per_trillion",
         ):
             return self._integer_percent4_builtin(name, values, line)
         if name in (
@@ -30068,6 +30121,19 @@ class Evaluator:
             "percent_to_parts_per_billion",
             "parts_per_billion_to_percent",
             "fraction_to_parts_per_billion",
+            "is_pentadecagonal_number",
+            "is_hexadecagonal_number",
+            "is_happy_number",
+            "pentadecagonal_number",
+            "hexadecagonal_number",
+            "heptagonal_pyramidal_number",
+            "perrin_number",
+            "motzkin_number",
+            "ratio_to_parts_per_trillion",
+            "parts_per_trillion_to_ratio",
+            "percent_to_parts_per_trillion",
+            "parts_per_trillion_to_percent",
+            "fraction_to_parts_per_trillion",
         ):
             return self._integer_percent6_builtin(name, values, line)
         if name == "percent_to_ratio":
@@ -30368,6 +30434,19 @@ class Evaluator:
             "percent_to_parts_per_billion",
             "parts_per_billion_to_percent",
             "fraction_to_parts_per_billion",
+            "is_pentadecagonal_number",
+            "is_hexadecagonal_number",
+            "is_happy_number",
+            "pentadecagonal_number",
+            "hexadecagonal_number",
+            "heptagonal_pyramidal_number",
+            "perrin_number",
+            "motzkin_number",
+            "ratio_to_parts_per_trillion",
+            "parts_per_trillion_to_ratio",
+            "percent_to_parts_per_trillion",
+            "parts_per_trillion_to_percent",
+            "fraction_to_parts_per_trillion",
         ):
             return self._integer_percent7_builtin(name, values, line)
         if name in ("percent_to_per_mille", "per_mille_to_percent"):
@@ -30549,6 +30628,19 @@ class Evaluator:
             "percent_to_parts_per_billion",
             "parts_per_billion_to_percent",
             "fraction_to_parts_per_billion",
+            "is_pentadecagonal_number",
+            "is_hexadecagonal_number",
+            "is_happy_number",
+            "pentadecagonal_number",
+            "hexadecagonal_number",
+            "heptagonal_pyramidal_number",
+            "perrin_number",
+            "motzkin_number",
+            "ratio_to_parts_per_trillion",
+            "parts_per_trillion_to_ratio",
+            "percent_to_parts_per_trillion",
+            "parts_per_trillion_to_percent",
+            "fraction_to_parts_per_trillion",
         ):
             return self._integer_percent8_builtin(name, values, line)
         if name in (
@@ -30693,6 +30785,19 @@ class Evaluator:
             "percent_to_parts_per_billion",
             "parts_per_billion_to_percent",
             "fraction_to_parts_per_billion",
+            "is_pentadecagonal_number",
+            "is_hexadecagonal_number",
+            "is_happy_number",
+            "pentadecagonal_number",
+            "hexadecagonal_number",
+            "heptagonal_pyramidal_number",
+            "perrin_number",
+            "motzkin_number",
+            "ratio_to_parts_per_trillion",
+            "parts_per_trillion_to_ratio",
+            "percent_to_parts_per_trillion",
+            "parts_per_trillion_to_percent",
+            "fraction_to_parts_per_trillion",
         ):
             return self._integer_percent9_builtin(name, values, line)
         if name in ("fraction_to_per_mille", "fraction_to_basis_points"):
@@ -30842,6 +30947,19 @@ class Evaluator:
             "percent_to_parts_per_billion",
             "parts_per_billion_to_percent",
             "fraction_to_parts_per_billion",
+            "is_pentadecagonal_number",
+            "is_hexadecagonal_number",
+            "is_happy_number",
+            "pentadecagonal_number",
+            "hexadecagonal_number",
+            "heptagonal_pyramidal_number",
+            "perrin_number",
+            "motzkin_number",
+            "ratio_to_parts_per_trillion",
+            "parts_per_trillion_to_ratio",
+            "percent_to_parts_per_trillion",
+            "parts_per_trillion_to_percent",
+            "fraction_to_parts_per_trillion",
         ):
             return self._integer_percent10_builtin(name, values, line)
         if name == "fraction_to_parts_per_million":
@@ -30982,6 +31100,22 @@ class Evaluator:
         # 整数まわりは整数値の小数も受け付け、割合まわりは
         # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 / 79 /
         # 90 / 101 / 112 / 123 / 134 と同じ。
+        if name in (
+            "is_pentadecagonal_number",
+            "is_hexadecagonal_number",
+            "is_happy_number",
+            "pentadecagonal_number",
+            "hexadecagonal_number",
+            "heptagonal_pyramidal_number",
+            "perrin_number",
+            "motzkin_number",
+            "ratio_to_parts_per_trillion",
+            "parts_per_trillion_to_ratio",
+            "percent_to_parts_per_trillion",
+            "parts_per_trillion_to_percent",
+            "fraction_to_parts_per_trillion",
+        ):
+            return self._integer_percent11_builtin(name, values, line)
         if name == "fraction_to_parts_per_billion":
             numerator = self._finite_number(values[0], line, name)
             denominator = self._finite_number(values[1], line, name)
@@ -31119,6 +31253,131 @@ class Evaluator:
         for _ in range(value):
             first, second, third = second, third, first + second
         return first
+
+    def _integer_percent11_builtin(
+        self, name: str, values: list[object], line: int
+    ) -> object:
+        # 🔢 整数と割合の拡充 11（Phase 156）。判定、数列、割合。
+        # 整数まわりは整数値の小数も受け付け、割合まわりは
+        # 有限の数値だけを扱う決まりは Phase 46 / 57 / 68 / 79 /
+        # 90 / 101 / 112 / 123 / 134 / 145 と同じ。
+        if name == "fraction_to_parts_per_trillion":
+            numerator = self._finite_number(values[0], line, name)
+            denominator = self._finite_number(values[1], line, name)
+            if denominator == 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の分母に 0 は渡せません"
+                )
+            # 🔢 分数を ppt（1 兆分の 1 単位）へ直す
+            # （1/8000000000 は 125 ppt）。
+            result = numerator / denominator * 1000000000000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        if name in (
+            "ratio_to_parts_per_trillion",
+            "parts_per_trillion_to_ratio",
+            "percent_to_parts_per_trillion",
+            "parts_per_trillion_to_percent",
+        ):
+            value = self._finite_number(values[0], line, name)
+            # 🔢 ppt は 1 兆分の 1 単位で、比 0.000000000125 や
+            # 0.0000000125% はどちらも 125 ppt になる。
+            if name == "ratio_to_parts_per_trillion":
+                result = value * 1000000000000
+            elif name == "parts_per_trillion_to_ratio":
+                result = value / 1000000000000
+            elif name == "percent_to_parts_per_trillion":
+                result = value * 10000000000
+            else:
+                result = value / 10000000000
+            if not math.isfinite(result):
+                raise AslRuntimeError(
+                    f"line {line}: 計算結果が大きすぎます"
+                )
+            return result
+        value = self._require_integer(values[0], line, name, "値")
+        if name == "is_pentadecagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 104n+121 が平方数で、その平方根に 11 を足すと
+            # 26 で割り切れるなら十五角数（大きな整数でも
+            # 溢れない）。
+            root = math.isqrt(104 * value + 121)
+            return (
+                root * root == 104 * value + 121
+                and (root + 11) % 26 == 0
+            )
+        if name == "is_hexadecagonal_number":
+            if value < 0:
+                return False
+            if value == 0:
+                return True
+            # 🔢 112n+144 が平方数で、その平方根に 12 を足すと
+            # 28 で割り切れるなら十六角数。
+            root = math.isqrt(112 * value + 144)
+            return (
+                root * root == 112 * value + 144
+                and (root + 12) % 28 == 0
+            )
+        if name == "is_happy_number":
+            if value <= 0:
+                return False
+            # 🔢 各桁の 2 乗の和を繰り返して 1 になれば
+            # ハッピー数。1 にならない場合は 4 を含む
+            # 循環に入るため、見た値を覚えて止める。
+            seen: set[int] = set()
+            current = value
+            while current != 1 and current not in seen:
+                seen.add(current)
+                current = sum(
+                    int(digit) * int(digit) for digit in str(current)
+                )
+            return current == 1
+        # 🔢 数列の計算は、結果が大きくなりすぎない範囲に限る。
+        limits = {
+            "pentadecagonal_number": 1000000,
+            "hexadecagonal_number": 1000000,
+            "heptagonal_pyramidal_number": 1000000,
+            "perrin_number": 10000,
+            "motzkin_number": 10000,
+        }
+        limit = limits[name]
+        if not 0 <= value <= limit:
+            raise AslRuntimeError(
+                f"line {line}: {name} の値は 0 から {limit} までで"
+                "書いてください"
+            )
+        if name == "pentadecagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする十五角数。
+            return value * (13 * value - 11) // 2
+        if name == "hexadecagonal_number":
+            # 🔢 0 番目を 0、1 番目を 1 とする十六角数。
+            return value * (7 * value - 6)
+        if name == "heptagonal_pyramidal_number":
+            # 🔢 七角数を積み重ねた七角錐数（0 番目は 0）。
+            return value * (value + 1) * (5 * value - 2) // 6
+        if name == "perrin_number":
+            # 🔢 0 番目を 3、1 番目を 0、2 番目を 2 とし、
+            # 2 つ前と 3 つ前の値を足して進むペラン数。
+            first, second, third = 3, 0, 2
+            for _ in range(value):
+                first, second, third = second, third, first + second
+            return first
+        # 🔢 0 番目も 1 番目も 1 とするモツキン数。
+        # 漸化式 (n+3)M(n+1) = (2n+3)M(n) + 3nM(n-1) で進める。
+        if value == 0:
+            return 1
+        previous, current = 1, 1
+        for index in range(1, value):
+            previous, current = current, (
+                (2 * index + 3) * current + 3 * index * previous
+            ) // (index + 3)
+        return current
 
     @staticmethod
     def _divisor_sum(target: int) -> int:

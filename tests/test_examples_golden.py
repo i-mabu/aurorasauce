@@ -1923,6 +1923,24 @@ EXPECTED = {
         "AURORA: 125.0\n"
         "AURORA: 大きすぎます\n"
     ),
+    "piling.asl": (
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: true\n"
+        "AURORA: true\n"
+        "AURORA: false\n"
+        "AURORA: 82\n"
+        "AURORA: 88\n"
+        "AURORA: 60\n"
+        "AURORA: 17\n"
+        "AURORA: 2188\n"
+        "AURORA: 125.00000000000001\n"
+        "AURORA: 1.25e-10\n"
+        "AURORA: 125.0\n"
+        "AURORA: 1.25e-08\n"
+        "AURORA: 125.00000000000001\n"
+        "AURORA: 大きすぎます\n"
+    ),
     "competing.asl": (
         "AURORA: 1.0227486757097464\n"
         "AURORA: 6.051071975802951\n"

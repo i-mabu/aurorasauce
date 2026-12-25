@@ -1351,6 +1351,25 @@ def run_repl(
                     "分数を ppb へ直すことが求められます。"
                 )
                 print(
+                    "is_pentadecagonal_number / "
+                    "is_hexadecagonal_number / "
+                    "is_happy_number(整数) で十五角数・"
+                    "十六角数・ハッピー数の判定、"
+                    "pentadecagonal_number / "
+                    "hexadecagonal_number / "
+                    "heptagonal_pyramidal_number / "
+                    "perrin_number / "
+                    "motzkin_number(整数) で数列の値、"
+                    "ratio_to_parts_per_trillion(比) / "
+                    "parts_per_trillion_to_ratio(ppt) で比と"
+                    "ppt の変換、"
+                    "percent_to_parts_per_trillion(割合) / "
+                    "parts_per_trillion_to_percent(ppt) で割合と"
+                    "ppt の変換、"
+                    "fraction_to_parts_per_trillion(分子, 分母) で"
+                    "分数を ppt へ直すことが求められます。"
+                )
+                print(
                     "range_list(開始, 終了) で両端を含む整数の"
                     "リスト、rotate(list, 個数) で回転、"
                     "insert_at / remove_at / replace_at / "
