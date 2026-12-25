@@ -3062,3 +3062,23 @@
   `random_knockout(list)`：塊の中だけの並び替えと勝ち抜き
 - ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
   （`try` / `rescue` で受け止められる）
+
+## 🔢 Phase 156: 整数と割合の拡充 11
+
+- ✅ `is_pentadecagonal_number(整数)` /
+  `is_hexadecagonal_number(整数)` /
+  `is_happy_number(整数)`：十五角数・十六角数・
+  ハッピー数の判定
+- ✅ `pentadecagonal_number(整数)` /
+  `hexadecagonal_number(整数)` /
+  `heptagonal_pyramidal_number(整数)` /
+  `perrin_number(整数)` /
+  `motzkin_number(整数)`：数列の値
+- ✅ `ratio_to_parts_per_trillion(比)` /
+  `parts_per_trillion_to_ratio(ppt)` /
+  `percent_to_parts_per_trillion(割合)` /
+  `parts_per_trillion_to_percent(ppt)` /
+  `fraction_to_parts_per_trillion(分子, 分母)`：
+  比・割合・分数と ppt の変換
+- ✅ 範囲外の指定や形の違う入力は行番号付きの日本語エラー
+  （`try` / `rescue` で受け止められる）
