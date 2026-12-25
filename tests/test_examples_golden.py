@@ -1871,6 +1871,20 @@ EXPECTED = {
         "AURORA: [4.5, 7.0, 10.0, 7.5, 5.5, 4.5]\n"
         "AURORA: 境界は 0 以上です\n"
     ),
+    "wandering.asl": (
+        'AURORA: ["journal", "26"]\n'
+        'AURORA: ["spring-notes", "memo.txt"]\n'
+        'AURORA: ["archive"]\n'
+        'AURORA: ["2026"]\n'
+        'AURORA: ["final"]\n'
+        'AURORA: ["journal", "spring-notes", "memo.txt", '
+        '"archive"]\n'
+        'AURORA: ["26", "2026", "final"]\n'
+        'AURORA: ["journal", "archive"]\n'
+        "AURORA: 2\n"
+        "AURORA: [9, 14, 20, 15, 11, 9]\n"
+        "AURORA: 境界は 0 以上です\n"
+    ),
     "hopping.asl": (
         "AURORA: true\n"
         "AURORA: false\n"

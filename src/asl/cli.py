@@ -351,6 +351,23 @@ def run_repl(
                     "大きさの集計が分かります。"
                 )
                 print(
+                    "first_fifth_path_parts / "
+                    "second_fifth_path_parts / "
+                    "third_fifth_path_parts / "
+                    "fourth_fifth_path_parts / "
+                    "fifth_fifth_path_parts で部分の抽出、"
+                    "path_parts_at_least_length / "
+                    "path_parts_at_most_length / "
+                    "path_parts_exactly_length / "
+                    "count_path_parts_exactly_length / "
+                    "adjacent_path_part_length_sums / "
+                    "list_files_at_most_size / "
+                    "count_files_at_most_size / "
+                    "list_files_exactly_size / "
+                    "count_files_exactly_size で部分と直下の"
+                    "大きさの集計が分かります。"
+                )
+                print(
                     "parse_csv(文字列) / to_csv(行のリスト) と、"
                     "見出し行を使う parse_csv_records / "
                     "to_csv_records で CSV を読み書きできます。"
