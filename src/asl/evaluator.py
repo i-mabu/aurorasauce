@@ -498,6 +498,24 @@ _BUILTIN_ARITY = {
     "adjacent_word_length_averages": 1,
     "chars_above": 2,
     "chars_below": 2,
+    # 🔤 文字列の拡充 15（Phase 163）。5 等分した文字、
+    # 長さの境界以上・以下で数える行、境界より長い・
+    # 短い行、隣り合う行の長さの大きい方・小さい方と
+    # 平均、境界そのものを含む上・下の文字。
+    "first_fifth_chars": 1,
+    "second_fifth_chars": 1,
+    "third_fifth_chars": 1,
+    "fourth_fifth_chars": 1,
+    "fifth_fifth_chars": 1,
+    "count_lines_at_least_length": 2,
+    "count_lines_at_most_length": 2,
+    "lines_longer_than": 2,
+    "lines_shorter_than": 2,
+    "adjacent_line_length_maxima": 1,
+    "adjacent_line_length_minima": 1,
+    "adjacent_line_length_averages": 1,
+    "chars_at_or_above": 2,
+    "chars_at_or_below": 2,
     "keys": 1,
     "values": 1,
     "has": 2,
@@ -6409,6 +6427,99 @@ class Evaluator:
                     char for char in text if char > bound
                 )
             return "".join(char for char in text if char < bound)
+        if name in (
+            "first_fifth_chars",
+            "second_fifth_chars",
+            "third_fifth_chars",
+            "fourth_fifth_chars",
+            "fifth_fifth_chars",
+        ):
+            # 🔤 大きさの差は 1 文字までで、余りは先の部分
+            # から順に 1 文字ずつ多くする（4 等分と同じ
+            # 流儀）。4 文字以下では後の部分が空になる。
+            base, extra = divmod(len(text), 5)
+            sizes = [
+                base + (1 if index < extra else 0)
+                for index in range(5)
+            ]
+            starts = [0]
+            for size in sizes[:-1]:
+                starts.append(starts[-1] + size)
+            index = (
+                "first_fifth_chars",
+                "second_fifth_chars",
+                "third_fifth_chars",
+                "fourth_fifth_chars",
+                "fifth_fifth_chars",
+            ).index(name)
+            return text[starts[index] : starts[index] + sizes[index]]
+        if name in (
+            "count_lines_at_least_length",
+            "count_lines_at_most_length",
+            "lines_longer_than",
+            "lines_shorter_than",
+        ):
+            # 🔤 長さの境界で行を数え・絞る。以上・以下は
+            # 境界そのものも数え、より長い・短いは含めない。
+            # 境界は 0 以上で、行の分け方は split_lines と
+            # 同じ。絞った行は元の順のリストで返す。
+            bound = self._require_integer(
+                values[1], line, name, "境界"
+            )
+            if bound < 0:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の境界は "
+                    "0 以上で書いてください"
+                )
+            lines = self._split_lines(text)
+            if name == "count_lines_at_least_length":
+                return sum(
+                    1 for row in lines if len(row) >= bound
+                )
+            if name == "count_lines_at_most_length":
+                return sum(
+                    1 for row in lines if len(row) <= bound
+                )
+            if name == "lines_longer_than":
+                return [
+                    row for row in lines if len(row) > bound
+                ]
+            return [row for row in lines if len(row) < bound]
+        if name in (
+            "adjacent_line_length_maxima",
+            "adjacent_line_length_minima",
+            "adjacent_line_length_averages",
+        ):
+            # 🔤 隣り合う行の長さの大きい方・小さい方と
+            # 平均。行が 1 行以下なら空のリスト。平均の
+            # 合計は math.fsum 経由で求める。
+            lengths = [
+                len(row) for row in self._split_lines(text)
+            ]
+            pairs = list(zip(lengths, lengths[1:]))
+            if name == "adjacent_line_length_maxima":
+                return [max(before, after) for before, after in pairs]
+            if name == "adjacent_line_length_minima":
+                return [min(before, after) for before, after in pairs]
+            return [
+                self._sum_statistic([before, after]) / 2
+                for before, after in pairs
+            ]
+        if name in ("chars_at_or_above", "chars_at_or_below"):
+            # 🔤 境界そのものを含む上・下の文字コードの
+            # 文字を元の順でつないだ文字列。境界は 1 文字。
+            # 大文字小文字は区別する。
+            bound = self._require_string(values[1], line, name)
+            if len(bound) != 1:
+                raise AslRuntimeError(
+                    f"line {line}: {name} の境界は "
+                    "1 文字で書いてください"
+                )
+            if name == "chars_at_or_above":
+                return "".join(
+                    char for char in text if char >= bound
+                )
+            return "".join(char for char in text if char <= bound)
         if name == "count_distinct_chars":
             # 🔤 文字の種類数（count_unique_words の文字版）。
             # 大文字小文字は区別し、空の文字列は 0。

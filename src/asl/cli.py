@@ -1907,6 +1907,23 @@ def run_repl(
                     "境界より上・下の文字が求められます。"
                 )
                 print(
+                    "first_fifth_chars / second_fifth_chars / "
+                    "third_fifth_chars / fourth_fifth_chars / "
+                    "fifth_fifth_chars で 5 等分した文字、"
+                    "count_lines_at_least_length / "
+                    "count_lines_at_most_length"
+                    "(文字列, 境界) で長さが境界以上・以下の"
+                    "行の件数、lines_longer_than / "
+                    "lines_shorter_than で境界より長い・短い"
+                    "行、adjacent_line_length_maxima / "
+                    "adjacent_line_length_minima / "
+                    "adjacent_line_length_averages で隣り合う"
+                    "行の長さの大きい方・小さい方と平均、"
+                    "chars_at_or_above / chars_at_or_below"
+                    "(文字列, 境界) で境界そのものを含む上・下の"
+                    "文字が求められます。"
+                )
+                print(
                     "is_valid_date / is_valid_datetime(文字列) で"
                     "日付・日時の形の判定、is_before / is_after / "
                     "is_same_day で前後と同日の判定、"
