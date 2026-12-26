@@ -1,0 +1,30 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Aurora Sauce Language",
+  "scopeName": "source.asl",
+  "patterns": [
+    {"include": "#comment"},
+    {"include": "#string"},
+    {"include": "#keyword"},
+    {"include": "#constant"},
+    {"include": "#number"},
+    {"include": "#function"},
+    {"include": "#variable"}
+  ],
+  "repository": {
+    "comment": {"patterns": [{"name": "comment.line.number-sign.asl", "match": "#.*$"}]},
+    "string": {"patterns": [{
+      "name": "string.quoted.double.asl",
+      "begin": "\"", "end": "\"",
+      "patterns": [{"name": "constant.character.escape.asl", "match": "\\\\."}]
+    }]},
+    "keyword": {"patterns": [{
+      "name": "keyword.control.asl",
+      "match": "\\b(say|add|if|else|repeat|while|recipe|serve|ask|try|rescue|break|continue|import)\\b"
+    }]},
+    "constant": {"patterns": [{"name": "constant.language.asl", "match": "\\b(true|false)\\b"}]},
+    "number": {"patterns": [{"name": "constant.numeric.asl", "match": "\\b\\d+(\\.\\d+)?\\b"}]},
+    "function": {"patterns": [{"name": "entity.name.function.asl", "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()"}]},
+    "variable": {"patterns": [{"name": "variable.other.asl", "match": "\\b[A-Za-z_]\\w*\\b"}]}
+  }
+}

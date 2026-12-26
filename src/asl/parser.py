@@ -34,6 +34,7 @@ from .ast import (
     TryStatement,
     WhileStatement,
 )
+from .suggestions import KEYWORDS, suggestion
 from .tokens import Token, TokenType
 
 _COMPARISON_TYPES = frozenset(
@@ -144,6 +145,14 @@ class Parser:
 
     def _assign(self) -> AssignStatement:
         name = self._expect(TokenType.IDENT, "代入には変数名が必要です")
+        if not self._at(TokenType.ASSIGN):
+            # 💡 say の打ち間違いのような文頭は、キーワード候補を添える
+            hint = suggestion(name.lexeme, KEYWORDS)
+            if hint:
+                raise SyntaxError(
+                    f"line {name.line}: '{name.lexeme}' から始まる文は"
+                    f"ありません{hint}"
+                )
         self._expect(TokenType.ASSIGN, "変数名の後に '=' が必要です")
         value = self._expression()
         self._semicolon()

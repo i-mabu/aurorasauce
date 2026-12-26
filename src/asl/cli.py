@@ -10,10 +10,12 @@ import argparse
 import os
 import sys
 from collections.abc import Callable
+from pathlib import Path
 
 from . import __version__
 from .ast import IfStatement
 from .evaluator import Evaluator, InputEndedError
+from .formatter import format_source
 from .lexer import Lexer
 from .parser import Parser
 from .tokens import TokenType
@@ -85,6 +87,32 @@ def _check_files(paths: list[str]) -> int:
             failed = True
         else:
             print(f"✅ {path}")
+    return 1 if failed else 0
+
+
+def _format_files(paths: list[str], *, check: bool, write: bool) -> int:
+    """🎨 複数ファイルをまとめて整形・確認する。"""
+    failed = False
+    for path in paths:
+        try:
+            source = _read_source(path)
+        except OSError as error:
+            print(f"❌ ファイルを開けません: {path} ({error})", file=sys.stderr)
+            failed = True
+            continue
+        formatted = format_source(source)
+        if check:
+            if formatted != source:
+                print(f"❌ 整形が必要です: {path}", file=sys.stderr)
+                failed = True
+            else:
+                print(f"✅ {path}")
+        elif write:
+            if formatted != source:
+                Path(path).write_text(formatted, encoding="utf-8")
+            print(f"✅ {path}")
+        else:
+            print(formatted, end="")
     return 1 if failed else 0
 
 
@@ -2494,8 +2522,32 @@ def main(argv: list[str] | None = None) -> int:
         nargs="+",
         help="確認する ASL ファイル",
     )
+    format_command = subcommands.add_parser(
+        "format",
+        help="字下げを整える（--check は確認だけ、--write は書き換え）",
+    )
+    format_command.add_argument("files", nargs="+", help="整える ASL ファイル")
+    format_mode = format_command.add_mutually_exclusive_group()
+    format_mode.add_argument(
+        "--check", action="store_true", help="整っているか確認する"
+    )
+    format_mode.add_argument(
+        "--write", action="store_true", help="その場で書き換える"
+    )
+    subcommands.add_parser(
+        "lsp",
+        help="言語サーバーを標準入出力で起動する（エディタ用）",
+    )
 
     args = argument_parser.parse_args(argv)
+
+    if args.command == "lsp":
+        from .lsp import main as lsp_main
+
+        return lsp_main()
+
+    if args.command == "format":
+        return _format_files(args.files, check=args.check, write=args.write)
 
     if args.command == "repl":
         try:

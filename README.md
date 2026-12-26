@@ -65,8 +65,9 @@ messages are in Japanese.
 - **Programs**: splitting code across files (imports), command-line
   arguments, reading environment variables, and waiting/sleeping
 
-See the `examples/` directory for a runnable sample of each feature
-area, and [README.ja.md](README.ja.md) for the complete feature list.
+See [examples/README.md](examples/README.md) for a purpose-based
+reading order over the 179 samples, and
+[README.ja.md](README.ja.md) for the complete feature list.
 
 ## 📝 Usage
 
@@ -97,7 +98,84 @@ read until the closing brace, `else` may start on the next line (an
 `if` without `else` is confirmed with a blank line), and the session
 continues after an error. `:quit` (or end of input) exits; `:help` shows usage.
 
-## 🚀 Setup
+## 🎮 Try it in the browser
+
+The official site has a
+[playground](https://aurorasauce.vercel.app/playground.html) that runs
+a subset of the language (basic syntax and common built-ins) entirely
+in the page. Nothing is sent anywhere. File access, `import`, and the
+full built-in library need the installed `asl` command.
+
+## 🚀 Install
+
+From a GitHub Release wheel:
+
+```bash
+python -m pip install aurora_sauce_language-<version>-py3-none-any.whl
+asl --version
+```
+
+From source:
+
+```bash
+git clone https://github.com/i-mabu/aurorasauce.git
+cd aurorasauce
+python -m pip install .
+asl run examples/hello.asl
+```
+
+PyPI and VS Code Marketplace publishing are prepared but not done
+yet; see [PUBLISHING.md](PUBLISHING.md) for the checklist (accounts
+and tokens are the project owner's step). Until then, releases are
+distributed as wheel / sdist / VSIX files on GitHub Releases.
+
+## 🧩 Editor support
+
+- VS Code: install `aurorasauce-vscode-0.1.0.vsix` from the GitHub
+  Release (**Extensions: Install from VSIX...**) for highlighting,
+  snippets, completion, hover, diagnostics via `asl check`,
+  formatting, and document symbols. See
+  [editors/vscode/README.md](editors/vscode/README.md).
+- Other editors: `asl lsp` starts a language server over stdio
+  (diagnostics, completion, hover, formatting, document symbols).
+  It never connects anywhere and reads no secrets.
+- `asl format --check file.asl ...` checks indentation;
+  `asl format --write file.asl ...` rewrites in place. Without a
+  flag it prints the formatted source.
+
+## 🧪 Samples and reading order
+
+There are 179 samples in `examples/`. Start with the purpose-based
+reading order in [examples/README.md](examples/README.md)
+(first steps, widening your writing, finding built-ins) instead of
+reading them alphabetically.
+
+## 💡 Errors and "did you mean"
+
+Errors carry a line number and a Japanese message. Mistyped variable,
+recipe, dictionary-key, and keyword names get close-name suggestions
+(for example `sugarr` suggests `sugar`, and `sya` suggests `say`).
+`asl check file.asl ...` lexes and parses without running, reports
+every failure, and exits non-zero if any file fails. In the REPL,
+`:help` lists every built-in.
+
+## 🧭 Language at a glance
+
+| Form | Meaning |
+|---|---|
+| `say expression;` | print a value |
+| `add name = expression;` | define a variable |
+| `name = expression;` | assign |
+| `if condition { ... } else { ... }` | branch (condition must be boolean) |
+| `repeat N { ... }` / `while condition { ... }` | loops (`break` / `continue`) |
+| `recipe name(args) { ... serve value; }` | define a function |
+| `ask "question"` | read a line as a string |
+| `try { ... } rescue error { ... }` | catch a runtime error |
+| `import "file.asl";` | split code across files |
+| `[1, 2, 3]` / `{"egg": 2}` | lists and dictionaries |
+| `# comment` | comment to end of line |
+
+## 🛠️ Development setup
 
 ```bash
 python -m venv .venv

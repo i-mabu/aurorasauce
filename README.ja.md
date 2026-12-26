@@ -18,6 +18,33 @@
 
 初期開発段階です。言語仕様と実装は確定していません。
 
+## 🎮 ブラウザで試す
+
+公式サイトの[プレイグラウンド](https://aurorasauce.vercel.app/playground.html)
+で、基本構文とよく使う組み込みだけの抜粋版を入れる前に試せます。
+実行はページの中だけで行われ、送信されません。ファイル・`import`・
+全組み込みは本体（`asl`）でどうぞ。
+
+## 🧩 エディタ支援
+
+- VS Code: GitHub Release の `aurorasauce-vscode-0.1.0.vsix` を
+  「拡張機能: VSIX からインストール...」で入れると、ハイライト・
+  スニペット・補完・ホバー・`asl check` による診断・整形・
+  ドキュメントシンボルが使えます
+  （[editors/vscode/README.ja.md](editors/vscode/README.ja.md)）
+- ほかのエディタ: `asl lsp` で言語サーバーが標準入出力で起動します
+- `asl format --check ファイル...` で字下げ確認、
+  `asl format --write ファイル...` でその場で書き換え
+
+PyPI と VS Code マーケットプレイスへの公開は、公開できる形まで
+整えてあります。アカウントと認証の手順は
+[PUBLISHING.md](PUBLISHING.md) を見てください。
+
+サンプルの目的別読み順は
+[examples/README.ja.md](examples/README.ja.md) にあります（179 件）。
+未定義の変数・レシピ、辞書のキー、キーワードの打ち間違いには
+「もしかして」候補がエラーに添えられます。
+
 ## ✨ 機能
 
 - `say "...";` の字句解析・構文解析・評価

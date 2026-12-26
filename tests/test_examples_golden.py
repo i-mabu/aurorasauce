@@ -35,6 +35,26 @@ STDIN = {
 
 EXPECTED = {
     "hello.asl": "AURORA: Hello, Aurora!\n",
+    "first_steps.asl": (
+        "AURORA: こんにちは、オーロラ！\n"
+        "AURORA: 5\n"
+        "AURORA: 甘めです\n"
+        "AURORA: かき混ぜる\n"
+        "AURORA: かき混ぜる\n"
+        "AURORA: かき混ぜる\n"
+    ),
+    "shopping_list.asl": (
+        "AURORA: 3\n"
+        "AURORA: 卵\n"
+        "AURORA: 200\n"
+        'AURORA: ["卵", "牛乳"]\n'
+        "AURORA: false\n"
+    ),
+    "tasting_safely.asl": (
+        "AURORA: 分けられませんでした\n"
+        "AURORA: line 3: 0 で割ることはできません\n"
+        "AURORA: 続きをどうぞ\n"
+    ),
     "ingredients.asl": (
         "AURORA: 100\n"
         "AURORA: 150\n"
