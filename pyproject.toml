@@ -7,8 +7,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aurora-sauce-language"
-version = "2.69.0"
-description = "Aurora Sauce Language, a cooking-themed programming language"
+version = "2.70.0"
+description = "Aurora Sauce Language, a cooking-themed programming language for learning"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
@@ -26,6 +26,14 @@ classifiers = [
     "Topic :: Software Development :: Interpreters",
 ]
 dependencies = []
+
+keywords = ["programming-language", "interpreter", "learning", "cooking"]
+
+[project.urls]
+Homepage = "https://aurorasauce.vercel.app/"
+Repository = "https://github.com/i-mabu/aurorasauce"
+Issues = "https://github.com/i-mabu/aurorasauce/issues"
+Changelog = "https://github.com/i-mabu/aurorasauce/blob/main/CHANGELOG.md"
 
 [project.scripts]
 asl = "asl.cli:main"

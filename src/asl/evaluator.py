@@ -119,7 +119,6 @@ import base64
 import binascii
 import csv
 import datetime
-import difflib
 import hashlib
 import hmac
 import html
@@ -167,6 +166,8 @@ from .ast import (
 )
 from .lexer import Lexer
 from .parser import Parser
+from .suggestions import KEYWORDS
+from .suggestions import suggestion as _suggestion
 
 
 class AslRuntimeError(RuntimeError):
@@ -190,13 +191,6 @@ class InputEndedError(AslRuntimeError):
     """
 
 
-def _suggestion(name: str, candidates: Iterable[str]) -> str:
-    """💡 打ち間違いに近い定義済みの名前を候補として添える。"""
-    close = difflib.get_close_matches(name, sorted(set(candidates)), n=3)
-    if not close:
-        return ""
-    joined = "、".join(f"'{candidate}'" for candidate in close)
-    return f"（もしかして {joined} ですか）"
 
 
 class Environment:
@@ -240,7 +234,7 @@ class Environment:
             return
         raise AslRuntimeError(
             f"line {line}: 変数 '{name}' は定義されていません"
-            f"{_suggestion(name, self.names())}"
+            f"{_suggestion(name, [*self.names(), *KEYWORDS])}"
         )
 
     def assign(self, name: str, value: object, line: int) -> None:
@@ -254,7 +248,7 @@ class Environment:
             return
         raise AslRuntimeError(
             f"line {line}: 変数 '{name}' は定義されていません"
-            f"{_suggestion(name, self.names())}"
+            f"{_suggestion(name, [*self.names(), *KEYWORDS])}"
         )
 
     def lookup(self, name: str, line: int) -> object:
@@ -267,7 +261,7 @@ class Environment:
             scope = scope.parent
         raise AslRuntimeError(
             f"line {line}: 変数 '{name}' は定義されていません"
-            f"{_suggestion(name, self.names())}"
+            f"{_suggestion(name, [*self.names(), *KEYWORDS])}"
         )
 
 
@@ -4757,7 +4751,7 @@ class Evaluator:
             raise AslRuntimeError(
                 f"line {call.line}: "
                 f"レシピ '{call.name}' は定義されていません"
-                f"{_suggestion(call.name, [*self.recipes, *_BUILTIN_ARITY])}"
+                f"{_suggestion(call.name, [*self.recipes, *_BUILTIN_ARITY, *KEYWORDS])}"
             )
         if len(call.arguments) != len(recipe.parameters):
             raise AslRuntimeError(
@@ -4856,6 +4850,7 @@ class Evaluator:
             if key not in target:
                 raise AslRuntimeError(
                     f"line {line}: キー '{key}' は辞書にありません"
+                    f"{_suggestion(key, target)}"
                 )
             return target.pop(key)
         if name in ("push", "pop"):
@@ -7453,6 +7448,7 @@ class Evaluator:
                 if key not in item:
                     raise AslRuntimeError(
                         f"line {line}: キー '{key}' は辞書にありません"
+                        f"{_suggestion(key, item)}"
                     )
                 keys.append(item[key])
             subject = (
@@ -7568,6 +7564,7 @@ class Evaluator:
             if key not in item:
                 raise AslRuntimeError(
                     f"line {line}: キー '{key}' は辞書にありません"
+                    f"{_suggestion(key, item)}"
                 )
             entry = self._find_entry(entries, "key", item[key])
             if entry is None:
@@ -11297,6 +11294,7 @@ class Evaluator:
             if key not in item:
                 raise AslRuntimeError(
                     f"line {line}: キー '{key}' は辞書にありません"
+                    f"{_suggestion(key, item)}"
                 )
             plucked.append(item[key])
         return plucked
@@ -13394,6 +13392,7 @@ class Evaluator:
             if key not in target:
                 raise AslRuntimeError(
                     f"line {line}: キー '{key}' は辞書にありません"
+                    f"{_suggestion(key, target)}"
                 )
         if name == "pick":
             return {key: target[key] for key in wanted}
@@ -13651,6 +13650,7 @@ class Evaluator:
             if old_key not in target:
                 raise AslRuntimeError(
                     f"line {line}: キー '{old_key}' は辞書にありません"
+                    f"{_suggestion(old_key, target)}"
                 )
             if not isinstance(new_key, str):
                 raise AslRuntimeError(
@@ -13703,6 +13703,7 @@ class Evaluator:
                     )
                 raise AslRuntimeError(
                     f"line {line}: キー '{key}' は辞書にありません"
+                    f"{_suggestion(key, target)}"
                 )
             current = current[key]
         return current
@@ -14361,6 +14362,7 @@ class Evaluator:
             if key not in target:
                 raise AslRuntimeError(
                     f"line {line}: キー '{key}' は辞書にありません"
+                    f"{_suggestion(key, target)}"
                 )
             position = self._require_integer(
                 values[2], line, name, "位置"
@@ -15694,6 +15696,7 @@ class Evaluator:
         if key not in target:
             raise AslRuntimeError(
                 f"line {line}: キー '{key}' は辞書にありません"
+                f"{_suggestion(key, target)}"
             )
         result = dict(target)
         if len(path) == 1:
@@ -34390,6 +34393,7 @@ class Evaluator:
             if not for_assign and index not in target:
                 raise AslRuntimeError(
                     f"line {line}: キー '{index}' は辞書にありません"
+                    f"{_suggestion(index, target)}"
                 )
             return index
         if not _is_number(index):

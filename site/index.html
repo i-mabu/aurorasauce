@@ -215,7 +215,7 @@ ol.steps .code-wrap{margin:.5em 0}
   <span class="brand">🍅 Aurora Sauce Language</span>
   <span class="nav-links">
     <a href="#about">概要</a><a href="#install">導入</a><a href="#write">構文</a>
-    <a href="#samples">サンプル</a><a href="#builtins">組み込み</a>
+    <a href="playground.html">プレイグラウンド</a><a href="#samples">サンプル</a><a href="#builtins">組み込み</a>
     <a href="#trouble">つまずき</a><a href="#history">更新履歴</a>
     <a href="https://github.com/i-mabu/aurorasauce">GitHub</a>
   </span>
@@ -249,11 +249,12 @@ ol.steps .code-wrap{margin:.5em 0}
     <p class="tagline">Code it. Mix it. Taste it.</p>
     <p class="lead">オーロラソースをテーマにした、料理レシピ風に書ける学習用の小さなプログラミング言語です。<code>add</code> で材料を加え、<code>recipe</code> で手順をまとめ、<code>serve</code> で出来上がりを渡す。材料を加えて、かき混ぜて、味見するようにプログラムを書けます。</p>
     <div class="facts">
-      <span>拡張子 <code>.asl</code></span><span>現在の版 v2.69.0</span>
+      <span>拡張子 <code>.asl</code></span><span>現在の版 v2.70.0</span>
       <span>Python 3.11 以上</span><span>実行時依存なし</span>
-      <span>サンプル176件</span><span>Apache License 2.0</span>
+      <span>サンプル179件</span><span>Apache License 2.0</span>
     </div>
-    <a class="cta" href="#install">はじめる</a>
+    <a class="cta" href="playground.html">ブラウザで試す</a>
+    <a class="cta sub" href="#install">はじめる</a>
     <a class="cta sub" href="https://github.com/i-mabu/aurorasauce">GitHubで見る</a>
     <div class="hero-code">
 <pre><code># 最初のプログラム（examples/hello.asl）
@@ -279,7 +280,7 @@ say pancake(flour, eggs);</code></pre>
       <div class="card"><h3>🧪 対話モード</h3><p><code>asl repl</code> で1行ずつ実行できます。<code>:help</code> で使い方を表示し、<code>:quit</code> で終了します。</p></div>
       <div class="card"><h3>📦 豊富な組み込み</h3><p>文字列、数値と割合、日付と時刻、ファイルとパス、リストと辞書、統計、乱数、正規表現、ハッシュと符号化、JSON・CSVなどのデータ形式まで、分野ごとに組み込みレシピが用意されています。</p></div>
     </div>
-    <p>現在の版は <strong>v2.69.0</strong>、実装は Python 3.11 以上で、実行時の依存はありません。まだ開発中（pre-alpha）で、言語仕様と実装は変わることがあります。汎用の実務言語ではなく、プログラミングの考え方を小さく試すための学習用言語です。</p>
+    <p>現在の版は <strong>v2.70.0</strong>、実装は Python 3.11 以上で、実行時の依存はありません。まだ開発中（pre-alpha）で、言語仕様と実装は変わることがあります。汎用の実務言語ではなく、プログラミングの考え方を小さく試すための学習用言語です。</p>
   </section>
 
   <section id="install">
@@ -358,7 +359,7 @@ say sugarr;</code></pre>
 
   <section id="samples">
     <h2>🍽️ サンプルと読む順番</h2>
-    <p><code>examples/</code> に176件のサンプルがあります。まずはこの順番がおすすめです。</p>
+    <p><code>examples/</code> に179件のサンプルがあります。まずはこの順番がおすすめです。</p>
     <ol class="steps">
       <li><code>hello.asl</code> — 最初の一歩、表示</li>
       <li><code>ingredients.asl</code> — 変数と計算</li>
@@ -400,6 +401,7 @@ say sugarr;</code></pre>
   <section id="history">
     <h2>📜 更新履歴</h2>
     <ul>
+      <li><strong>v2.70.0</strong>（2026-12-26）— 外部提供の改善。プレイグラウンド、VS Code 拡張と言語サーバー、整形、「もしかして」候補の拡充、サンプルと読み順、英語ドキュメント</li>
       <li><strong>v2.69.0</strong>（2026-12-25）— 日付と時刻の拡充16。年代・世紀・千年紀の月数、過ぎた週数と残り週数、過ぎた営業日と週末の日数</li>
       <li><strong>v2.68.0</strong>（2026-12-25）— 文字列の拡充17。7等分した各部分の抽出、ちょうどでない長さの単語と行、隣り合う長さの積</li>
       <li><strong>v2.67.0</strong>（2026-12-25）— 整数と割合の拡充14。多角数とカプレカ数の判定、完全順列の数、parts per sextillion への変換</li>

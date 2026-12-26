@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プレイグラウンド | Aurora Sauce Language 公式サイト</title>
+<meta name="description" content="Aurora Sauce Language をブラウザで試せるプレイグラウンド。入れる前に、材料を加えてかき混ぜる書き方を触れます。">
+<link rel="canonical" href="https://aurorasauce.vercel.app/playground.html">
+<style>
+:root{--bg:#071018;--card:#122539;--text:#eef7f2;--muted:#a9c4bd;--accent:#ffb59e;--accent2:#7bf1c0;--border:#23415c;--code:#050d14}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text);line-height:1.8}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px 48px}
+a{color:var(--accent)}
+h1{font-size:clamp(1.6rem,5vw,2.4rem)}
+textarea{width:100%;min-height:260px;background:var(--code);color:#c8ffe2;border:1px solid var(--border);border-radius:12px;padding:14px;font-family:Consolas,"Noto Sans Mono",monospace;font-size:1rem;line-height:1.6}
+textarea#inputs{min-height:64px}
+label{display:block;margin:18px 0 6px;font-weight:700}
+button{margin:14px 8px 0 0;padding:10px 22px;border-radius:999px;border:1px solid var(--border);background:linear-gradient(90deg,#ffb59e,#ffd9a0);color:#3a1c10;font-weight:700;cursor:pointer;font:inherit}
+button.sub{background:var(--card);color:var(--text)}
+select{padding:8px 12px;border-radius:999px;background:var(--card);color:var(--text);border:1px solid var(--border);font:inherit}
+pre{background:var(--code);color:#c8ffe2;border:1px solid var(--border);border-radius:12px;padding:14px;min-height:96px;white-space:pre-wrap;word-break:break-word}
+.note{color:var(--muted)}
+.err{color:#ffb59e}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p><a href="./">← 公式サイトへ戻る</a></p>
+<h1>🍅 プレイグラウンド</h1>
+<p>入れる前に試せます。基本構文とよく使う組み込みだけの抜粋版で、
+ファイル・import・全組み込みは本体（<code>asl</code>）でどうぞ。</p>
+
+<label for="sample">サンプル</label>
+<select id="sample">
+  <option value="pancake">パンケーキ（レシピ）</option>
+  <option value="first">はじめの一歩</option>
+  <option value="shopping">買い物リスト</option>
+  <option value="ask">入力を受け取る</option>
+</select>
+
+<label for="source">コード</label>
+<textarea id="source" spellcheck="false"></textarea>
+
+<label for="inputs">入力（ask 用、1 行に 1 件）</label>
+<textarea id="inputs" spellcheck="false"></textarea>
+
+<div>
+  <button id="run" type="button">▶ 実行する</button>
+  <button id="clear" class="sub" type="button">出力を消す</button>
+</div>
+
+<label for="output">出力</label>
+<pre id="output" aria-live="polite"></pre>
+<p class="note">実行はこのページの中だけで行われ、送信されません。</p>
+</div>
+<script src="playground.js"></script>
+<script>
+"use strict";
+const SAMPLES = {
+  pancake: [
+    "# レシピのレッスン",
+    "add flour = 200;",
+    "add eggs = 2;",
+    "",
+    "recipe pancake(flour, eggs) {",
+    "  add total = flour + eggs * 50;",
+    "  if total > 250 {",
+    "    say \"生地たっぷり！\";",
+    "  } else {",
+    "    say \"生地少なめ\";",
+    "  }",
+    "  repeat 3 {",
+    "    say \"かき混ぜる\";",
+    "  }",
+    "  serve total;",
+    "}",
+    "",
+    "say pancake(flour, eggs);",
+  ].join("\n"),
+  first: [
+    "say \"こんにちは、オーロラ！\";",
+    "add sugar = 3;",
+    "add milk = 2;",
+    "say sugar + milk;",
+    "if sugar > milk {",
+    "  say \"甘めです\";",
+    "} else {",
+    "  say \"さっぱりです\";",
+    "}",
+  ].join("\n"),
+  shopping: [
+    "add basket = [\"卵\", \"牛乳\"];",
+    "push(basket, \"小麦粉\");",
+    "say count(basket);",
+    "say basket[0];",
+    "add prices = {\"卵\": 200, \"牛乳\": 180};",
+    "say prices[\"卵\"];",
+  ].join("\n"),
+  ask: [
+    "add name = ask \"お名前は？\";",
+    "say \"こんにちは、\" + name;",
+  ].join("\n"),
+};
+const source = document.getElementById("source");
+const inputs = document.getElementById("inputs");
+const output = document.getElementById("output");
+function loadSample(name) {
+  source.value = SAMPLES[name];
+  inputs.value = name === "ask" ? "オーロラ" : "";
+}
+document.getElementById("sample").addEventListener("change", (event) => {
+  loadSample(event.target.value);
+});
+document.getElementById("run").addEventListener("click", () => {
+  const lines = inputs.value === "" ? [] : inputs.value.split("\n");
+  try {
+    output.textContent = runPlayground(source.value, lines).join("\n");
+    output.classList.remove("err");
+  } catch (error) {
+    output.textContent = "❌ " + error.message;
+    output.classList.add("err");
+  }
+});
+document.getElementById("clear").addEventListener("click", () => {
+  output.textContent = "";
+});
+loadSample("pancake");
+</script>
+</body>
+</html>

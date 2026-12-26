@@ -1,0 +1,10 @@
+{
+  "Say": {"prefix": "say", "body": ["say $1;"], "description": "値を表示する"},
+  "Add variable": {"prefix": "add", "body": ["add ${1:name} = ${2:value};"], "description": "変数を定義する"},
+  "Recipe": {"prefix": "recipe", "body": ["recipe ${1:name}(${2:args}) {", "\t$0", "\tserve ${3:value};", "}"], "description": "レシピを定義する"},
+  "If else": {"prefix": "if", "body": ["if ${1:condition} {", "\t$2", "} else {", "\t$0", "}"], "description": "条件分岐"},
+  "Repeat": {"prefix": "repeat", "body": ["repeat ${1:3} {", "\t$0", "}"], "description": "回数指定の繰り返し"},
+  "While": {"prefix": "while", "body": ["while ${1:condition} {", "\t$0", "}"], "description": "条件付き繰り返し"},
+  "Try rescue": {"prefix": "try", "body": ["try {", "\t$1", "} rescue ${2:error} {", "\t$0", "}"], "description": "エラーを受け止める"},
+  "Ask": {"prefix": "ask", "body": ["add ${1:answer} = ask \"${2:質問}\";"], "description": "入力を受け取る"}
+}

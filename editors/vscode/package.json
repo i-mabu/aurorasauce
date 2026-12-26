@@ -1,0 +1,42 @@
+{
+  "name": "aurorasauce",
+  "displayName": "Aurora Sauce Language",
+  "description": "Aurora Sauce Language (.asl) support: highlighting, snippets, completion, diagnostics and formatting",
+  "version": "0.1.0",
+  "publisher": "i-mabu",
+  "license": "Apache-2.0",
+  "repository": {"type": "git", "url": "https://github.com/i-mabu/aurorasauce.git"},
+  "homepage": "https://aurorasauce.vercel.app/",
+  "engines": {"vscode": "^1.85.0"},
+  "categories": ["Programming Languages", "Snippets", "Formatters"],
+  "keywords": ["aurorasauce", "asl", "programming-language", "learning"],
+  "activationEvents": ["onLanguage:aurorasauce"],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [{
+      "id": "aurorasauce",
+      "aliases": ["Aurora Sauce Language", "ASL"],
+      "extensions": [".asl"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "aurorasauce",
+      "scopeName": "source.asl",
+      "path": "./syntaxes/aurorasauce.tmLanguage.json"
+    }],
+    "snippets": [{
+      "language": "aurorasauce",
+      "path": "./snippets/aurorasauce.json"
+    }],
+    "configuration": {
+      "title": "Aurora Sauce Language",
+      "properties": {
+        "aurorasauce.aslPath": {
+          "type": "string",
+          "default": "asl",
+          "description": "Path to the asl command used for diagnostics (asl check)."
+        }
+      }
+    }
+  }
+}
